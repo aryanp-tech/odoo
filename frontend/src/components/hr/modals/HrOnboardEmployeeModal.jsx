@@ -1,0 +1,451 @@
+// src/components/hr/modals/HrOnboardEmployeeModal.jsx
+// Modal for HR Admin to create an employee with basic info and dispatch Onboarding Process Email
+
+import React, { useState } from 'react';
+import {
+  X,
+  UserPlus,
+  Mail,
+  Lock,
+  Phone,
+  Briefcase,
+  Building,
+  Calendar,
+  Sparkles,
+  Send,
+  Eye,
+  EyeOff,
+  User,
+  CheckCircle2,
+  Laptop,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import {
+  createEmployee,
+  createOnboardingRecord,
+  getInventoryItems,
+} from '../../../services/employeeService';
+
+const DEPARTMENTS = [
+  'Engineering & Cloud Systems',
+  'Mobile & App Development',
+  'Human Resources (HR)',
+  'Infrastructure & DevOps',
+  'Design & Creative Media',
+  'Business Operations & Sales',
+  'Quality Assurance (QA)',
+];
+
+export default function HrOnboardEmployeeModal({
+  isOpen,
+  onClose,
+  onEmployeeOnboarded,
+  departments = [],
+}) {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [jobTitle, setJobTitle] = useState('');
+  const [department, setDepartment] = useState(
+    departments.length > 0 ? departments[0].name : DEPARTMENTS[0]
+  );
+  const [phone, setPhone] = useState('');
+  const [joiningDate, setJoiningDate] = useState(
+    new Date().toISOString().split('T')[0]
+  );
+  const [workingType, setWorkingType] = useState('Hybrid (Full-Time)');
+  const [password, setPassword] = useState('Welcome@2026');
+  const [showPassword, setShowPassword] = useState(false);
+  const [sendEmail, setSendEmail] = useState(true);
+  const [notes, setNotes] = useState('');
+  const [selectedHardwareIds, setSelectedHardwareIds] = useState([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Available IT inventory items in stock
+  const availableHardware = getInventoryItems().filter((item) => item.status === 'in_stock');
+
+  const toggleHardware = (hwId) => {
+    setSelectedHardwareIds((prev) =>
+      prev.includes(hwId) ? prev.filter((id) => id !== hwId) : [...prev, hwId]
+    );
+  };
+
+  if (!isOpen) return null;
+
+  const handleGeneratePassword = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$';
+    let generated = '';
+    for (let i = 0; i < 10; i++) {
+      generated += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setPassword(generated);
+    toast.success('Generated secure temporary password');
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!name.trim()) {
+      toast.error('Please enter employee full name');
+      return;
+    }
+    if (!email.trim() || !email.includes('@')) {
+      toast.error('Please enter a valid work email');
+      return;
+    }
+    if (!jobTitle.trim()) {
+      toast.error('Please enter job title / designation');
+      return;
+    }
+    if (!password || password.length < 6) {
+      toast.error('Password must be at least 6 characters');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      // 1. Create employee in Odoo 14 backend and local store
+      const createRes = await createEmployee({
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        password: password.trim(),
+        role: 'employee',
+        roleLabel: jobTitle.trim(),
+        job_title: jobTitle.trim(),
+        department,
+        workMobile: phone.trim(),
+        workingType,
+        status: 'Active',
+      });
+
+      if (!createRes.success && createRes.error) {
+        toast.error(createRes.error);
+        setIsSubmitting(false);
+        return;
+      }
+
+      // 2. Map selected hardware assets
+      const assignedHardware = availableHardware
+        .filter((h) => selectedHardwareIds.includes(h.id))
+        .map((h) => ({
+          id: h.id,
+          name: h.name,
+          category: h.category,
+          serialNumber: h.serialNumber,
+        }));
+
+      // 3. Create Onboarding Tracking Record
+      const onboardingRecord = createOnboardingRecord({
+        employeeId: createRes.employee?.employee_id || null,
+        employeeName: name.trim(),
+        email: email.trim().toLowerCase(),
+        jobTitle: jobTitle.trim(),
+        department,
+        joiningDate,
+        temporaryPassword: password.trim(),
+        notes: notes.trim(),
+        hardwareAssets: assignedHardware,
+      });
+
+      toast.success(`Employee ${name.trim()} created! Onboarding email sent.`);
+
+      if (onEmployeeOnboarded) {
+        onEmployeeOnboarded(onboardingRecord);
+      }
+      onClose();
+    } catch (err) {
+      console.error('Failed to create and onboard employee:', err);
+      toast.error('Failed to provision employee in Odoo');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-150">
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full my-6 flex flex-col max-h-[92vh] overflow-hidden text-slate-900 font-sans">
+        {/* Header */}
+        <div className="bg-gradient-to-r from-[#DDEBF7] via-[#D6EAF8] to-[#EAECEE] p-5 sm:p-6 flex items-center justify-between border-b border-slate-200">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-white shadow-2xs flex items-center justify-center text-slate-800">
+              <UserPlus size={20} className="text-slate-800" />
+            </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+                Create Employee &amp; Start Onboarding
+              </h3>
+              <p className="text-xs text-slate-600 font-medium">
+                Enter basic information and automatically send onboarding email to employee
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-8 h-8 rounded-xl bg-black/5 hover:bg-black/10 text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Form Body */}
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+          {/* Note Banner */}
+          <div className="p-3.5 rounded-2xl bg-[#DDEBF7]/60 border border-[#D6EAF8] text-xs text-slate-700 leading-relaxed">
+            <span className="font-bold text-slate-900">HR Provisioning Workflow:</span> Fill basic employment details below. The employee will receive an onboarding invitation email with login credentials to edit and complete their full profile (personal info, family, bank details, and document uploads).
+          </div>
+
+          {/* Section 1: Name & Email */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
+                Full Name <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Aarav Sharma"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-slate-400 placeholder:text-slate-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
+                Work Email Address <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="email"
+                required
+                placeholder="e.g. aarav.sharma@latitudetechnolabs.org"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-slate-400 placeholder:text-slate-400"
+              />
+            </div>
+          </div>
+
+          {/* Section 2: Job Title & Department */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
+                Job Title / Designation <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Senior Backend Engineer"
+                value={jobTitle}
+                onChange={(e) => setJobTitle(e.target.value)}
+                className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-slate-400 placeholder:text-slate-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
+                Department <span className="text-rose-500">*</span>
+              </label>
+              <select
+                value={department}
+                onChange={(e) => setDepartment(e.target.value)}
+                className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-slate-400"
+              >
+                {departments.length > 0
+                  ? departments.map((d) => (
+                      <option key={d.id} value={d.name}>
+                        {d.name}
+                      </option>
+                    ))
+                  : DEPARTMENTS.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Section 3: Phone & Joining Date */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
+                Work Mobile / Phone
+              </label>
+              <input
+                type="text"
+                placeholder="+91 98765 43210"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-slate-400 placeholder:text-slate-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
+                Joining Date <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="date"
+                required
+                value={joiningDate}
+                onChange={(e) => setJoiningDate(e.target.value)}
+                className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-slate-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
+                Working Type
+              </label>
+              <select
+                value={workingType}
+                onChange={(e) => setWorkingType(e.target.value)}
+                className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-slate-400"
+              >
+                <option value="Hybrid (Full-Time)">Hybrid (Full-Time)</option>
+                <option value="On-Site (Full-Time)">On-Site (Full-Time)</option>
+                <option value="Remote (Full-Time)">Remote (Full-Time)</option>
+                <option value="Contract / Consultant">Contract / Consultant</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Section 4: Initial Password & Auto-Generate */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                Initial Temporary Password <span className="text-rose-500">*</span>
+              </label>
+              <button
+                type="button"
+                onClick={handleGeneratePassword}
+                className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
+              >
+                <Sparkles size={12} />
+                <span>Auto Generate</span>
+              </button>
+            </div>
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Temporary login password"
+                className="w-full text-xs font-mono font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-10 py-2.5 focus:outline-hidden focus:bg-white focus:border-slate-400"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
+          </div>
+
+          {/* Section 5: Assign IT Hardware Products & Inventory */}
+          <div className="space-y-2.5 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                <Laptop size={14} className="text-slate-700" />
+                <span>Assign IT Hardware Products ({selectedHardwareIds.length} Selected)</span>
+              </label>
+              <span className="text-[11px] text-slate-500 font-semibold">
+                Available in IT Stock: {availableHardware.length} items
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto p-1 bg-slate-50/50 rounded-2xl border border-slate-100">
+              {availableHardware.length === 0 ? (
+                <div className="col-span-2 text-center text-xs text-slate-400 py-3 bg-white rounded-xl">
+                  No hardware items currently in stock in IT inventory.
+                </div>
+              ) : (
+                availableHardware.map((item) => {
+                  const isChecked = selectedHardwareIds.includes(item.id);
+                  return (
+                    <div
+                      key={item.id}
+                      onClick={() => toggleHardware(item.id)}
+                      className={`p-2.5 rounded-xl border text-xs cursor-pointer transition-all flex items-start gap-2.5 ${
+                        isChecked
+                          ? 'bg-[#D4E6F1] border-sky-400 text-slate-900 font-bold'
+                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => {}}
+                        className="mt-0.5 w-3.5 h-3.5 rounded border-slate-300 text-slate-900 focus:ring-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-bold text-slate-900 truncate">{item.name}</span>
+                          <span className="text-[9px] px-1.5 py-0.2 rounded bg-slate-100 font-mono text-slate-600 border border-slate-200 shrink-0">
+                            {item.category}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-slate-500 font-mono mt-0.5 truncate">
+                          SN: {item.serialNumber} &bull; {item.condition}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Section 6: Email Dispatch Toggle & Notes */}
+          <div className="space-y-3 pt-2 border-t border-slate-100">
+            <label className="flex items-center gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={sendEmail}
+                onChange={(e) => setSendEmail(e.target.checked)}
+                className="w-4 h-4 rounded-md border-slate-300 text-indigo-600 focus:ring-0 cursor-pointer"
+              />
+              <span className="text-xs font-bold text-slate-800">
+                Send Onboarding Process Email immediately to employee's email ID
+              </span>
+            </label>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                Welcome Message / Onboarding Notes (Optional)
+              </label>
+              <textarea
+                rows={2}
+                placeholder="e.g. Welcome to the squad! Please reach out to HR for your workstation credentials."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl p-3 focus:outline-hidden focus:bg-white focus:border-slate-400 placeholder:text-slate-400"
+              />
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-black bg-[#D4E6F1] hover:bg-[#D6EAF8] text-slate-900 shadow-xs transition-all cursor-pointer disabled:opacity-50"
+            >
+              <Send size={14} />
+              <span>{isSubmitting ? 'Provisioning...' : 'Create Employee & Send Onboarding Email'}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

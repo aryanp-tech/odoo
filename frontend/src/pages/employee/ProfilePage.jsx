@@ -2,12 +2,16 @@
 // Executive Employee Profile with Work Information (Location, Approvers, Schedule),
 // Personal Documents Upload (Aadhaar, PAN, 10th, 12th, Graduation), Insurance, and Checklist
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../../components/layout/Sidebar';
 import TopNavbar from '../../components/layout/TopNavbar';
 import { getStoredSession, saveSession } from '../../services/authService';
 import { callOdooKw } from '../../services/api/apiSlice';
+import {
+  getOnboardingRecords,
+  updateOnboardingRecord,
+} from '../../services/employeeService';
 import {
   Camera,
   Upload,
@@ -406,6 +410,27 @@ export default function ProfilePage() {
 
     setIsEditing(false);
     toast.success('Employee profile updated successfully!');
+
+    // Update Onboarding Record if active
+    if (onboardingRecord) {
+      const nextStatus = onboardingMetrics.percent >= 80 ? 'submitted' : 'in_progress';
+      updateOnboardingRecord(onboardingRecord.id, {
+        completionPercent: onboardingMetrics.percent,
+        status: nextStatus,
+      });
+    }
+  };
+
+  const handleSubmitOnboardingProfile = () => {
+    if (onboardingRecord) {
+      updateOnboardingRecord(onboardingRecord.id, {
+        completionPercent: 100,
+        status: 'submitted',
+      });
+      toast.success('🎉 Congratulations! Your onboarding profile has been submitted to HR for final sign-off!');
+    } else {
+      toast.success('🎉 Profile details saved and submitted to HR!');
+    }
   };
 
   const handleCancelEdit = () => {
@@ -514,6 +539,44 @@ export default function ProfilePage() {
     { id: 'checklist', label: 'Checklist' },
   ];
 
+  // Onboarding matching record for logged-in user
+  const onboardingRecord = useMemo(() => {
+    const list = getOnboardingRecords();
+    const userEmail = (sessionUser.email || '').toLowerCase();
+    const userName = (sessionUser.name || '').toLowerCase();
+    return list.find(
+      (r) =>
+        r.email.toLowerCase() === userEmail ||
+        r.employeeName.toLowerCase() === userName ||
+        String(r.employeeId) === String(sessionUser.employee_id)
+    ) || null;
+  }, [sessionUser]);
+
+  // Dynamic Onboarding Completion Checklist
+  const onboardingMetrics = useMemo(() => {
+    const personalDone = Boolean(editForm.gender && editForm.dateOfBirth && editForm.maritalStatus);
+    const emergencyDone = Boolean(editForm.emergencyName && editForm.emergencyPhone && editForm.privateAddress);
+    const bankDone = Boolean(editForm.panNo || editForm.universalAccountNo || editForm.identificationNo);
+    const idDocsDone = Boolean(uploadedDocs['aadhar_card'] || uploadedDocs['pan_card']);
+    const acadDocsDone = Boolean(
+      uploadedDocs['marksheet_10'] || uploadedDocs['marksheet_12'] || uploadedDocs['graduation_marksheet']
+    );
+
+    const steps = [
+      { id: 'basic', label: 'Basic Employment Information (HR Seeded)', completed: true },
+      { id: 'personal', label: 'Personal & Demographic Details (DOB, Gender, Marital Status)', completed: personalDone },
+      { id: 'emergency', label: 'Emergency Contacts & Address Details', completed: emergencyDone },
+      { id: 'bank', label: 'Bank Account & UAN / PF Records', completed: bankDone },
+      { id: 'idDocs', label: 'Government Identity Proofs (Aadhaar / PAN)', completed: idDocsDone },
+      { id: 'acadDocs', label: 'Educational Certificates (10th / 12th / Degree)', completed: acadDocsDone },
+    ];
+
+    const completedCount = steps.filter((s) => s.completed).length;
+    const percent = Math.round((completedCount / steps.length) * 100);
+
+    return { steps, percent, isFullyComplete: percent === 100 };
+  }, [editForm, uploadedDocs]);
+
   return (
     <div className="min-h-screen bg-[#f4f7fb] flex text-slate-800 font-sans antialiased">
       {/* 1. Sidebar */}
@@ -562,6 +625,104 @@ export default function ProfilePage() {
               )}
             </div>
           </div>
+
+          {/* ONBOARDING PROFILE COMPLETION BANNER */}
+          {onboardingMetrics.percent < 100 && (
+            <div className="bg-gradient-to-r from-[#DDEBF7] via-[#D6EAF8] to-[#EAECEE] rounded-3xl p-6 border border-slate-200/90 shadow-2xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-white shadow-2xs flex items-center justify-center text-slate-800 shrink-0">
+                    <Sparkles size={22} className="text-slate-800" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-white text-slate-800 shadow-2xs">
+                        Employee Onboarding
+                      </span>
+                      <span className="text-xs text-slate-500 font-semibold">•</span>
+                      <span className="text-xs font-bold text-slate-800">
+                        Profile Completion: {onboardingMetrics.percent}%
+                      </span>
+                      {onboardingRecord?.status === 'submitted' && (
+                        <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md">
+                          Submitted to HR
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight mt-0.5">
+                      Welcome to Latitude TechnoLabs! Complete Your Official Employee Profile
+                    </h3>
+                    <p className="text-xs text-slate-600 mt-0.5 leading-snug">
+                      HR has seeded your basic employment information. Please complete your personal details, emergency contacts, bank &amp; PF records, and upload your educational &amp; ID documents.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {!isEditing ? (
+                    <button
+                      type="button"
+                      onClick={handleStartEdit}
+                      className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs font-bold text-slate-900 shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Edit3 size={14} />
+                      <span>Edit My Profile</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleSaveProfile}
+                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Save size={14} />
+                      <span>Save Profile Details</span>
+                    </button>
+                  )}
+
+                  {onboardingMetrics.percent >= 50 && (
+                    <button
+                      type="button"
+                      onClick={handleSubmitOnboardingProfile}
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <CheckCircle2 size={14} />
+                      <span>Submit to HR</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Progress Bar & Checklist */}
+              <div className="space-y-2 pt-1 border-t border-slate-200/60">
+                <div className="w-full h-2.5 rounded-full bg-white/80 overflow-hidden border border-slate-200">
+                  <div
+                    className={`h-full transition-all duration-500 ${
+                      onboardingMetrics.percent === 100
+                        ? 'bg-emerald-500'
+                        : onboardingMetrics.percent >= 60
+                        ? 'bg-sky-600'
+                        : 'bg-amber-500'
+                    }`}
+                    style={{ width: `${onboardingMetrics.percent}%` }}
+                  />
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-[11px]">
+                  {onboardingMetrics.steps.map((step) => (
+                    <div key={step.id} className="flex items-center gap-1.5">
+                      {step.completed ? (
+                        <CheckCircle2 size={13} className="text-emerald-700 shrink-0" />
+                      ) : (
+                        <span className="w-3 h-3 rounded-full border border-slate-400 shrink-0" />
+                      )}
+                      <span className={`truncate ${step.completed ? 'text-slate-900 font-bold' : 'text-slate-600'}`}>
+                        {step.label.split('(')[0]}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Main Profile Canvas Card */}
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-6 sm:p-8 space-y-6">
@@ -640,7 +801,7 @@ export default function ProfilePage() {
                       onClick={() => setActiveTab(tab.id)}
                       className={`px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
                         isActive
-                          ? 'border-t border-l border-r border-slate-300 bg-white text-[#714B67] rounded-t font-bold shadow-2xs'
+                          ? 'border-t border-l border-r border-[#D7C0E0] bg-[#EADCF8] text-slate-900 rounded-t font-bold shadow-2xs'
                           : 'border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'
                       }`}
                     >
@@ -658,7 +819,7 @@ export default function ProfilePage() {
               <div className="space-y-7 animate-in fade-in duration-150 text-xs py-2">
                 {/* 1. Location */}
                 <div className="space-y-3.5">
-                  <h3 className="text-base font-bold text-[#714B67] tracking-tight">
+                  <h3 className="text-base font-bold text-slate-900 tracking-tight">
                     Location
                   </h3>
 
@@ -704,7 +865,7 @@ export default function ProfilePage() {
 
                 {/* 2. Approvers */}
                 <div className="space-y-3.5 pt-2">
-                  <h3 className="text-base font-bold text-[#714B67] tracking-tight">
+                  <h3 className="text-base font-bold text-slate-900 tracking-tight">
                     Approvers
                   </h3>
 
@@ -715,7 +876,7 @@ export default function ProfilePage() {
                         Time Off
                       </span>
                       <div className="sm:col-span-9 border-l border-slate-300 pl-4">
-                        <span className="text-[#714B67] font-semibold hover:underline cursor-pointer">
+                        <span className="text-slate-900 font-semibold hover:underline cursor-pointer">
                           {profile.timeOffApprover || 'Divyang Parmar'}
                         </span>
                       </div>
@@ -727,7 +888,7 @@ export default function ProfilePage() {
                         Expense
                       </span>
                       <div className="sm:col-span-9 border-l border-slate-300 pl-4">
-                        <span className="text-[#714B67] font-semibold hover:underline cursor-pointer">
+                        <span className="text-slate-900 font-semibold hover:underline cursor-pointer">
                           {profile.expenseApprover || 'Divyang Parmar'}
                         </span>
                       </div>
@@ -737,7 +898,7 @@ export default function ProfilePage() {
 
                 {/* 3. Schedule */}
                 <div className="space-y-3.5 pt-2">
-                  <h3 className="text-base font-bold text-[#714B67] tracking-tight">
+                  <h3 className="text-base font-bold text-slate-900 tracking-tight">
                     Schedule
                   </h3>
 
@@ -1296,16 +1457,16 @@ export default function ProfilePage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
             {/* Modal Header */}
-            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+            <div className="px-6 py-4 bg-[#EADCF8] text-slate-900 border-b border-[#D7C0E0] flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-white tracking-tight">{previewDoc.title}</h3>
-                <p className="text-[11px] text-slate-300">{previewDoc.fileName} • {previewDoc.fileSize}</p>
+                <h3 className="text-sm font-bold text-slate-900 tracking-tight">{previewDoc.title}</h3>
+                <p className="text-[11px] text-slate-600">{previewDoc.fileName} • {previewDoc.fileSize}</p>
               </div>
               <div className="flex items-center gap-2">
                 <a
                   href={previewDoc.dataUrl}
                   download={previewDoc.fileName}
-                  className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-[#D7C0E0] hover:bg-[#EADCF8] text-xs font-bold text-slate-900 border border-[#D7C0E0] transition-colors"
                 >
                   Download
                 </a>

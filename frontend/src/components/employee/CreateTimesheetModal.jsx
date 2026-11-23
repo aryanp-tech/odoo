@@ -74,7 +74,7 @@ export default function CreateTimesheetModal({
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold text-xs shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-[#D7C0E0] text-slate-900 border border-[#D7C0E0] flex items-center justify-center font-bold text-xs shrink-0">
               <Clock size={16} />
             </div>
             <div>
@@ -217,7 +217,7 @@ export default function CreateTimesheetModal({
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4.5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#714B67] hover:bg-[#5b3c53] shadow-xs transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4.5 py-2.5 rounded-xl text-xs font-bold text-slate-900 bg-[#D7C0E0] hover:bg-[#EADCF8] border border-[#D7C0E0] shadow-xs transition-all cursor-pointer"
             >
               <Send size={13} />
               <span>Submit &amp; Send to Manager</span>

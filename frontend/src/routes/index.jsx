@@ -12,6 +12,8 @@ const ResetPasswordPage = lazy(() => import('../pages/auth/ResetPasswordPage'));
 // Super Admin Pages
 const SuperAdminDashboardPage = lazy(() => import('../pages/superadmin/SuperAdminDashboardPage'));
 const EmployeeManagementPage = lazy(() => import('../pages/superadmin/EmployeeManagementPage'));
+const HrAdminPage = lazy(() => import('../pages/hr/HrAdminPage'));
+const ItAdminPage = lazy(() => import('../pages/it/ItAdminPage'));
 
 // Code-split pages for high performance and reduced initial bundle footprint
 const EmployeeDashboardPage = lazy(() => import('../pages/employee/EmployeeDashboardPage'));
@@ -170,6 +172,30 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
+        {/* HR Administration Routes */}
+        <Route
+          path="/hr"
+          element={
+            <ProtectedRoute allowedRoles={['super_admin', 'hr_admin']}>
+              <HrAdminPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/hr-admin" element={<Navigate to="/hr" replace />} />
+        <Route path="/admin/hr" element={<Navigate to="/hr" replace />} />
+
+        {/* IT Administration Routes */}
+        <Route
+          path="/it"
+          element={
+            <ProtectedRoute allowedRoles={['super_admin', 'it_admin']}>
+              <ItAdminPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/it-admin" element={<Navigate to="/it" replace />} />
+        <Route path="/admin/it" element={<Navigate to="/it" replace />} />
 
         {/* Wildcard redirects back to home */}
         <Route path="*" element={<Navigate to="/" replace />} />

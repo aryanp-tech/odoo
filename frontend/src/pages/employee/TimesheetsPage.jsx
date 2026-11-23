@@ -61,11 +61,22 @@ export default function TimesheetsPage() {
         })));
       }
 
-      // 2. Fetch real timesheets from account.analytic.line (filtered by employee for standard staff)
+      // 2. Fetch real timesheets from account.analytic.line (filtered by project if clicked from Projects page, or by employee)
       const stored = getStoredSession();
       const empId = stored?.employee_id;
       const isSuper = stored?.role === 'super_admin';
-      const domain = (!isSuper && empId) ? [[['employee_id', '=', empId]]] : [[]];
+
+      let domain = [[]];
+      if (projectFilter && Array.isArray(projs)) {
+        const matched = projs.find(
+          (p) => p.name.toLowerCase() === projectFilter.toLowerCase()
+        );
+        if (matched) {
+          domain = [[['project_id', '=', matched.id]]];
+        }
+      } else if (!isSuper && empId) {
+        domain = [[['employee_id', '=', empId]]];
+      }
 
       const lines = await callOdooKw('account.analytic.line', 'search_read', domain, {
         fields: ['id', 'name', 'unit_amount', 'date', 'employee_id', 'project_id', 'task_id'],
@@ -124,13 +135,13 @@ export default function TimesheetsPage() {
     // 1. Write live to Odoo backend account.analytic.line
     try {
       const stored = getStoredSession();
-      const empId = stored.employee_id || 3;
+      const empId = stored?.employee_id || 3;
 
       // Find matching project id from companyProjects
       const matchedProj = companyProjects.find(
         (p) => p.name.toLowerCase() === (newRec.project || '').toLowerCase()
       );
-      const projId = matchedProj ? matchedProj.id : (companyProjects[0]?.id || 1);
+      const projId = matchedProj ? matchedProj.id : (companyProjects[0]?.id || 11);
 
       // Parse hours (e.g., "08:00" -> 8.0)
       const parts = (newRec.duration || '08:00').split(':');
@@ -140,6 +151,29 @@ export default function TimesheetsPage() {
       const dateParts = (newRec.date || '').split('/');
       const isoDate = dateParts.length === 3 ? `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}` : new Date().toISOString().split('T')[0];
 
+      // Auto-link or create task in project.task so project task_count stays accurate
+      let taskId = false;
+      if (newRec.task && newRec.task.trim()) {
+        try {
+          const existingTasks = await callOdooKw('project.task', 'search_read', [
+            [['project_id', '=', projId], ['name', '=', newRec.task.trim()]]
+          ], { fields: ['id', 'name'], limit: 1 });
+
+          if (Array.isArray(existingTasks) && existingTasks.length > 0) {
+            taskId = existingTasks[0].id;
+          } else {
+            taskId = await callOdooKw('project.task', 'create', [{
+              name: newRec.task.trim(),
+              project_id: projId,
+              planned_hours: floatHours,
+              user_id: stored?.id || 11,
+            }]);
+          }
+        } catch (tErr) {
+          console.warn('Auto task link error:', tErr);
+        }
+      }
+
       const createdId = await callOdooKw('account.analytic.line', 'create', [
         {
           name: newRec.description || newRec.task || 'Daily timesheet',
@@ -147,6 +181,7 @@ export default function TimesheetsPage() {
           date: isoDate,
           employee_id: empId,
           project_id: projId,
+          ...(taskId ? { task_id: taskId } : {}),
         },
       ]);
 
@@ -234,11 +269,11 @@ export default function TimesheetsPage() {
                 </div>
 
                 <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-                  {/* Create Button (Odoo style purple button) */}
+                  {/* Create Button (Odoo style pastel button) */}
                   <button
                     type="button"
                     onClick={() => setIsCreateModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-[#714B67] hover:bg-[#5a3a52] shadow-xs transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-900 bg-[#D7C0E0] hover:bg-[#EADCF8] border border-[#D7C0E0] shadow-xs transition-all cursor-pointer"
                   >
                     <Plus size={14} strokeWidth={2.5} />
                     <span>Create</span>
@@ -260,12 +295,12 @@ export default function TimesheetsPage() {
               <div className="flex flex-wrap items-center gap-2">
                 {/* Search Input with Active Project Tag */}
                 <div className="flex items-center rounded-xl border border-slate-200 bg-[#f8fafc] px-2 py-1 shadow-2xs text-xs">
-                  <div className="flex items-center gap-1 bg-[#714B67] text-white font-bold text-[10px] px-2 py-0.5 rounded-lg mr-1.5">
+                  <div className="flex items-center gap-1 bg-[#D7C0E0] text-slate-900 border border-[#D7C0E0] font-bold text-[10px] px-2 py-0.5 rounded-lg mr-1.5">
                     <span>Project</span>
                   </div>
 
                   {projectFilter && (
-                    <span className="flex items-center gap-1 bg-purple-100 text-purple-800 text-[11px] font-semibold px-2 py-0.5 rounded-md mr-1.5 whitespace-nowrap">
+                    <span className="flex items-center gap-1 bg-[#EADCF8] text-slate-900 border border-[#D7C0E0] text-[11px] font-semibold px-2 py-0.5 rounded-md mr-1.5 whitespace-nowrap">
                       <span>{projectFilter}</span>
                       <button
                         type="button"
@@ -399,7 +434,7 @@ export default function TimesheetsPage() {
                           {/* Employee */}
                           <td className="py-3 px-3">
                             <div className="flex items-center gap-2">
-                              <div className="w-6 h-6 rounded-full bg-[#714B67] text-white flex items-center justify-center font-bold text-[10px] shrink-0">
+                              <div className="w-6 h-6 rounded-full bg-[#D7C0E0] text-slate-900 border border-[#D7C0E0] flex items-center justify-center font-bold text-[10px] shrink-0">
                                 {item.employee.split(' ').map((n) => n[0]).join('')}
                               </div>
                               <span className="text-slate-800 font-semibold truncate max-w-[110px]">
@@ -413,7 +448,7 @@ export default function TimesheetsPage() {
                             <button
                               type="button"
                               onClick={() => setSearchParams({ project: item.project })}
-                              className="text-slate-800 hover:text-purple-700 hover:underline font-semibold text-left truncate max-w-[160px] cursor-pointer"
+                              className="text-slate-800 hover:text-slate-900 hover:underline font-semibold text-left truncate max-w-[160px] cursor-pointer"
                               title={`Filter by ${item.project}`}
                             >
                               {item.project}
@@ -421,7 +456,7 @@ export default function TimesheetsPage() {
                           </td>
 
                           {/* Task */}
-                          <td className="py-3 px-4 font-semibold text-slate-900 max-w-[200px] truncate group-hover:text-purple-700 transition-colors" title={item.task}>
+                          <td className="py-3 px-4 font-semibold text-slate-900 max-w-[200px] truncate group-hover:text-black transition-colors" title={item.task}>
                             {item.task}
                           </td>
 
@@ -441,17 +476,17 @@ export default function TimesheetsPage() {
                               <button
                                 type="button"
                                 onClick={() => handleViewDetails(item)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 shadow-2xs transition-all cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-bold text-slate-900 bg-[#D5F5E3] hover:bg-[#E2F0CB] border border-[#BFD8D2] shadow-2xs transition-all cursor-pointer"
                                 title="Timesheet sent to Manager & Project Leader. Click to view timeline."
                               >
-                                <CheckCircle2 size={12} className="text-emerald-600" />
+                                <CheckCircle2 size={12} className="text-emerald-700" />
                                 <span>Sent</span>
                               </button>
                             ) : (
                               <button
                                 type="button"
                                 onClick={() => handleSendTimesheet(item.id)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-bold text-white bg-[#714B67] hover:bg-[#5a3a52] shadow-2xs transition-all cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-bold text-slate-900 bg-[#D7C0E0] hover:bg-[#EADCF8] border border-[#D7C0E0] shadow-2xs transition-all cursor-pointer"
                               >
                                 <Send size={11} />
                                 <span>Send Timesheet</span>

@@ -59,20 +59,20 @@ export default function ChangePasswordModal({ isOpen, employee, onClose, onPassw
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/90 w-full max-w-md overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="px-6 py-4 bg-gradient-to-r from-slate-900 via-[#15203d] to-indigo-950 text-white flex items-center justify-between">
+        <div className="px-6 py-4 bg-[#EADCF8] text-slate-900 border-b border-[#D7C0E0] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/20 backdrop-blur-md flex items-center justify-center text-amber-300 border border-amber-400/30">
+            <div className="w-9 h-9 rounded-xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#D7C0E0]">
               <KeyRound size={18} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white tracking-tight">Set Employee Password</h2>
-              <p className="text-xs text-slate-300">Direct Super Admin credential override</p>
+              <h2 className="text-base font-bold text-slate-900 tracking-tight">Set Employee Password</h2>
+              <p className="text-xs text-slate-600">Direct Super Admin credential override</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-white/60 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -143,7 +143,7 @@ export default function ChangePasswordModal({ isOpen, employee, onClose, onPassw
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-xl shadow-md shadow-indigo-500/25 transition-all cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+              className="px-5 py-2 text-xs font-bold text-slate-900 bg-[#D7C0E0] hover:bg-[#EADCF8] border border-[#D7C0E0] rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
             >
               <KeyRound size={14} />
               <span>{isSubmitting ? 'Updating...' : 'Update Password'}</span>

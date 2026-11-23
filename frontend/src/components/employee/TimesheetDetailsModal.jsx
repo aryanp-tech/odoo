@@ -28,21 +28,21 @@ export default function TimesheetDetailsModal({
     <div className="fixed inset-0 z-50 overflow-y-auto p-4 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center animate-in fade-in duration-150">
       <div className="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col my-auto">
         {/* 1. Modal Header */}
-        <div className="px-6 py-4.5 bg-gradient-to-r from-slate-900 via-[#1e1b4b] to-[#714B67] text-white flex items-center justify-between shrink-0">
+        <div className="px-6 py-4.5 bg-[#EADCF8] text-slate-900 border-b border-[#D7C0E0] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center text-white border border-white/20 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#D7C0E0] shrink-0">
               <Clock size={18} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-white tracking-tight">
+                <h3 className="text-sm font-bold text-slate-900 tracking-tight">
                   Timesheet Details &amp; Approval Timeline
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#D5F5E3] text-slate-900 border border-[#BFD8D2]">
                   {isSent ? 'Sent' : 'Draft'}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-300 mt-0.5">
+              <p className="text-[11px] text-slate-700 mt-0.5">
                 Submitted daily work report and routing flow to Manager and Project Leader
               </p>
             </div>
@@ -50,7 +50,7 @@ export default function TimesheetDetailsModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-white/60 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -99,15 +99,15 @@ export default function TimesheetDetailsModal({
           </div>
 
           {/* Task Title & Employee */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-purple-50/50 border border-purple-100 rounded-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-[#EAECEE]/60 border border-[#D4E6F1] rounded-xl">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700">Task / Activity</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700">Task / Activity</span>
               <h4 className="text-xs font-bold text-slate-900 mt-0.5">{timesheet.task}</h4>
             </div>
             <div className="sm:text-right shrink-0">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Employee</span>
               <div className="flex items-center sm:justify-end gap-1.5 mt-0.5">
-                <div className="w-5 h-5 rounded-full bg-[#714B67] text-white flex items-center justify-center font-bold text-[9px]">
+                <div className="w-5 h-5 rounded-full bg-[#D7C0E0] text-slate-900 border border-[#D7C0E0] flex items-center justify-center font-bold text-[9px]">
                   {timesheet.employee?.charAt(0) || 'A'}
                 </div>
                 <span className="font-bold text-slate-900">{timesheet.employee || 'Aryan Patel'}</span>

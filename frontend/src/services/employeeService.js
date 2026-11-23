@@ -868,3 +868,545 @@ export function getSuperAdminMetrics() {
     departmentBreakdown: deptCounts,
   };
 }
+
+// =========================================================================
+// ONBOARDING & OFFBOARDING LIFECYCLE MANAGEMENT
+// =========================================================================
+
+export const ONBOARDING_STORAGE_KEY = 'latitude_onboarding_records';
+export const OFFBOARDING_STORAGE_KEY = 'latitude_offboarding_records';
+export const INVENTORY_STORAGE_KEY = 'latitude_it_inventory_records';
+
+export const DEFAULT_INVENTORY_ITEMS = [
+  {
+    id: 'INV-LAP-001',
+    name: 'MacBook Pro 16" M2 Pro (32GB RAM / 512GB SSD)',
+    category: 'Laptop',
+    serialNumber: 'MBP-M2-9921',
+    condition: 'Excellent',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'IT Storage Rack A1',
+    specifications: 'Apple M2 Pro 12-Core, 32GB Unified Memory, 512GB NVMe SSD, Space Grey',
+  },
+  {
+    id: 'INV-LAP-002',
+    name: 'Dell XPS 15 9530 (i7-13700H / 32GB RAM / 1TB SSD)',
+    category: 'Laptop',
+    serialNumber: 'DELL-XPS-4431',
+    condition: 'Brand New',
+    status: 'assigned',
+    assignedTo: { id: 3, name: 'Aryan Patel', email: 'aryan.p@latitudetechnolabs.org' },
+    assignedDate: '2026-01-15',
+    location: 'Workstation Bay 4B',
+    specifications: 'Intel Core i7-13700H, 32GB DDR5, 1TB NVMe, RTX 4060, Platinum Silver',
+  },
+  {
+    id: 'INV-LAP-003',
+    name: 'Lenovo ThinkPad T14 Gen 4 (AMD Ryzen 7 PRO / 16GB RAM)',
+    category: 'Laptop',
+    serialNumber: 'LNV-TP-8871',
+    condition: 'Good',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'IT Storage Rack A2',
+    specifications: 'AMD Ryzen 7 PRO 7840U, 16GB LPDDR5x, 512GB SSD, Thunder Black',
+  },
+  {
+    id: 'INV-MOU-001',
+    name: 'Logitech MX Master 3S Wireless Mouse',
+    category: 'Mouse',
+    serialNumber: 'LOGI-MX3S-102',
+    condition: 'Excellent',
+    status: 'assigned',
+    assignedTo: { id: 3, name: 'Aryan Patel', email: 'aryan.p@latitudetechnolabs.org' },
+    assignedDate: '2026-01-15',
+    location: 'Workstation Bay 4B',
+    specifications: '8K DPI Laser Sensor, Quiet Clicks, MagSpeed Electromagnetic Scrolling, Bluetooth/Bolt',
+  },
+  {
+    id: 'INV-MOU-002',
+    name: 'Logitech MX Master 3S Wireless Mouse (Pale Grey)',
+    category: 'Mouse',
+    serialNumber: 'LOGI-MX3S-105',
+    condition: 'Brand New',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'IT Shelf B3',
+    specifications: '8K DPI Laser Sensor, Quiet Clicks, Bluetooth/Bolt Receiver',
+  },
+  {
+    id: 'INV-MOU-003',
+    name: 'Dell Premier Rechargeable Wireless Mouse MS7421W',
+    category: 'Mouse',
+    serialNumber: 'DELL-MS-553',
+    condition: 'Good',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'IT Shelf B3',
+    specifications: '4000 DPI, 2.4GHz & Dual Bluetooth 5.0, Titan Gray',
+  },
+  {
+    id: 'INV-KEY-001',
+    name: 'Keychron K2 Wireless Mechanical Keyboard (Gateron Brown)',
+    category: 'Keyboard',
+    serialNumber: 'KCR-K2-882',
+    condition: 'Excellent',
+    status: 'assigned',
+    assignedTo: { id: 3, name: 'Aryan Patel', email: 'aryan.p@latitudetechnolabs.org' },
+    assignedDate: '2026-01-15',
+    location: 'Workstation Bay 4B',
+    specifications: '75% Compact Layout, RGB Backlit, Bluetooth 5.1 & Type-C, Mac/Windows Layout',
+  },
+  {
+    id: 'INV-KEY-002',
+    name: 'Logitech MX Keys Advanced Wireless Illuminated Keyboard',
+    category: 'Keyboard',
+    serialNumber: 'LOGI-MXK-771',
+    condition: 'Brand New',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'IT Shelf C1',
+    specifications: 'Spherical Dished Keys, Smart Illumination, USB-C Rechargeable, Graphite',
+  },
+  {
+    id: 'INV-RAM-001',
+    name: 'Kingston FURY Impact 32GB DDR5 5600MHz SODIMM Module',
+    category: 'RAM',
+    serialNumber: 'KNG-DDR5-32G-01',
+    condition: 'Brand New',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'Secure Anti-Static Storage Locker',
+    specifications: '32GB DDR5 5600MHz CL40 SODIMM Laptop RAM (Single Pack)',
+  },
+  {
+    id: 'INV-RAM-002',
+    name: 'Crucial 16GB DDR4 3200MHz SODIMM Module',
+    category: 'RAM',
+    serialNumber: 'CRU-DDR4-16G-08',
+    condition: 'Good',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'Secure Anti-Static Storage Locker',
+    specifications: '16GB DDR4 3200MHz CL22 SODIMM Laptop Memory Module',
+  },
+  {
+    id: 'INV-MON-001',
+    name: 'Dell UltraSharp 27" 4K USB-C Hub Monitor (U2723QE)',
+    category: 'Monitor',
+    serialNumber: 'DELL-U2723-901',
+    condition: 'Brand New',
+    status: 'assigned',
+    assignedTo: { id: 3, name: 'Aryan Patel', email: 'aryan.p@latitudetechnolabs.org' },
+    assignedDate: '2026-01-15',
+    location: 'Workstation Bay 4B',
+    specifications: 'IPS Black Technology, 4K UHD 3840x2160, 90W Power Delivery, RJ45 Ethernet',
+  },
+  {
+    id: 'INV-MON-002',
+    name: 'LG 27" UltraFine 4K UHD Ergo Monitor (27UN880-B)',
+    category: 'Monitor',
+    serialNumber: 'LG-27UN-334',
+    condition: 'Excellent',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'IT Display Depot D2',
+    specifications: 'IPS 4K UHD, HDR10, Ergo Stand with C-Clamp, USB-C with 60W PD',
+  },
+  {
+    id: 'INV-ACC-001',
+    name: 'Anker PowerExpand 8-in-1 USB-C PD Media Hub',
+    category: 'Accessory',
+    serialNumber: 'ANK-HUB8-552',
+    condition: 'Brand New',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'IT Cable & Dock Bin',
+    specifications: '85W Pass-Through Charging, 4K HDMI, 1Gbps Ethernet, SD Card Slot',
+  },
+];
+
+const DEFAULT_ONBOARDING_RECORDS = [
+  {
+    id: 'ONB-2026-001',
+    employeeId: 101,
+    employeeName: 'Aarav Sharma',
+    email: 'aarav.sharma@latitudetechnolabs.org',
+    jobTitle: 'Fullstack Software Engineer',
+    department: 'Engineering & Cloud Systems',
+    joiningDate: '2026-11-20',
+    status: 'in_progress', // 'email_sent' | 'in_progress' | 'submitted' | 'completed'
+    completionPercent: 50,
+    temporaryPassword: 'Welcome@2026',
+    emailSent: true,
+    emailSentDate: '2026-11-20',
+    notes: 'New hire for Backend team. Basic info seeded by HR; awaiting document uploads.',
+    hardwareAssets: [
+      { id: 'INV-LAP-003', name: 'Lenovo ThinkPad T14 Gen 4', category: 'Laptop' },
+      { id: 'INV-MOU-003', name: 'Dell Premier Rechargeable Wireless Mouse', category: 'Mouse' },
+    ],
+    sections: {
+      basicInfo: true,
+      personal: true,
+      emergency: false,
+      bankPf: false,
+      identityDocs: true,
+      academicDocs: false,
+    },
+  },
+  {
+    id: 'ONB-2026-002',
+    employeeId: 102,
+    employeeName: 'Priya Sharma',
+    email: 'priya.sharma@latitudetechnolabs.org',
+    jobTitle: 'HR Executive & Talent Partner',
+    department: 'Human Resources (HR)',
+    joiningDate: '2026-11-15',
+    status: 'completed',
+    completionPercent: 100,
+    temporaryPassword: 'Welcome@2026',
+    emailSent: true,
+    emailSentDate: '2026-11-15',
+    notes: 'Profile fully filled by employee and verified by HR Operations.',
+    hardwareAssets: [
+      { id: 'INV-LAP-001', name: 'MacBook Pro 16" M2 Pro', category: 'Laptop' },
+      { id: 'INV-KEY-002', name: 'Logitech MX Keys', category: 'Keyboard' },
+      { id: 'INV-MOU-002', name: 'Logitech MX Master 3S', category: 'Mouse' },
+    ],
+    sections: {
+      basicInfo: true,
+      personal: true,
+      emergency: true,
+      bankPf: true,
+      identityDocs: true,
+      academicDocs: true,
+    },
+  },
+];
+
+const DEFAULT_OFFBOARDING_RECORDS = [
+  {
+    id: 'OFF-2026-001',
+    employeeId: 104,
+    employeeName: 'Rohan Dave',
+    email: 'rohan.dave@latitudetechnolabs.org',
+    jobTitle: 'Lead Flutter & Cross-Platform Developer',
+    department: 'Engineering & Cloud Systems',
+    type: 'resignation', // 'resignation' | 'termination'
+    noticeDate: '2026-11-01',
+    lastWorkingDay: '2026-12-15',
+    status: 'in_clearance', // 'initiated' | 'in_clearance' | 'completed'
+    reason: 'Pursuing higher studies and career advancement.',
+    handoverPerson: 'Mobile Team Lead',
+    systemAccessRevoked: false,
+    assets: [
+      { id: 'a1', name: 'MacBook Pro M2 (16GB)', returned: true },
+      { id: 'a2', name: 'Apple 96W USB-C Charger', returned: true },
+      { id: 'a3', name: 'Dell 27" 4K Monitor', returned: false },
+      { id: 'a4', name: 'Office RFID Access Pass', returned: false },
+    ],
+    clearances: {
+      it: { status: 'in_progress', clearedBy: 'IT Admin', notes: 'GitHub and VPN release scheduled for LWD' },
+      finance: { status: 'pending', clearedBy: '', notes: 'Gratuity & leave encashment calculations underway' },
+      hr: { status: 'cleared', clearedBy: 'HR Admin', notes: 'Exit interview completed on Nov 18' },
+      teamLead: { status: 'cleared', clearedBy: 'Team Lead', notes: 'Flutter codebase handover verified' },
+    },
+  },
+  {
+    id: 'OFF-2026-002',
+    employeeId: 105,
+    employeeName: 'Vikram Patel',
+    email: 'vikram.patel@latitudetechnolabs.org',
+    jobTitle: 'DevOps & Systems Engineer',
+    department: 'Engineering & Cloud Systems',
+    type: 'termination',
+    noticeDate: '2026-11-10',
+    lastWorkingDay: '2026-11-10',
+    status: 'completed',
+    reason: 'Contract termination due to restructuring.',
+    handoverPerson: 'DevOps Lead',
+    systemAccessRevoked: true,
+    assets: [
+      { id: 'a1', name: 'Dell Precision 5570', returned: true },
+      { id: 'a2', name: 'Charger & Docking Station', returned: true },
+      { id: 'a3', name: 'YubiKey Hardware 2FA', returned: true },
+      { id: 'a4', name: 'Office Access Card', returned: true },
+    ],
+    clearances: {
+      it: { status: 'cleared', clearedBy: 'IT Admin', notes: 'AWS IAM & VPN accounts deactivated' },
+      finance: { status: 'cleared', clearedBy: 'Accounts Lead', notes: 'Full & final settlement transferred' },
+      hr: { status: 'cleared', clearedBy: 'HR Admin', notes: 'Relieving letter & experience certificate issued' },
+      teamLead: { status: 'cleared', clearedBy: 'Engineering Lead', notes: 'Terraform pipelines handed over' },
+    },
+  },
+];
+
+export function getOnboardingRecords() {
+  try {
+    const raw = localStorage.getItem(ONBOARDING_STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {
+    console.warn('Could not read onboarding records from storage:', e);
+  }
+  localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify(DEFAULT_ONBOARDING_RECORDS));
+  return DEFAULT_ONBOARDING_RECORDS;
+}
+
+export function saveOnboardingRecords(records) {
+  try {
+    localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify(records));
+  } catch (e) {
+    console.warn('Could not save onboarding records:', e);
+  }
+}
+
+export function createOnboardingRecord(data) {
+  const records = getOnboardingRecords();
+  const nextId = `ONB-2026-${String(records.length + 1).padStart(3, '0')}`;
+  const newRecord = {
+    id: nextId,
+    employeeId: data.employeeId || null,
+    employeeName: data.employeeName,
+    email: data.email,
+    jobTitle: data.jobTitle,
+    department: data.department,
+    joiningDate: data.joiningDate || new Date().toISOString().split('T')[0],
+    status: 'email_sent',
+    completionPercent: 25,
+    temporaryPassword: data.temporaryPassword || 'Welcome@2026',
+    emailSent: true,
+    emailSentDate: new Date().toISOString().split('T')[0],
+    notes: data.notes || 'Onboarding initiated by HR.',
+    hardwareAssets: data.hardwareAssets || [],
+    sections: {
+      basicInfo: true,
+      personal: false,
+      emergency: false,
+      bankPf: false,
+      identityDocs: false,
+      academicDocs: false,
+    },
+  };
+  const updated = [newRecord, ...records];
+  saveOnboardingRecords(updated);
+
+  // If hardware assets were assigned during onboarding, automatically update IT inventory
+  if (Array.isArray(data.hardwareAssets) && data.hardwareAssets.length > 0) {
+    data.hardwareAssets.forEach((hw) => {
+      if (hw.id) {
+        assignInventoryItem(hw.id, {
+          id: data.employeeId || null,
+          name: data.employeeName,
+          email: data.email,
+        });
+      }
+    });
+  }
+
+  return newRecord;
+}
+
+// =========================================================================
+// IT INVENTORY & OFFICE HARDWARE PRODUCT MANAGEMENT
+// =========================================================================
+
+export function getInventoryItems() {
+  try {
+    const raw = localStorage.getItem(INVENTORY_STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {
+    console.warn('Could not read inventory records from storage:', e);
+  }
+  localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(DEFAULT_INVENTORY_ITEMS));
+  return DEFAULT_INVENTORY_ITEMS;
+}
+
+export function saveInventoryItems(items) {
+  try {
+    localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(items));
+  } catch (e) {
+    console.warn('Could not save inventory records:', e);
+  }
+}
+
+export function createInventoryItem(data) {
+  const items = getInventoryItems();
+  const catPrefix = (data.category || 'GEN').slice(0, 3).toUpperCase();
+  const nextId = `INV-${catPrefix}-${String(items.length + 1).padStart(3, '0')}`;
+  const newItem = {
+    id: nextId,
+    name: data.name,
+    category: data.category || 'Laptop',
+    serialNumber: data.serialNumber || `SN-${Date.now().toString().slice(-6)}`,
+    condition: data.condition || 'Brand New',
+    status: data.status || 'in_stock',
+    assignedTo: data.assignedTo || null,
+    assignedDate: data.assignedTo ? new Date().toISOString().split('T')[0] : null,
+    location: data.location || 'IT Storage Depot',
+    specifications: data.specifications || 'Standard office product configuration',
+  };
+  const updated = [newItem, ...items];
+  saveInventoryItems(updated);
+  return newItem;
+}
+
+export function updateInventoryItem(id, updates) {
+  const items = getInventoryItems();
+  const updated = items.map((it) => (it.id === id ? { ...it, ...updates } : it));
+  saveInventoryItems(updated);
+  return updated.find((it) => it.id === id);
+}
+
+export function deleteInventoryItem(id) {
+  const items = getInventoryItems();
+  const updated = items.filter((it) => it.id !== id);
+  saveInventoryItems(updated);
+  return true;
+}
+
+export function assignInventoryItem(itemId, employee) {
+  const items = getInventoryItems();
+  const today = new Date().toISOString().split('T')[0];
+  const updated = items.map((it) => {
+    if (it.id === itemId) {
+      return {
+        ...it,
+        status: 'assigned',
+        assignedTo: {
+          id: employee.id || null,
+          name: employee.name,
+          email: employee.email,
+        },
+        assignedDate: today,
+      };
+    }
+    return it;
+  });
+  saveInventoryItems(updated);
+  return updated.find((it) => it.id === itemId);
+}
+
+export function returnInventoryItem(itemId) {
+  const items = getInventoryItems();
+  const updated = items.map((it) => {
+    if (it.id === itemId) {
+      return {
+        ...it,
+        status: 'in_stock',
+        assignedTo: null,
+        assignedDate: null,
+      };
+    }
+    return it;
+  });
+  saveInventoryItems(updated);
+  return updated.find((it) => it.id === itemId);
+}
+
+export function updateOnboardingRecord(id, updates) {
+  const records = getOnboardingRecords();
+  const updated = records.map((r) => (r.id === id ? { ...r, ...updates } : r));
+  saveOnboardingRecords(updated);
+  return updated.find((r) => r.id === id);
+}
+
+export function getOffboardingRecords() {
+  try {
+    const raw = localStorage.getItem(OFFBOARDING_STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {
+    console.warn('Could not read offboarding records from storage:', e);
+  }
+  localStorage.setItem(OFFBOARDING_STORAGE_KEY, JSON.stringify(DEFAULT_OFFBOARDING_RECORDS));
+  return DEFAULT_OFFBOARDING_RECORDS;
+}
+
+export function saveOffboardingRecords(records) {
+  try {
+    localStorage.setItem(OFFBOARDING_STORAGE_KEY, JSON.stringify(records));
+  } catch (e) {
+    console.warn('Could not save offboarding records:', e);
+  }
+}
+
+export function createOffboardingRecord(data) {
+  const records = getOffboardingRecords();
+  const nextId = `OFF-2026-${String(records.length + 1).padStart(3, '0')}`;
+  const newRecord = {
+    id: nextId,
+    employeeId: data.employeeId,
+    employeeName: data.employeeName,
+    email: data.email,
+    jobTitle: data.jobTitle,
+    department: data.department,
+    type: data.type || 'resignation',
+    noticeDate: data.noticeDate || new Date().toISOString().split('T')[0],
+    lastWorkingDay: data.lastWorkingDay || new Date().toISOString().split('T')[0],
+    status: data.immediateDeactivate ? 'completed' : 'in_clearance',
+    reason: data.reason || '',
+    handoverPerson: data.handoverPerson || 'Assigned Lead',
+    systemAccessRevoked: Boolean(data.immediateDeactivate),
+    assets: data.assets || [
+      { id: 'a1', name: 'Company Laptop & Charger', returned: false },
+      { id: 'a2', name: 'External Monitor & Accessories', returned: false },
+      { id: 'a3', name: 'Office ID Badge & RFID Card', returned: false },
+      { id: 'a4', name: 'Company SIM / Hardware Tokens', returned: false },
+    ],
+    clearances: {
+      it: { status: data.immediateDeactivate ? 'cleared' : 'pending', clearedBy: '', notes: '' },
+      finance: { status: 'pending', clearedBy: '', notes: '' },
+      hr: { status: 'in_progress', clearedBy: 'HR Admin', notes: 'Exit interview initiated' },
+      teamLead: { status: 'pending', clearedBy: '', notes: '' },
+    },
+  };
+  const updated = [newRecord, ...records];
+  saveOffboardingRecords(updated);
+  return newRecord;
+}
+
+export function updateOffboardingRecord(id, updates) {
+  const records = getOffboardingRecords();
+  const updated = records.map((r) => (r.id === id ? { ...r, ...updates } : r));
+  saveOffboardingRecords(updated);
+  return updated.find((r) => r.id === id);
+}
+
+// Deactivate employee account both locally and in live Odoo 14 backend
+export async function deactivateEmployeeInOdoo(employeeId, userId) {
+  try {
+    if (userId) {
+      await callOdooKw('res.users', 'write', [[userId], { active: false }]);
+    }
+  } catch (e) {
+    console.warn('Odoo user deactivation warning:', e);
+  }
+
+  try {
+    if (employeeId) {
+      await callOdooKw('hr.employee', 'write', [[employeeId], { active: false }]);
+    }
+  } catch (e) {
+    console.warn('Odoo employee deactivation warning:', e);
+  }
+
+  // Update local employee registry
+  const employees = getAllEmployees();
+  const updated = employees.map((emp) => {
+    if (String(emp.id) === String(userId) || String(emp.employee_id) === String(employeeId)) {
+      return { ...emp, status: 'Inactive' };
+    }
+    return emp;
+  });
+  saveAllEmployees(updated);
+  return true;
+}

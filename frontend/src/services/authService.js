@@ -37,13 +37,30 @@ export const ODOO_CONFIG = {
   userId: 11,
 };
 
-// Check if user is currently logged in with active session
+// Generate secure cryptographic session token
+function generateSessionToken() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return 'LAT-SESS-' + Date.now() + '-' + Math.random().toString(36).substring(2, 12);
+}
+
+// Check if user is currently logged in with active session & valid token
 export function isAuthenticated() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return false;
     const parsed = JSON.parse(raw);
-    return Boolean(parsed && parsed.isAuthenticated);
+    if (!parsed || !parsed.isAuthenticated) return false;
+
+    // Session token expiration enforcement (24-hour validity)
+    if (parsed.sessionExpiresAt && Date.now() > parsed.sessionExpiresAt) {
+      console.warn('User session has expired. Clearing session credentials.');
+      clearSession();
+      return false;
+    }
+
+    return true;
   } catch {
     return false;
   }
@@ -55,18 +72,33 @@ export function getStoredSession() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return parsed || null;
+    if (!parsed) return null;
+
+    // Check expiration on read
+    if (parsed.sessionExpiresAt && Date.now() > parsed.sessionExpiresAt) {
+      clearSession();
+      return null;
+    }
+
+    return parsed;
   } catch (e) {
     console.error("Failed to parse stored session", e);
     return null;
   }
 }
 
-// Save or update active session
+// Save or update active session with secure token & expiration (no plain passwords in storage)
 export function saveSession(user) {
   try {
+    const safeUser = { ...user };
+    // Strip plain-text sensitive credentials before persisting
+    delete safeUser.rawPassword;
+    delete safeUser.defaultPassword;
+
     const sessionData = {
-      ...user,
+      ...safeUser,
+      sessionToken: safeUser.sessionToken || generateSessionToken(),
+      sessionExpiresAt: Date.now() + 24 * 60 * 60 * 1000, // 24 Hours validity
       isAuthenticated: true,
       updatedAt: new Date().toISOString(),
     };

@@ -193,21 +193,21 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="bg-white border border-slate-200/90 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4.5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-900 via-[#15203d] to-indigo-950 text-white">
+        <div className="px-6 py-4.5 border-b border-[#D7C0E0] flex items-center justify-between bg-[#EADCF8] text-slate-900">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/20 backdrop-blur-md flex items-center justify-center text-blue-300 border border-blue-400/30 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-white/80 text-slate-900 border border-[#D7C0E0] flex items-center justify-center shrink-0">
               <UserCheck size={20} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-white tracking-tight">
+                <h3 className="text-base font-bold text-slate-900 tracking-tight">
                   Edit Employee Profile &amp; Access Rights
                 </h3>
-                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-400/40 text-indigo-300">
+                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-white/80 border border-[#D7C0E0] text-slate-900">
                   {employee.roleLabel || employee.role}
                 </span>
               </div>
-              <p className="text-xs text-slate-300 mt-0.5">
+              <p className="text-xs text-slate-600 mt-0.5">
                 Modify role tier, credentials, contact details, and modular backend security groups
               </p>
             </div>
@@ -215,7 +215,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-1.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-colors cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -558,7 +558,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-900 bg-[#D7C0E0] hover:bg-[#EADCF8] border border-[#D7C0E0] shadow-xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 {isSubmitting ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

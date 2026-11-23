@@ -36,7 +36,7 @@ export default function ProjectsPage() {
     setIsLoading(true);
     try {
       const records = await callOdooKw('project.project', 'search_read', [[]], {
-        fields: ['id', 'name', 'task_count'],
+        fields: ['id', 'name', 'timesheet_ids'],
         order: 'name asc',
       });
       if (Array.isArray(records)) {
@@ -54,7 +54,7 @@ export default function ProjectsPage() {
           records.map((p, idx) => ({
             id: p.id,
             name: p.name,
-            tasks: p.task_count || 0,
+            timesheetsCount: Array.isArray(p.timesheet_ids) ? p.timesheet_ids.length : 0,
             isFavorite: false,
             color: colors[idx % colors.length],
           }))
@@ -119,11 +119,11 @@ export default function ProjectsPage() {
               <div className="flex flex-wrap items-center gap-2">
                 {/* Search Input with Tag Box */}
                 <div className="flex items-center rounded-xl border border-slate-200 bg-[#f8fafc] px-2 py-1 shadow-2xs text-xs">
-                  <div className="flex items-center gap-1 bg-[#714B67] text-white font-bold text-[10px] px-2 py-0.5 rounded-lg mr-1.5">
+                  <div className="flex items-center gap-1 bg-[#D7C0E0] text-slate-900 border border-[#D7C0E0] font-bold text-[10px] px-2 py-0.5 rounded-lg mr-1.5">
                     <span>Project</span>
                   </div>
                   {filterTag && (
-                    <span className="flex items-center gap-1 bg-purple-100 text-purple-800 text-[11px] font-semibold px-2 py-0.5 rounded-md mr-1.5">
+                    <span className="flex items-center gap-1 bg-[#EADCF8] text-slate-900 border border-[#D7C0E0] text-[11px] font-semibold px-2 py-0.5 rounded-md mr-1.5">
                       <span>{filterTag}</span>
                       <button
                         type="button"
@@ -250,23 +250,14 @@ export default function ProjectsPage() {
                       </div>
                     </div>
 
-                    {/* Bottom: Task Count & Clickable Timesheets Link */}
-                    <div className="pt-4 border-t border-slate-100 flex items-center justify-between mt-3 text-xs">
-                      <span className="text-[11px] font-semibold text-slate-500">
-                        {project.tasks} Tasks
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/timesheets?project=${encodeURIComponent(project.name)}`);
-                        }}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-[#714B67] hover:text-[#52334b] hover:underline cursor-pointer"
-                      >
+                    {/* Bottom: Only Timesheet Count */}
+                    <div className="pt-4 border-t border-slate-100 flex items-center mt-3 text-xs">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 border border-purple-200 text-xs font-bold">
                         <Clock size={13} />
-                        <span>Timesheets</span>
-                      </button>
+                        <span>
+                          {project.timesheetsCount} {project.timesheetsCount === 1 ? 'Timesheet' : 'Timesheets'}
+                        </span>
+                      </span>
                     </div>
                   </div>
                 ))

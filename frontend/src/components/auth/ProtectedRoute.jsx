@@ -29,8 +29,8 @@ export default function ProtectedRoute({ children, allowedRoles }) {
     // Safe role-based fallback destination
     let fallbackPath = '/';
     if (userRole === 'super_admin') fallbackPath = '/admin';
-    else if (userRole === 'hr_admin') fallbackPath = '/admin/employees';
-    else if (userRole === 'it_admin') fallbackPath = '/assets';
+    else if (userRole === 'hr_admin') fallbackPath = '/hr';
+    else if (userRole === 'it_admin') fallbackPath = '/it';
 
     return <Navigate to={fallbackPath} replace />;
   }

@@ -127,19 +127,19 @@ export default function TicketDetailsModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/90 w-full max-w-3xl overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
-        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div className="px-6 py-4 bg-[#EADCF8] text-slate-900 border-b border-[#D7C0E0] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-white/10 text-indigo-300">
+            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-white/80 text-slate-900 border border-[#D7C0E0]">
               #{ticket.id}
             </span>
-            <div className="text-sm font-bold text-white truncate max-w-lg">
+            <div className="text-sm font-bold text-slate-900 truncate max-w-lg">
               {ticket.subject}
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-white/60 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -351,12 +351,12 @@ export default function TicketDetailsModal({
             onClick={(e) => e.stopPropagation()}
             className="bg-white rounded-2xl max-w-2xl max-h-[85vh] overflow-hidden flex flex-col shadow-2xl"
           >
-            <div className="p-3 bg-slate-900 text-white flex items-center justify-between">
+            <div className="p-3 bg-[#EADCF8] text-slate-900 border-b border-[#D7C0E0] flex items-center justify-between">
               <span className="text-xs font-bold truncate max-w-sm">{previewMedia.name}</span>
               <button
                 type="button"
                 onClick={() => setPreviewMedia(null)}
-                className="w-7 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
+                className="w-7 h-7 rounded-lg hover:bg-white/60 flex items-center justify-center text-slate-600 hover:text-slate-900 cursor-pointer"
               >
                 <X size={16} />
               </button>

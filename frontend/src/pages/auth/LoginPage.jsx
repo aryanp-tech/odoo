@@ -44,7 +44,7 @@ export default function LoginPage() {
           if (res.user.role === 'super_admin') {
             navigate('/admin', { replace: true });
           } else if (res.user.role === 'hr_admin') {
-            navigate('/admin/employees', { replace: true });
+            navigate('/', { replace: true });
           } else if (res.user.role === 'it_admin') {
             navigate('/assets', { replace: true });
           } else {

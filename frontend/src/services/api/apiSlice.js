@@ -346,26 +346,91 @@ export const apiSlice = createApi({
               accentColor: 'border-slate-200 bg-white',
             }));
 
-          // 7. Live active poll from survey.survey
+          // 7. Live active poll from hr.announcement (synced with HR office polls)
           let livePoll = null;
           try {
-            const surveys = await callOdooKw('survey.survey', 'search_read', [[['state', '!=', 'closed']]], {
-              fields: ['id', 'title', 'state', 'answer_count'],
-              limit: 1,
+            const annRecords = await callOdooKw('hr.announcement', 'search_read', [[]], {
+              fields: ['id', 'name', 'announcement_reason', 'announcement', 'date_start', 'date_end', 'state'],
+              order: 'id desc',
             });
-            if (Array.isArray(surveys) && surveys.length > 0) {
-              const s = surveys[0];
-              livePoll = {
-                id: String(s.id),
-                title: s.title,
-                badge: 'Open Ballot',
-                totalVotes: s.answer_count || 0,
-                userVotedId: null,
-                options: [],
-              };
+            if (Array.isArray(annRecords)) {
+              // Find latest active poll record
+              const pollRec = annRecords.find((a) => {
+                const name = a.name || '';
+                const content = a.announcement || '';
+                return name.startsWith('POLL-') || /Options:\s*/i.test(content) || /<strong>Options:<\/strong>/i.test(content);
+              });
+
+              if (pollRec) {
+                const content = pollRec.announcement || '';
+                let rawOptionsStr = '';
+                const m = content.match(/Options:\s*(?:<\/strong>)?\s*([^<]+)/i);
+                if (m && m[1]) {
+                  rawOptionsStr = m[1];
+                } else {
+                  const text = content.replace(/<[^>]+>/g, ' ');
+                  const m2 = text.match(/Options:\s*([^\n\r]+)/i);
+                  if (m2 && m2[1]) rawOptionsStr = m2[1];
+                }
+
+                let optItems = rawOptionsStr
+                  .split(',')
+                  .map((s) => s.trim())
+                  .filter(Boolean);
+
+                if (optItems.length === 0) {
+                  optItems = ['Yes', 'No'];
+                }
+
+                // Check stored votes in localStorage
+                let voteCounts = {};
+                let userVotedId = null;
+                const storageKey = `odoo_poll_votes_${pollRec.id}`;
+                const userKey = `odoo_poll_user_${pollRec.id}_${empId}`;
+                try {
+                  if (typeof window !== 'undefined' && window.localStorage) {
+                    const savedVotes = localStorage.getItem(storageKey);
+                    if (savedVotes) voteCounts = JSON.parse(savedVotes);
+                    userVotedId = localStorage.getItem(userKey);
+                  }
+                } catch (_) {}
+
+                // Calculate totals
+                let sumVotes = 0;
+                optItems.forEach((_, idx) => {
+                  const optId = `opt-${idx}`;
+                  sumVotes += Number(voteCounts[optId]) || 0;
+                });
+
+                const options = optItems.map((optText, idx) => {
+                  const optId = `opt-${idx}`;
+                  const cleanText = optText.replace(/^Option\s+[A-Z]:\s*/i, '').trim();
+                  const letter = String.fromCharCode(65 + idx); // A, B, C, D...
+                  const votes = Number(voteCounts[optId]) || 0;
+                  const percentage = sumVotes > 0 ? Math.round((votes / sumVotes) * 100) : 0;
+                  return {
+                    id: optId,
+                    letter,
+                    label: cleanText || optText,
+                    votes,
+                    percentage,
+                  };
+                });
+
+                livePoll = {
+                  id: String(pollRec.id),
+                  name: pollRec.name,
+                  title: pollRec.announcement_reason || 'Office Pulse Poll',
+                  date_start: pollRec.date_start,
+                  date_end: pollRec.date_end,
+                  totalVotes: sumVotes,
+                  userVotedId,
+                  options,
+                };
+              }
             }
           } catch (e) {
-            console.warn('Could not read survey.survey:', e);
+            console.warn('Could not read polls from hr.announcement:', e);
           }
 
           // 8. Live project timesheets count & hours for this employee
@@ -615,21 +680,46 @@ export const apiSlice = createApi({
     }),
 
     submitPollVote: builder.mutation({
-      queryFn: async ({ optionId }) => {
-        pollState.userVotedId = optionId;
-        pollState.hasVoted = true;
-        let sum = 0;
-        pollState.options = pollState.options.map((opt) => {
-          const votes = opt.id === optionId ? opt.votes + 1 : opt.votes;
-          sum += votes;
-          return { ...opt, votes };
-        });
-        pollState.totalVotes = sum;
-        pollState.options = pollState.options.map((opt) => ({
-          ...opt,
-          percentage: Math.round((opt.votes / sum) * 100),
-        }));
-        return { data: pollState };
+      queryFn: async ({ pollId, optionId, userId }) => {
+        try {
+          if (!pollId || !optionId) {
+            return { error: { message: 'Missing pollId or optionId' } };
+          }
+          const storageKey = `odoo_poll_votes_${pollId}`;
+          const ballotsKey = `odoo_poll_ballots_${pollId}`;
+          const userKey = `odoo_poll_user_${pollId}_${userId || 'default'}`;
+
+          let voteCounts = {};
+          let ballots = {};
+          try {
+            if (typeof window !== 'undefined' && window.localStorage) {
+              const savedVotes = localStorage.getItem(storageKey);
+              if (savedVotes) voteCounts = JSON.parse(savedVotes);
+              const savedBallots = localStorage.getItem(ballotsKey);
+              if (savedBallots) ballots = JSON.parse(savedBallots);
+
+              const previousVote = ballots[userId] || localStorage.getItem(userKey);
+
+              // If user is switching their vote, decrement previous vote
+              if (previousVote && previousVote !== optionId && voteCounts[previousVote] > 0) {
+                voteCounts[previousVote] = Math.max(0, voteCounts[previousVote] - 1);
+              }
+
+              // Increment new option vote
+              voteCounts[optionId] = (Number(voteCounts[optionId]) || 0) + 1;
+              ballots[userId] = optionId;
+
+              localStorage.setItem(storageKey, JSON.stringify(voteCounts));
+              localStorage.setItem(ballotsKey, JSON.stringify(ballots));
+              localStorage.setItem(userKey, optionId);
+            }
+          } catch (_) {}
+
+          return { data: { success: true, pollId, optionId } };
+        } catch (err) {
+          console.error('submitPollVote error:', err);
+          return { error: { message: err.message || 'Vote failed' } };
+        }
       },
       invalidatesTags: ['Dashboard', 'Poll'],
     }),

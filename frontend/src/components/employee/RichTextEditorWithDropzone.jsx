@@ -494,12 +494,12 @@ export default function RichTextEditorWithDropzone({
             onClick={(e) => e.stopPropagation()}
             className="bg-white rounded-2xl max-w-2xl max-h-[85vh] overflow-hidden flex flex-col shadow-2xl"
           >
-            <div className="p-3 bg-slate-900 text-white flex items-center justify-between">
+            <div className="p-3 bg-[#EADCF8] text-slate-900 border-b border-[#D7C0E0] flex items-center justify-between">
               <span className="text-xs font-bold truncate max-w-sm">{previewMedia.name}</span>
               <button
                 type="button"
                 onClick={() => setPreviewMedia(null)}
-                className="w-7 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
+                className="w-7 h-7 rounded-lg hover:bg-white/60 flex items-center justify-center text-slate-600 hover:text-slate-900 cursor-pointer"
               >
                 <X size={16} />
               </button>

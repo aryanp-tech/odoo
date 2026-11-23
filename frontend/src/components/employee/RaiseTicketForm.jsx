@@ -184,16 +184,16 @@ export default function RaiseTicketForm({
       {/* Main Form Card */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
         {/* Card Header Banner */}
-        <div className="px-6 py-5 bg-gradient-to-r from-slate-900 via-[#15203d] to-indigo-950 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="px-6 py-5 bg-[#EADCF8] text-slate-900 border-b border-[#D7C0E0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center text-white border border-white/20 shadow-xs shrink-0">
-              <LifeBuoy size={22} className="text-indigo-300" />
+            <div className="w-11 h-11 rounded-2xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#D7C0E0] shadow-xs shrink-0">
+              <LifeBuoy size={22} className="text-slate-900" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-white tracking-tight">
+              <h2 className="text-lg font-black text-slate-900 tracking-tight">
                 Raise Support Ticket
               </h2>
-              <p className="text-xs text-slate-300 mt-0.5">
+              <p className="text-xs text-slate-700 mt-0.5">
                 Directly route operational or technical requests to HR, DevOps, IT Support, or General Inquiry
               </p>
             </div>
@@ -379,7 +379,7 @@ export default function RaiseTicketForm({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="px-6 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-700 hover:from-indigo-700 hover:to-blue-700 rounded-xl shadow-md shadow-indigo-500/25 transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                className="px-6 py-2.5 text-xs font-bold text-slate-900 bg-[#D7C0E0] hover:bg-[#EADCF8] border border-[#D7C0E0] rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50"
               >
                 <Send size={15} />
                 <span>{isSubmitting ? 'Submitting to Odoo...' : 'Submit Support Ticket'}</span>

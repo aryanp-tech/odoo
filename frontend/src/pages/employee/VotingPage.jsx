@@ -1,5 +1,5 @@
 // src/pages/employee/VotingPage.jsx
-// Office Polls & Announcements (synced with Odoo 14 hr.announcement and survey.survey)
+// Office Polls & Announcements (Live sync with Odoo 14 hr.announcement - Zero demo data)
 
 import React, { useState, useEffect } from 'react';
 import Sidebar from '../../components/layout/Sidebar';
@@ -10,54 +10,44 @@ import { getStoredSession } from '../../services/authService';
 import {
   Megaphone,
   Vote,
-  Award,
   History,
-  CheckCircle2,
-  Users,
-  FileText,
   Calendar,
-  Sparkles,
   BellRing,
-  Tag,
 } from 'lucide-react';
 
 export default function VotingPage() {
   const user = getStoredSession();
   const { data: dashboardData } = useGetEmployeeDashboardQuery();
-  const poll = dashboardData?.poll || {};
+  const poll = dashboardData?.poll || null;
 
   const [announcements, setAnnouncements] = useState([]);
-  const [surveys, setSurveys] = useState([]);
-  const [activeFilter, setActiveFilter] = useState('all'); // 'all' | 'announcements' | 'polls'
+  const [officePolls, setOfficePolls] = useState([]);
+  const [activeFilter, setActiveFilter] = useState('polls'); // 'polls' | 'announcements'
   const [isLoading, setIsLoading] = useState(true);
 
-  // 1. Fetch live announcements from Odoo hr.announcement & surveys from survey.survey
+  // 1. Fetch live announcements and polls from Odoo hr.announcement
   useEffect(() => {
     async function loadData() {
       setIsLoading(true);
       try {
-        // Fetch hr.announcement
         const annRecords = await callOdooKw('hr.announcement', 'search_read', [[]], {
           fields: ['id', 'name', 'announcement_reason', 'announcement', 'date_start', 'date_end', 'state', 'is_announcement'],
           order: 'id desc',
         });
         if (Array.isArray(annRecords)) {
-          setAnnouncements(annRecords);
-        }
-
-        // Fetch survey.survey
-        const surveyRecords = await callOdooKw('survey.survey', 'search_read', [[]], {
-          fields: ['id', 'title', 'state', 'answer_count', 'create_date'],
-        });
-        if (Array.isArray(surveyRecords)) {
-          setSurveys(surveyRecords.map((s) => ({
-            id: String(s.id),
-            title: s.title,
-            winner: `${s.answer_count || 0} responses recorded`,
-            votes: s.answer_count || 0,
-            date: s.create_date ? new Date(s.create_date).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '2026',
-            status: s.state === 'closed' ? 'Closed' : 'Active',
-          })));
+          const pureAnnouncements = annRecords.filter((a) => {
+            const name = a.name || '';
+            const content = a.announcement || '';
+            const isPoll = name.startsWith('POLL-') || /Options:\s*/i.test(content) || /<strong>Options:<\/strong>/i.test(content);
+            return !isPoll;
+          });
+          const pollList = annRecords.filter((a) => {
+            const name = a.name || '';
+            const content = a.announcement || '';
+            return name.startsWith('POLL-') || /Options:\s*/i.test(content) || /<strong>Options:<\/strong>/i.test(content);
+          });
+          setAnnouncements(pureAnnouncements);
+          setOfficePolls(pollList);
         }
       } catch (e) {
         console.warn('Odoo load error in VotingPage:', e);
@@ -68,8 +58,7 @@ export default function VotingPage() {
     loadData();
   }, []);
 
-  const totalVotesCount = surveys.reduce((acc, s) => acc + (Number(s.votes) || 0), 0) + (Number(poll?.totalVotes) || 0);
-  const participationRate = totalVotesCount > 0 ? '100%' : '0%';
+  const totalVotesCount = poll?.totalVotes || 0;
 
   return (
     <div className="min-h-screen bg-[#f4f7fb] flex text-slate-800">
@@ -96,18 +85,23 @@ export default function VotingPage() {
                 </div>
               </div>
 
-              {/* Filter Tabs */}
+              {/* Filter Tabs (Office Polls vs Announcements only - no 'all') */}
               <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/80 text-xs font-semibold self-start sm:self-auto">
                 <button
                   type="button"
-                  onClick={() => setActiveFilter('all')}
-                  className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                    activeFilter === 'all'
+                  onClick={() => setActiveFilter('polls')}
+                  className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                    activeFilter === 'polls'
                       ? 'bg-white text-slate-900 font-bold shadow-xs'
                       : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
-                  All Updates
+                  <span>Office Polls</span>
+                  {officePolls.length > 0 && (
+                    <span className="w-4 h-4 rounded-full bg-orange-600 text-white text-[10px] flex items-center justify-center font-bold">
+                      {officePolls.length}
+                    </span>
+                  )}
                 </button>
                 <button
                   type="button"
@@ -125,22 +119,11 @@ export default function VotingPage() {
                     </span>
                   )}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveFilter('polls')}
-                  className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                    activeFilter === 'polls'
-                      ? 'bg-white text-slate-900 font-bold shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  Office Polls
-                </button>
               </div>
             </div>
 
             {/* 2. Official Announcements Section */}
-            {(activeFilter === 'all' || activeFilter === 'announcements') && (
+            {activeFilter === 'announcements' && (
               <div className="space-y-3.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -213,7 +196,7 @@ export default function VotingPage() {
             )}
 
             {/* 3. Office Polls & Democratic Workplace Governance */}
-            {(activeFilter === 'all' || activeFilter === 'polls') && (
+            {activeFilter === 'polls' && (
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <Vote size={16} className="text-orange-600" />
@@ -238,14 +221,14 @@ export default function VotingPage() {
                         </h3>
                       </div>
                       <p className="text-xs text-slate-600 leading-relaxed mt-1">
-                        Every team member holds an equal vote on company initiatives, quarterly hackathons, and cultural events. Your vote is recorded transparently in the system.
+                        Every team member holds an equal vote on company initiatives, team outings, and cultural events. Your vote is recorded transparently in the system.
                       </p>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-slate-100">
                       <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Participation</span>
-                        <span className="text-xl font-black text-slate-900">{participationRate}</span>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Total Open Polls</span>
+                        <span className="text-xl font-black text-slate-900">{officePolls.length} Active</span>
                       </div>
                       <div>
                         <span className="text-[10px] font-bold text-slate-400 uppercase block">Active Votes</span>
@@ -255,35 +238,37 @@ export default function VotingPage() {
                   </div>
                 </div>
 
-                {/* Past Polls Archive Table */}
+                {/* Polls Archive Table */}
                 <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
                   <h3 className="text-sm font-bold text-slate-900 tracking-tight mb-3 flex items-center gap-2">
                     <History size={16} className="text-slate-400" />
-                    <span>Historical Survey &amp; Poll Archive</span>
+                    <span>Office Polls Registry</span>
                   </h3>
 
                   <div className="divide-y divide-slate-100 text-xs">
-                    {surveys.length > 0 ? (
-                      surveys.map((p) => (
+                    {officePolls.length > 0 ? (
+                      officePolls.map((p) => (
                         <div key={p.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div>
-                            <h4 className="font-bold text-slate-900">{p.title}</h4>
+                            <h4 className="font-bold text-slate-900">{p.announcement_reason || 'Office Pulse Poll'}</h4>
                             <p className="text-[11px] text-slate-500 mt-0.5">
-                              Status: <strong className="text-slate-800">{p.winner}</strong>
+                              Reference: <strong className="text-slate-800">{p.name || `POLL-${p.id}`}</strong>
                             </p>
                           </div>
 
                           <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-slate-400">{p.date}</span>
+                            <span className="text-[11px] text-slate-400">
+                              {p.date_end ? `Deadline: ${p.date_end}` : 'Active'}
+                            </span>
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100">
-                              {p.status}
+                              {p.state === 'approved' ? 'Open Ballot' : p.state}
                             </span>
                           </div>
                         </div>
                       ))
                     ) : (
                       <div className="py-6 text-center text-slate-400 text-xs">
-                        No historical surveys archived.
+                        No office polls registered.
                       </div>
                     )}
                   </div>
