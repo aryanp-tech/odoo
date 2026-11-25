@@ -22,7 +22,6 @@ import {
   Send,
   CheckCircle2,
   X,
-  RefreshCw,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -36,7 +35,6 @@ export default function TimesheetsPage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedTimesheet, setSelectedTimesheet] = useState(null);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
 
   // Live company projects from Odoo project.project
   const [companyProjects, setCompanyProjects] = useState([]);
@@ -105,8 +103,6 @@ export default function TimesheetsPage() {
       }
     } catch (err) {
       console.warn('Failed to load live timesheets from Odoo:', err);
-    } finally {
-      setIsLoading(false);
     }
   };
 

@@ -10,7 +10,6 @@ import {
   CheckSquare,
   Square,
   Search,
-  Building2,
   Calendar,
   Check,
   Users,
@@ -19,12 +18,14 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { callOdooKw } from '../../../services/api/apiSlice';
+import { createNotification } from '../../../services/notificationService';
 
 export default function DispatchPmsModal({
   isOpen,
   onClose,
   employees = [],
   departments = [],
+  reviews = [],
   onSuccess,
 }) {
   const [selectedEmpIds, setSelectedEmpIds] = useState([]);
@@ -37,7 +38,60 @@ export default function DispatchPmsModal({
   const [sendImmediately, setSendImmediately] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Filtered employees
+  // Helper to accurately extract year and quarter number from review records
+  const getReviewPeriod = (rev) => {
+    let year = '2026';
+    if (rev.quarter_start_date) {
+      year = rev.quarter_start_date.split('-')[0];
+    } else if (rev.create_quarter_date) {
+      year = rev.create_quarter_date.split('-')[0];
+    }
+
+    let qNumber = '4';
+    if (rev.quarter_name) {
+      const qStr = String(rev.quarter_name).trim();
+      if (['1', '2', '3', '4'].includes(qStr)) qNumber = qStr;
+      else if (qStr.toUpperCase() === 'Q1') qNumber = '1';
+      else if (qStr.toUpperCase() === 'Q2') qNumber = '2';
+      else if (qStr.toUpperCase() === 'Q3') qNumber = '3';
+      else if (qStr.toUpperCase() === 'Q4') qNumber = '4';
+    } else if (rev.quarter_start_date) {
+      const month = parseInt(rev.quarter_start_date.split('-')[1], 10);
+      if (month >= 1 && month <= 3) qNumber = '1';
+      else if (month >= 4 && month <= 6) qNumber = '2';
+      else if (month >= 7 && month <= 9) qNumber = '3';
+      else if (month >= 10 && month <= 12) qNumber = '4';
+    } else if (rev.create_quarter_date) {
+      const month = parseInt(rev.create_quarter_date.split('-')[1], 10);
+      if (month >= 1 && month <= 3) qNumber = '1';
+      else if (month >= 4 && month <= 6) qNumber = '2';
+      else if (month >= 7 && month <= 9) qNumber = '3';
+      else if (month >= 10 && month <= 12) qNumber = '4';
+    }
+
+    return { year, qNumber };
+  };
+
+  // Map of employeeId -> review record for the selected quarter and year
+  // A review cycle can only be run once per quarter per employee.
+  const dispatchedMap = useMemo(() => {
+    const map = new Map();
+    (reviews || []).forEach((rev) => {
+      const p = getReviewPeriod(rev);
+      if (p.year === selectedYear && p.qNumber === quarterName) {
+        const empId = Array.isArray(rev.name) ? rev.name[0] : (typeof rev.name === 'number' ? rev.name : null);
+        if (empId) {
+          map.set(Number(empId), rev);
+        } else if (typeof rev.name === 'string') {
+          const matched = employees.find((e) => e.name.toLowerCase() === rev.name.toLowerCase());
+          if (matched) map.set(Number(matched.id), rev);
+        }
+      }
+    });
+    return map;
+  }, [reviews, selectedYear, quarterName, employees]);
+
+  // Filtered employees based on search query and department filter
   const filteredEmployees = useMemo(() => {
     return employees.filter((emp) => {
       const matchSearch =
@@ -55,29 +109,51 @@ export default function DispatchPmsModal({
     });
   }, [employees, searchQuery, deptFilter]);
 
+  // Selectable employees (those without a review in this quarter)
+  const selectableFilteredEmployees = useMemo(() => {
+    return filteredEmployees.filter((emp) => !dispatchedMap.has(Number(emp.id)));
+  }, [filteredEmployees, dispatchedMap]);
+
   if (!isOpen) return null;
 
-  // Toggle individual employee selection
+  // Toggle individual employee selection with once-per-quarter enforcement
   const toggleSelectEmp = (id) => {
+    if (dispatchedMap.has(Number(id))) {
+      toast.error(
+        `This employee already has a PMS review for Q${quarterName} ${selectedYear}. A review can only be run once in a quarter.`
+      );
+      return;
+    }
     setSelectedEmpIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
 
-  // Select all / Deselect all
+  // Select all / Deselect all only for eligible employees
   const handleSelectAll = () => {
-    if (selectedEmpIds.length === filteredEmployees.length) {
+    const selectableIds = selectableFilteredEmployees.map((e) => e.id);
+    const allSelected =
+      selectableIds.length > 0 && selectableIds.every((id) => selectedEmpIds.includes(id));
+
+    if (allSelected) {
+      // Deselect all
       setSelectedEmpIds([]);
     } else {
-      setSelectedEmpIds(filteredEmployees.map((e) => e.id));
+      // Select all eligible
+      setSelectedEmpIds(selectableIds);
     }
   };
 
   // Dispatch to Selected Employees
   const handleDispatch = async (e) => {
     e.preventDefault();
-    if (selectedEmpIds.length === 0) {
-      toast.error('Please select at least one employee');
+    // Validate once-per-quarter constraint
+    const eligibleSelected = selectedEmpIds.filter((id) => !dispatchedMap.has(Number(id)));
+
+    if (eligibleSelected.length === 0) {
+      toast.error(
+        `Please select at least one eligible employee. PMS reviews can only run once per quarter.`
+      );
       return;
     }
 
@@ -86,7 +162,7 @@ export default function DispatchPmsModal({
 
     try {
       let createdCount = 0;
-      for (const empId of selectedEmpIds) {
+      for (const empId of eligibleSelected) {
         const emp = employees.find((e) => e.id === empId);
         if (!emp) continue;
 
@@ -126,9 +202,19 @@ export default function DispatchPmsModal({
 
       toast.success(
         sendImmediately
-          ? `Quarterly Review dispatched directly to ${createdCount} employees!`
-          : `Created ${createdCount} draft Quarterly Reviews in Odoo!`
+          ? `Quarterly Review (Q${quarterName} ${selectedYear}) dispatched directly to ${createdCount} employees!`
+          : `Created ${createdCount} draft Quarterly Reviews (Q${quarterName} ${selectedYear}) in Odoo!`
       );
+
+      // Broadcast company-wide PMS notification to all employees
+      createNotification({
+        title: `🏆 Q${quarterName} ${selectedYear} Performance Review Dispatched`,
+        message: `HR has dispatched the Q${quarterName} ${selectedYear} Performance Appraisal review cycle. Please complete and submit your self-appraisal form before the due date (${endDate}).`,
+        type: 'pms',
+        targetRole: 'all',
+        actionUrl: '/performance',
+      });
+
       onClose();
       if (onSuccess) onSuccess();
     } catch (err) {
@@ -165,6 +251,7 @@ export default function DispatchPmsModal({
     const [start, end] = getQuarterDates(yr, quarterName);
     setStartDate(start);
     setEndDate(end);
+    setSelectedEmpIds([]);
   };
 
   const handleQuarterChange = (qVal) => {
@@ -172,6 +259,7 @@ export default function DispatchPmsModal({
     const [start, end] = getQuarterDates(selectedYear, qVal);
     setStartDate(start);
     setEndDate(end);
+    setSelectedEmpIds([]);
   };
 
   return (
@@ -282,26 +370,33 @@ export default function DispatchPmsModal({
           <form onSubmit={handleDispatch} className="space-y-4">
             {/* Employee Selection Controls */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                  <Users size={14} className="text-slate-700" />
-                  <span>Select Target Employees ({selectedEmpIds.length} Selected)</span>
-                </h4>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                    <Users size={14} className="text-slate-700" />
+                    <span>Select Target Employees ({selectedEmpIds.length} Selected)</span>
+                  </h4>
+                  <p className="text-[11px] text-slate-500 font-medium">
+                    {selectableFilteredEmployees.length} eligible for Q{quarterName} {selectedYear} &bull; {dispatchedMap.size} already running cycle
+                  </p>
+                </div>
 
                 <button
                   type="button"
                   onClick={handleSelectAll}
-                  className="text-xs font-bold text-slate-900 hover:text-purple-700 flex items-center gap-1 cursor-pointer"
+                  disabled={selectableFilteredEmployees.length === 0}
+                  className="text-xs font-bold text-slate-900 hover:text-sky-700 flex items-center gap-1 cursor-pointer disabled:opacity-40"
                 >
-                  {selectedEmpIds.length === filteredEmployees.length && filteredEmployees.length > 0 ? (
+                  {selectableFilteredEmployees.length > 0 &&
+                  selectableFilteredEmployees.every((e) => selectedEmpIds.includes(e.id)) ? (
                     <>
                       <CheckSquare size={13} className="text-slate-900" />
-                      <span>Deselect All</span>
+                      <span>Deselect All Eligible</span>
                     </>
                   ) : (
                     <>
                       <Square size={13} className="text-slate-400" />
-                      <span>Select All ({filteredEmployees.length})</span>
+                      <span>Select All Eligible ({selectableFilteredEmployees.length})</span>
                     </>
                   )}
                 </button>
@@ -342,6 +437,7 @@ export default function DispatchPmsModal({
                   </div>
                 ) : (
                   filteredEmployees.map((emp) => {
+                    const isDispatched = dispatchedMap.has(Number(emp.id));
                     const isChecked = selectedEmpIds.includes(emp.id);
                     const dept = Array.isArray(emp.department_id) ? emp.department_id[1] : 'Staff';
 
@@ -349,19 +445,29 @@ export default function DispatchPmsModal({
                       <div
                         key={emp.id}
                         onClick={() => toggleSelectEmp(emp.id)}
-                        className={`p-3 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
-                          isChecked ? 'bg-[#EBF5FB]' : 'hover:bg-slate-50'
+                        className={`p-3 flex items-center justify-between gap-3 transition-colors ${
+                          isDispatched
+                            ? 'bg-slate-50/80 opacity-70 cursor-not-allowed'
+                            : isChecked
+                            ? 'bg-[#EBF5FB] cursor-pointer'
+                            : 'hover:bg-slate-50 cursor-pointer'
                         }`}
                       >
                         <div className="flex items-center gap-3">
                           <div
                             className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${
-                              isChecked
+                              isDispatched
+                                ? 'bg-emerald-100 border-emerald-400 text-emerald-700'
+                                : isChecked
                                 ? 'bg-slate-900 border-slate-900 text-white font-bold'
                                 : 'border-slate-300 bg-white'
                             }`}
                           >
-                            {isChecked && <Check size={11} strokeWidth={3} />}
+                            {isDispatched ? (
+                              <CheckCircle2 size={11} className="text-emerald-700" />
+                            ) : (
+                              isChecked && <Check size={11} strokeWidth={3} />
+                            )}
                           </div>
 
                           <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 font-bold text-xs flex items-center justify-center shrink-0">
@@ -369,7 +475,14 @@ export default function DispatchPmsModal({
                           </div>
 
                           <div>
-                            <h5 className="text-xs font-bold text-slate-900">{emp.name}</h5>
+                            <div className="flex items-center gap-2">
+                              <h5 className="text-xs font-bold text-slate-900">{emp.name}</h5>
+                              {isDispatched && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-[#D5F5E3] text-emerald-900 border border-[#A9DFBF]">
+                                  Active in Q{quarterName} {selectedYear}
+                                </span>
+                              )}
+                            </div>
                             <p className="text-[10px] text-slate-500 font-medium">
                               {emp.job_title || 'Software Engineer'} • {dept}
                             </p>

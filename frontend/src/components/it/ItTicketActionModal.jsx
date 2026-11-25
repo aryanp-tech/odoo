@@ -9,19 +9,12 @@ import React, { useState } from 'react';
 import {
   X,
   Laptop,
-  AlertTriangle,
   Clock,
   CheckCircle2,
   Lock,
   RotateCcw,
-  Send,
-  FileText,
-  User,
-  Calendar,
   ShieldAlert,
-  Check,
-  Tag,
-  MessageSquare,
+  FileText,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 

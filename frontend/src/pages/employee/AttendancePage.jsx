@@ -8,10 +8,7 @@ import { useGetEmployeeDashboardQuery } from '../../services/api/apiSlice';
 import { getStoredSession } from '../../services/authService';
 import {
   Clock,
-  Calendar,
   CheckCircle2,
-  TrendingUp,
-  FileSpreadsheet,
   Download,
 } from 'lucide-react';
 import toast from 'react-hot-toast';

@@ -8,19 +8,12 @@ import {
   Edit2,
   KeyRound,
   Trash2,
-  CheckCircle2,
   AlertCircle,
-  Shield,
-  Building,
-  UserCheck,
-  UserX,
-  Sliders,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   SYSTEM_ROLES,
   DEPARTMENTS,
-  toggleEmployeeStatus,
   deleteEmployee,
   DEFAULT_ROLE_PERMISSIONS,
 } from '../../services/employeeService';

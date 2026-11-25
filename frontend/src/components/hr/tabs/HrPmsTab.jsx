@@ -9,11 +9,8 @@ import {
   Plus,
   Search,
   CheckCircle2,
-  Clock,
   Send,
   UserCheck,
-  ChevronRight,
-  Filter,
   Eye,
   Calendar,
 } from 'lucide-react';
@@ -22,12 +19,8 @@ import { callOdooKw } from '../../../services/api/apiSlice';
 
 export default function HrPmsTab({
   reviews = [],
-  employees = [],
-  departments = [],
-  currentUser,
   onOpenReview,
   onOpenDispatchModal,
-  onTriggerCron,
   onRefresh,
 }) {
   const [selectedYear, setSelectedYear] = useState('all'); // 'all' | '2026' | '2025' ...
@@ -156,103 +149,89 @@ export default function HrPmsTab({
 
   return (
     <div className="space-y-5 animate-in fade-in duration-150 text-slate-900">
-      {/* TOP CONTROL BAR: Header & New PMS Cycle Button */}
-      <div className="bg-[#DDEBF7] rounded-3xl p-5 sm:p-6 shadow-xs border border-slate-200/70 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-white text-slate-900 flex items-center justify-center font-bold shrink-0 shadow-2xs">
-            <Award size={22} />
-          </div>
-          <div>
-            <h3 className="text-base font-black text-slate-900 tracking-tight">
-              Quarterly Performance Management System (PMS)
-            </h3>
-            <p className="text-xs text-slate-700 font-medium mt-0.5">
-              Appraisal workflow: Dispatch to employees &rarr; Self-evaluations &rarr; Team Leader reviews &rarr; Final HR sign-off
-            </p>
-          </div>
-        </div>
-
-        {/* Action Button: New PMS Review Cycle */}
-        <div className="flex items-center gap-2.5 w-full md:w-auto">
-          <button
-            type="button"
-            onClick={onOpenDispatchModal}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D4E6F1] hover:bg-[#D6EAF8] text-slate-900 text-xs font-bold shadow-xs transition-colors cursor-pointer"
-          >
-            <Plus size={15} />
-            <span>+ New PMS Review Cycle</span>
-          </button>
-        </div>
-      </div>
-
-      {/* YEAR & QUARTER MANAGEMENT RIBBON */}
+      {/* YEAR & QUARTER MANAGEMENT RIBBON & ACTIONS */}
       <div className="bg-[#EDF4F9] rounded-2xl p-4 shadow-2xs border border-[#D6EAF8] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        {/* Quarter Selector */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-bold text-slate-600 uppercase tracking-wider mr-1 flex items-center gap-1.5">
-            <Calendar size={14} className="text-slate-600" />
-            <span>Quarter:</span>
-          </span>
-          {[
-            { id: 'all', label: 'All Quarters' },
-            { id: '1', label: 'Q1 (Jan - Mar)' },
-            { id: '2', label: 'Q2 (Apr - Jun)' },
-            { id: '3', label: 'Q3 (Jul - Sep)' },
-            { id: '4', label: 'Q4 (Oct - Dec)' },
-          ].map((q) => {
-            const isActive = selectedQuarter === q.id;
-            return (
-              <button
-                key={q.id}
-                type="button"
-                onClick={() => setSelectedQuarter(q.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs transition-all cursor-pointer ${
-                  isActive
-                    ? 'bg-slate-900 text-white font-bold shadow-xs'
-                    : 'bg-white/80 hover:bg-white text-slate-700 font-semibold border border-slate-200/60'
-                }`}
-              >
-                {q.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Year Selector */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-slate-600 uppercase tracking-wider mr-1">
-            Year:
-          </span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setSelectedYear('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs transition-all cursor-pointer ${
-                selectedYear === 'all'
-                  ? 'bg-slate-900 text-white font-bold shadow-xs'
-                  : 'bg-white/80 hover:bg-white text-slate-700 font-semibold border border-slate-200/60'
-              }`}
-            >
-              All Years
-            </button>
-            {availableYears.map((yr) => {
-              const isActive = selectedYear === yr;
+        {/* Quarter & Year Selector Controls */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 flex-wrap">
+          {/* Quarter Selector */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-bold text-slate-600 uppercase tracking-wider mr-1 flex items-center gap-1.5">
+              <Calendar size={14} className="text-slate-600" />
+              <span>Quarter:</span>
+            </span>
+            {[
+              { id: 'all', label: 'All Quarters' },
+              { id: '1', label: 'Q1 (Jan - Mar)' },
+              { id: '2', label: 'Q2 (Apr - Jun)' },
+              { id: '3', label: 'Q3 (Jul - Sep)' },
+              { id: '4', label: 'Q4 (Oct - Dec)' },
+            ].map((q) => {
+              const isActive = selectedQuarter === q.id;
               return (
                 <button
-                  key={yr}
+                  key={q.id}
                   type="button"
-                  onClick={() => setSelectedYear(yr)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer ${
+                  onClick={() => setSelectedQuarter(q.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs transition-all cursor-pointer ${
                     isActive
                       ? 'bg-slate-900 text-white font-bold shadow-xs'
                       : 'bg-white/80 hover:bg-white text-slate-700 font-semibold border border-slate-200/60'
                   }`}
                 >
-                  {yr}
+                  {q.label}
                 </button>
               );
             })}
           </div>
+
+          {/* Year Selector */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-slate-600 uppercase tracking-wider mr-1">
+              Year:
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSelectedYear('all')}
+                className={`px-3 py-1.5 rounded-xl text-xs transition-all cursor-pointer ${
+                  selectedYear === 'all'
+                    ? 'bg-slate-900 text-white font-bold shadow-xs'
+                    : 'bg-white/80 hover:bg-white text-slate-700 font-semibold border border-slate-200/60'
+                }`}
+              >
+                All Years
+              </button>
+              {availableYears.map((yr) => {
+                const isActive = selectedYear === yr;
+                return (
+                  <button
+                    key={yr}
+                    type="button"
+                    onClick={() => setSelectedYear(yr)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-slate-900 text-white font-bold shadow-xs'
+                        : 'bg-white/80 hover:bg-white text-slate-700 font-semibold border border-slate-200/60'
+                    }`}
+                  >
+                    {yr}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Action Button: New PMS Review Cycle */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenDispatchModal}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+          >
+            <Plus size={15} />
+            <span>+ New PMS Review Cycle</span>
+          </button>
         </div>
       </div>
 

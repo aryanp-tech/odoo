@@ -1,23 +1,83 @@
 // src/components/layout/TopNavbar.jsx
-// Clean Top Navigation Header matching reference mockup with Notification Badge & User Profile
+// Clean Top Navigation Header with Live Enterprise Notification Center & User Profile
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Bell, User, LogOut, ChevronDown, ShieldAlert, Users, Settings } from 'lucide-react';
+import {
+  Bell,
+  User,
+  LogOut,
+  ChevronDown,
+  ShieldAlert,
+  Users,
+  Laptop,
+  Award,
+  Vote,
+  CalendarCheck,
+  Cake,
+  CheckCheck,
+  CheckCircle2,
+  Clock,
+  ArrowRight,
+  Sparkles,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getStoredSession, clearSession } from '../../services/authService';
+import { getStoredSession, logoutUser } from '../../services/authService';
+import {
+  getUserNotifications,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+  checkUpcomingBirthdays,
+} from '../../services/notificationService';
+import { getAllEmployees } from '../../services/employeeService';
 
 export default function TopNavbar({ user }) {
   const navigate = useNavigate();
   const sessionUser = user || getStoredSession() || {};
+  
+  // User profile dropdown state
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
 
-  // Close dropdown on outside click
+  // Notifications state
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifFilter, setNotifFilter] = useState('all'); // 'all' | 'unread' | 'it' | 'hr'
+  const notifRef = useRef(null);
+  const [notifications, setNotifications] = useState([]);
+
+  // Load and refresh notifications
+  const reloadNotifications = () => {
+    if (sessionUser && sessionUser.email) {
+      const list = getUserNotifications(sessionUser);
+      setNotifications(list);
+    }
+  };
+
+  useEffect(() => {
+    // Check birthdays once
+    try {
+      const emps = getAllEmployees();
+      checkUpcomingBirthdays(emps);
+    } catch (e) {
+      console.warn('Birthday check skipped:', e);
+    }
+
+    reloadNotifications();
+
+    // Listen to notification update events
+    const handleUpdate = () => reloadNotifications();
+    window.addEventListener('latitude_notification_update', handleUpdate);
+    return () => window.removeEventListener('latitude_notification_update', handleUpdate);
+  }, [sessionUser?.email, sessionUser?.role]);
+
+  // Close dropdowns on outside click
   useEffect(() => {
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setDropdownOpen(false);
+      }
+      if (notifRef.current && !notifRef.current.contains(event.target)) {
+        setNotifOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -25,29 +85,267 @@ export default function TopNavbar({ user }) {
   }, []);
 
   const handleSignOut = () => {
-    clearSession();
-    toast.success('Successfully signed out');
-    navigate('/login', { replace: true });
+    logoutUser();
+  };
+
+  const unreadCount = useMemo(() => {
+    return notifications.filter((n) => !n.isRead).length;
+  }, [notifications]);
+
+  const filteredNotifications = useMemo(() => {
+    return notifications.filter((n) => {
+      if (notifFilter === 'unread') return !n.isRead;
+      if (notifFilter === 'it') return n.type === 'it_hardware';
+      if (notifFilter === 'hr') return ['pms', 'poll', 'announcement', 'leave_status', 'birthday'].includes(n.type);
+      return true;
+    });
+  }, [notifications, notifFilter]);
+
+  const handleNotificationClick = (notif) => {
+    markNotificationAsRead(notif.id, sessionUser.email);
+    setNotifOpen(false);
+    if (notif.actionUrl) {
+      navigate(notif.actionUrl);
+    }
+  };
+
+  const handleMarkAllRead = () => {
+    markAllNotificationsAsRead(sessionUser.email);
+    toast.success('All notifications marked as read');
+  };
+
+  // Helper for notification type icons & colors
+  const getNotifMeta = (type) => {
+    switch (type) {
+      case 'it_hardware':
+        return {
+          icon: Laptop,
+          bg: 'bg-sky-50 text-sky-700 border-sky-200',
+          label: 'IT Depot',
+        };
+      case 'pms':
+        return {
+          icon: Award,
+          bg: 'bg-amber-50 text-amber-700 border-amber-200',
+          label: 'Performance',
+        };
+      case 'poll':
+      case 'announcement':
+        return {
+          icon: Vote,
+          bg: 'bg-purple-50 text-purple-700 border-purple-200',
+          label: 'People Pulse',
+        };
+      case 'leave_status':
+        return {
+          icon: CalendarCheck,
+          bg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          label: 'Time Off',
+        };
+      case 'birthday':
+        return {
+          icon: Cake,
+          bg: 'bg-rose-50 text-rose-700 border-rose-200',
+          label: 'Celebration',
+        };
+      default:
+        return {
+          icon: Bell,
+          bg: 'bg-slate-100 text-slate-700 border-slate-200',
+          label: 'System',
+        };
+    }
+  };
+
+  // Relative time formatter
+  const formatRelativeTime = (isoString) => {
+    if (!isoString) return 'Just now';
+    const diffMs = Date.now() - new Date(isoString).getTime();
+    const diffMins = Math.floor(diffMs / (1000 * 60));
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins}m ago`;
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `${diffHours}h ago`;
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffDays === 1) return 'Yesterday';
+    return `${diffDays}d ago`;
   };
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200/80 px-6 sm:px-8 flex items-center justify-end gap-5 sticky top-0 z-20 shadow-2xs">
-      {/* 1. Notifications Bell */}
-      <button
-        type="button"
-        title="Notifications"
-        onClick={() => toast('No unread system alerts')}
-        className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors relative cursor-pointer"
-      >
-        <Bell size={17} />
-      </button>
+    <header className="h-16 bg-white border-b border-slate-200/80 px-6 sm:px-8 flex items-center justify-end gap-3 sm:gap-4 sticky top-0 z-20 shadow-2xs">
+      {/* 1. Notifications Bell & Center Drawer */}
+      <div className="relative" ref={notifRef}>
+        <button
+          type="button"
+          title="Enterprise Notifications Center"
+          onClick={() => setNotifOpen((prev) => !prev)}
+          className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all relative cursor-pointer ${
+            notifOpen
+              ? 'bg-indigo-50 border-indigo-300 text-indigo-700 ring-2 ring-indigo-200'
+              : 'bg-slate-50 border-slate-200/80 text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+          }`}
+        >
+          <Bell size={17} />
+          {unreadCount > 0 && (
+            <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-rose-500 text-[9.5px] font-black text-white shadow-xs">
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </span>
+          )}
+        </button>
+
+        {/* Notifications Dropdown Drawer */}
+        {notifOpen && (
+          <div className="absolute right-0 mt-2.5 w-[360px] sm:w-[420px] bg-white rounded-3xl shadow-2xl border border-slate-200/90 py-3 z-50 animate-in fade-in zoom-in-95 duration-100 overflow-hidden text-slate-900 font-sans">
+            {/* Header */}
+            <div className="px-5 pb-3 border-b border-slate-100 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-black uppercase tracking-wider text-slate-900">
+                  Notifications
+                </span>
+                {unreadCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-200">
+                    {unreadCount} unread
+                  </span>
+                )}
+              </div>
+
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleMarkAllRead}
+                  className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <CheckCheck size={13} />
+                  <span>Mark all read</span>
+                </button>
+              )}
+            </div>
+
+            {/* Filter Pills */}
+            <div className="px-4 py-2 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto bg-slate-50/50">
+              {[
+                { id: 'all', label: 'All', count: notifications.length },
+                { id: 'unread', label: 'Unread', count: unreadCount },
+                {
+                  id: 'it',
+                  label: 'IT Hardware',
+                  count: notifications.filter((n) => n.type === 'it_hardware').length,
+                },
+                {
+                  id: 'hr',
+                  label: 'HR & PMS',
+                  count: notifications.filter((n) =>
+                    ['pms', 'poll', 'announcement', 'leave_status', 'birthday'].includes(n.type)
+                  ).length,
+                },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setNotifFilter(tab.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 ${
+                    notifFilter === tab.id
+                      ? 'bg-slate-900 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  {tab.count > 0 && (
+                    <span
+                      className={`text-[9px] px-1 py-0.2 rounded ${
+                        notifFilter === tab.id ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {/* Notification List */}
+            <div className="max-h-[380px] overflow-y-auto divide-y divide-slate-100">
+              {filteredNotifications.length === 0 ? (
+                <div className="py-12 px-6 text-center text-slate-400">
+                  <Bell size={28} className="mx-auto mb-2 text-slate-300 stroke-1" />
+                  <p className="text-xs font-bold text-slate-700">No notifications to display</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    {notifFilter === 'unread'
+                      ? 'You are all caught up on all alerts!'
+                      : 'All team activity and system updates will appear here.'}
+                  </p>
+                </div>
+              ) : (
+                filteredNotifications.map((notif) => {
+                  const meta = getNotifMeta(notif.type);
+                  const Icon = meta.icon;
+
+                  return (
+                    <div
+                      key={notif.id}
+                      onClick={() => handleNotificationClick(notif)}
+                      className={`p-3.5 px-5 transition-colors cursor-pointer flex items-start gap-3 group relative ${
+                        notif.isRead
+                          ? 'bg-white hover:bg-slate-50/80 text-slate-600'
+                          : 'bg-indigo-50/30 hover:bg-indigo-50/60 text-slate-900 font-medium'
+                      }`}
+                    >
+                      {/* Unread blue dot indicator */}
+                      {!notif.isRead && (
+                        <span className="w-2 h-2 rounded-full bg-indigo-600 absolute left-2 top-5 shrink-0" />
+                      )}
+
+                      {/* Notification Icon Badge */}
+                      <div
+                        className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 shadow-2xs mt-0.5 ${meta.bg}`}
+                      >
+                        <Icon size={16} />
+                      </div>
+
+                      {/* Content */}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span
+                            className={`text-xs truncate ${
+                              notif.isRead ? 'font-semibold text-slate-800' : 'font-bold text-slate-900'
+                            }`}
+                          >
+                            {notif.title}
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-medium whitespace-nowrap shrink-0">
+                            {formatRelativeTime(notif.createdAt)}
+                          </span>
+                        </div>
+
+                        <p className="text-[11.5px] text-slate-600 leading-snug mt-0.5 line-clamp-2">
+                          {notif.message}
+                        </p>
+
+                        <div className="mt-1.5 flex items-center gap-2 text-[10px] text-slate-400">
+                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold border border-slate-200/80">
+                            {meta.label}
+                          </span>
+                          <span className="inline-flex items-center gap-1 font-bold text-indigo-600 group-hover:translate-x-0.5 transition-transform">
+                            <span>Open details</span>
+                            <ArrowRight size={10} />
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* 2. User Profile with Dropdown */}
-      <div className="relative pl-2" ref={dropdownRef}>
+      <div className="relative pl-1 sm:pl-2" ref={dropdownRef}>
         <button
           type="button"
           onClick={() => setDropdownOpen((prev) => !prev)}
-          className="flex items-center gap-3 p-1.5 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer group text-left"
+          className="flex items-center gap-2.5 p-1 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer group text-left"
         >
           {sessionUser?.photo ? (
             <img
@@ -71,7 +369,7 @@ export default function TopNavbar({ user }) {
               />
             </div>
             {sessionUser?.job_title && (
-              <div className="text-[11px] font-semibold text-slate-400 leading-tight mt-0.5">
+              <div className="text-[11px] font-semibold text-slate-400 leading-tight mt-0.5 truncate max-w-[160px]">
                 {sessionUser.job_title}
               </div>
             )}

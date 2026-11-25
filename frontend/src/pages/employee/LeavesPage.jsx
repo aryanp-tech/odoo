@@ -6,7 +6,7 @@ import Sidebar from '../../components/layout/Sidebar';
 import TopNavbar from '../../components/layout/TopNavbar';
 import LeavesCalendarView from '../../components/employee/LeavesCalendarView';
 import ApplyLeaveModal from '../../components/employee/ApplyLeaveModal';
-import { useGetEmployeeDashboardQuery, callOdooKw } from '../../services/api/apiSlice';
+import { callOdooKw } from '../../services/api/apiSlice';
 import { getStoredSession } from '../../services/authService';
 import {
   Calendar as CalendarIcon,
@@ -15,14 +15,11 @@ import {
   Home,
   HeartPulse,
   Sparkles,
-  RefreshCw,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 
 export default function LeavesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('table');
-  const [isLoading, setIsLoading] = useState(true);
 
   const user = getStoredSession();
 
@@ -31,10 +28,9 @@ export default function LeavesPage() {
   const [leaveHistory, setLeaveHistory] = useState([]);
 
   const loadLeavesData = async () => {
-    setIsLoading(true);
     try {
       const stored = getStoredSession();
-      const empId = stored.employee_id || 3;
+      const empId = stored?.employee_id || 3;
 
       // 1. Fetch real allocations
       const allocations = await callOdooKw('hr.leave.allocation', 'search_read', [[['employee_id', '=', empId]]], {
@@ -45,11 +41,6 @@ export default function LeavesPage() {
       const leaves = await callOdooKw('hr.leave', 'search_read', [[['employee_id', '=', empId]]], {
         fields: ['id', 'holiday_status_id', 'number_of_days', 'request_date_from', 'request_date_to', 'state', 'name', 'notes'],
         order: 'create_date desc',
-      }) || [];
-
-      // 3. Fetch real leave types
-      const types = await callOdooKw('hr.leave.type', 'search_read', [[]], {
-        fields: ['id', 'name'],
       }) || [];
 
       // Build live quotas
@@ -145,15 +136,15 @@ export default function LeavesPage() {
           type: typeName,
           dateRange: dateRange || '2026',
           rawDateFrom: l.request_date_from || (l.date_from ? l.date_from.split(' ')[0] : ''),
+          rawDateTo: l.request_date_to || (l.date_to ? l.date_to.split(' ')[0] : ''),
           days: Number(l.number_of_days) || 1.0,
           status: statusLabel,
+          state: l.state,
         };
       });
       setLeaveHistory(formattedHistory);
     } catch (err) {
       console.warn('Failed to load live leaves from Odoo:', err);
-    } finally {
-      setIsLoading(false);
     }
   };
 

@@ -3,7 +3,7 @@
 // Features: All Employees Attendance Management & Editing, Leave & WFH Approvals/Rejections,
 // Office Poll Creation, and PMS (Performance Management System) Form Creation.
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Sidebar from '../../components/layout/Sidebar';
 import TopNavbar from '../../components/layout/TopNavbar';
 import { callOdooKw } from '../../services/api/apiSlice';
@@ -16,10 +16,10 @@ import {
   Award,
   RefreshCw,
   UserPlus,
-  UserMinus,
   BarChart3,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { createNotification } from '../../services/notificationService';
 
 // Tab Components
 import HrAttendanceTab from '../../components/hr/tabs/HrAttendanceTab';
@@ -228,6 +228,22 @@ export default function HrAdminPage() {
         }
       }
       toast.success('Leave / WFH request Approved successfully!');
+
+      // Notify the applicant employee
+      const targetLeave = leaves.find((l) => l.id === leaveId);
+      const empId = Array.isArray(targetLeave?.employee_id) ? targetLeave.employee_id[0] : null;
+      const empName = Array.isArray(targetLeave?.employee_id) ? targetLeave.employee_id[1] : 'Employee';
+      const leaveType = Array.isArray(targetLeave?.holiday_status_id) ? targetLeave.holiday_status_id[1] : 'Leave';
+
+      createNotification({
+        title: '🏖️ Your Leave Request Was Approved!',
+        message: `Great news! Your ${leaveType} application for ${empName} (${targetLeave?.number_of_days || 1} day(s)) has been approved by HR Administration.`,
+        type: 'leave_status',
+        targetRole: 'all',
+        targetUserId: empId,
+        actionUrl: '/leaves',
+      });
+
       loadHrData();
     } catch (err) {
       console.error(err);
@@ -243,6 +259,22 @@ export default function HrAdminPage() {
         await callOdooKw('hr.leave', 'write', [[leaveId], { state: 'refuse' }]);
       }
       toast('Leave / WFH request Refused/Rejected.', { icon: '🚫' });
+
+      // Notify the applicant employee
+      const targetLeave = leaves.find((l) => l.id === leaveId);
+      const empId = Array.isArray(targetLeave?.employee_id) ? targetLeave.employee_id[0] : null;
+      const empName = Array.isArray(targetLeave?.employee_id) ? targetLeave.employee_id[1] : 'Employee';
+      const leaveType = Array.isArray(targetLeave?.holiday_status_id) ? targetLeave.holiday_status_id[1] : 'Leave';
+
+      createNotification({
+        title: '❌ Leave Application Rejected',
+        message: `Your ${leaveType} request for ${empName} was not approved by HR Administration. Please contact HR if you have any questions.`,
+        type: 'leave_status',
+        targetRole: 'all',
+        targetUserId: empId,
+        actionUrl: '/leaves',
+      });
+
       loadHrData();
     } catch (err) {
       console.error(err);
@@ -285,6 +317,20 @@ export default function HrAdminPage() {
           ? 'New Office Poll published to employee portal!'
           : 'Company Announcement broadcasted successfully!'
       );
+
+      // Broadcast company-wide notification to all employees
+      createNotification({
+        title: isPoll
+          ? `📊 New Office Pulse Poll: ${data.title}`
+          : `📢 Company Announcement: ${data.title}`,
+        message: data.description
+          ? (data.description.length > 120 ? data.description.slice(0, 120) + '...' : data.description)
+          : (isPoll ? 'HR has published a new workplace poll. Cast your vote!' : 'New official company announcement published by HR.'),
+        type: isPoll ? 'poll' : 'announcement',
+        targetRole: 'all',
+        actionUrl: '/voting',
+      });
+
       setCreatePollModalOpen(false);
       loadHrData();
     } catch (err) {
@@ -310,7 +356,7 @@ export default function HrAdminPage() {
   // -------------------------------------------------------------------------
   // Helper: Employee Stats Calculation
   // -------------------------------------------------------------------------
-  const getEmployeeStats = (empId) => {
+  const getEmployeeStats = useCallback((empId) => {
     const empAtts = attendances.filter(
       (a) => a.employee_id && (a.employee_id[0] === empId || a.employee_id === empId)
     );
@@ -377,7 +423,7 @@ export default function HrAdminPage() {
       totalLogs: empAtts.length,
       records: empAtts,
     };
-  };
+  }, [attendances, allocations, leaves]);
 
   // -------------------------------------------------------------------------
   // Helper: Poll Stats, Turnout & Option Breakdown
@@ -590,7 +636,7 @@ export default function HrAdminPage() {
 
   const selectedEmpStats = useMemo(() => {
     return selectedEmployee ? getEmployeeStats(selectedEmployee.id) : null;
-  }, [selectedEmployee, attendances, allocations, leaves]);
+  }, [selectedEmployee, getEmployeeStats]);
 
   // Filtered announcements/polls for Tab 3 (No 'all')
   const displayedAnnouncements = useMemo(() => {
@@ -602,7 +648,7 @@ export default function HrAdminPage() {
     return announcements.filter(
       (a) => a.name?.startsWith('POLL-') || (a.announcement && /Options:\s*/i.test(a.announcement))
     );
-  }, [announcements, pollFilter, ballotsRevision]);
+  }, [announcements, pollFilter]);
 
   // Executive KPI summary numbers
   const totalEmployeesCount = employees.length;
@@ -809,7 +855,13 @@ export default function HrAdminPage() {
                 departments={departments}
                 currentUser={sessionUser}
                 onOpenReview={(id) => setSelectedReviewId(id)}
-                onOpenDispatchModal={() => setDispatchPmsModalOpen(true)}
+                onOpenDispatchModal={() => {
+                  if (sessionUser?.role === 'hr_officer') {
+                    toast.error('Access Restricted: Dispatching new PMS review cycles is reserved for HR Administrators.');
+                    return;
+                  }
+                  setDispatchPmsModalOpen(true);
+                }}
                 onTriggerCron={handleTriggerPmsCron}
                 onRefresh={loadHrData}
               />
@@ -822,7 +874,13 @@ export default function HrAdminPage() {
               employees={employees}
               departments={departments}
               onOpenOnboardModal={() => setOnboardModalOpen(true)}
-              onOpenOffboardModal={() => setOffboardModalOpen(true)}
+              onOpenOffboardModal={() => {
+                if (sessionUser?.role === 'hr_officer') {
+                  toast.error('Access Restricted: Initiating employee offboarding is reserved for HR Administrators.');
+                  return;
+                }
+                setOffboardModalOpen(true);
+              }}
               onPreviewEmail={(rec) => setEmailPreviewRecord(rec)}
             />
           )}
@@ -854,6 +912,7 @@ export default function HrAdminPage() {
           onClose={() => setDispatchPmsModalOpen(false)}
           employees={employees}
           departments={departments}
+          reviews={appraisals}
           onSuccess={loadHrData}
         />
       )}

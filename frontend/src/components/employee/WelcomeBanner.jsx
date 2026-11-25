@@ -1,7 +1,7 @@
 // src/components/employee/WelcomeBanner.jsx
 // Row 1: Clean Greeting dossier with eSmile-Fun developer feed (left) + Daily Attendance with Telemetry Strip & Square Buttons (right)
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Power, Coffee, Clock, Briefcase, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -55,26 +55,21 @@ export default function WelcomeBanner({ user = {}, attendance = {} }) {
   };
 
   // Dynamic greeting based on current local time
-  const [greetingText, setGreetingText] = useState('Good evening');
-
-  useEffect(() => {
+  const greetingText = useMemo(() => {
     const hour = new Date().getHours();
-    if (hour >= 5 && hour < 12) {
-      setGreetingText('Good morning');
-    } else if (hour >= 12 && hour < 17) {
-      setGreetingText('Good afternoon');
-    } else if (hour >= 17 && hour < 21) {
-      setGreetingText('Good evening');
-    } else {
-      setGreetingText('Good night');
-    }
+    if (hour >= 5 && hour < 12) return 'Good morning';
+    if (hour >= 12 && hour < 17) return 'Good afternoon';
+    if (hour >= 17 && hour < 21) return 'Good evening';
+    return 'Good night';
   }, []);
 
-  const todayDateStr = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
-  });
+  const todayDateStr = useMemo(() => {
+    return new Date().toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'short',
+      day: 'numeric',
+    });
+  }, []);
 
   const handlePunchToggle = async () => {
     try {

@@ -1,6 +1,6 @@
 // src/pages/employee/ProfilePage.jsx
 // Executive Employee Profile with Work Information (Location, Approvers, Schedule),
-// Personal Documents Upload (Aadhaar, PAN, 10th, 12th, Graduation), Insurance, and Checklist
+// Personal Documents Upload (Aadhaar, PAN, 10th, 12th, Graduation), and Checklist
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -14,28 +14,13 @@ import {
 } from '../../services/employeeService';
 import {
   Camera,
-  Upload,
-  Building,
-  Briefcase,
   Award,
-  Shield,
-  Laptop,
   CheckCircle2,
-  Calendar,
-  ExternalLink,
   Edit3,
   Save,
-  Square,
   Sparkles,
-  RotateCcw,
-  Mail,
-  Phone,
-  MapPin,
-  Clock,
   User,
-  Heart,
   FileText,
-  BadgeAlert,
   GraduationCap,
   FileCheck,
   FileUp,
@@ -44,17 +29,13 @@ import {
   Trash,
   ShieldCheck,
   IdCard,
-  HeartHandshake,
-  ListChecks,
   Check,
   X,
-  File,
   ChevronRight,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function ProfilePage() {
-  const navigate = useNavigate();
   const sessionUser = getStoredSession() || {};
   const fileInputRef = useRef(null);
 
@@ -62,7 +43,6 @@ export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState('work');
   const [isEditing, setIsEditing] = useState(false);
   const [badgesList, setBadgesList] = useState([]);
-  const [equipmentList, setEquipmentList] = useState([]);
   const [previewDoc, setPreviewDoc] = useState(null);
 
   // Live profile data matching Odoo 14 employee form view
@@ -297,20 +277,6 @@ export default function ProfilePage() {
         }
 
         // 4. Fetch real equipment from equipment.details
-        const equipRecords = await callOdooKw('equipment.details', 'search_read', [[['use_by', '=', empId]]], {
-          fields: ['id', 'name', 'tag_no', 'comp_name', 'state', 'details'],
-        });
-        if (Array.isArray(equipRecords) && equipRecords.length > 0) {
-          setEquipmentList(equipRecords.map((eq) => ({
-            id: String(eq.id),
-            name: eq.details || eq.name,
-            category: 'Assigned Asset',
-            code: eq.tag_no ? `Tag #${eq.tag_no}` : eq.name,
-            serial: eq.name,
-            date: 'Active Custody',
-            status: 'Active',
-          })));
-        }
       } catch (err) {
         console.warn('Live profile fetch warning:', err);
       }
@@ -387,7 +353,7 @@ export default function ProfilePage() {
     });
 
     const current = getStoredSession();
-    const { photo, ...rest } = current;
+    const { photo: _photo, ...rest } = current;
     saveSession(rest);
     toast.success('Employee photo removed');
   };
@@ -535,7 +501,6 @@ export default function ProfilePage() {
     { id: 'private', label: 'Private Information' },
     { id: 'documents', label: `Personal Documents (${Object.keys(uploadedDocs).length}/5)` },
     { id: 'hr', label: 'HR Settings' },
-    { id: 'insurance', label: 'Insurance' },
     { id: 'checklist', label: 'Checklist' },
   ];
 
@@ -1315,84 +1280,7 @@ export default function ProfilePage() {
             )}
 
             {/* ============================================================== */}
-            {/* TAB 6: INSURANCE (Group Mediclaim & Term Life Coverage)        */}
-            {/* ============================================================== */}
-            {activeTab === 'insurance' && (
-              <div className="space-y-5 animate-in fade-in duration-150 text-xs py-2">
-                <div className="p-5 rounded-2xl bg-gradient-to-br from-indigo-50/60 to-purple-50/40 border border-indigo-200/90 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
-                      <Shield size={22} />
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 block">
-                        Latitude Corporate Healthcare Benefit
-                      </span>
-                      <h3 className="text-base font-black text-slate-900 tracking-tight">
-                        Group Health &amp; Accidental Cover (GHI)
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Provided by Star Health &amp; Allied Insurance Co. • TPA: Medi Assist
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 self-start md:self-auto">
-                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
-                      ● Active Policy
-                    </span>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="p-4 rounded-xl border border-slate-200/90 bg-white space-y-1 shadow-2xs">
-                    <span className="text-[10px] uppercase font-bold text-slate-400">Sum Insured</span>
-                    <div className="text-lg font-black text-slate-900">₹5,00,000</div>
-                    <span className="text-[10px] text-slate-500">Family Floater (Self + Dependents)</span>
-                  </div>
-
-                  <div className="p-4 rounded-xl border border-slate-200/90 bg-white space-y-1 shadow-2xs">
-                    <span className="text-[10px] uppercase font-bold text-slate-400">Policy Number</span>
-                    <div className="text-lg font-mono font-bold text-indigo-700">LT-GHI-2026-99412</div>
-                    <span className="text-[10px] text-slate-500">Valid: 01 Apr 2026 – 31 Mar 2027</span>
-                  </div>
-
-                  <div className="p-4 rounded-xl border border-slate-200/90 bg-white space-y-1 shadow-2xs">
-                    <span className="text-[10px] uppercase font-bold text-slate-400">Hospital Network</span>
-                    <div className="text-lg font-black text-emerald-700">12,000+</div>
-                    <span className="text-[10px] text-slate-500">100% Cashless Empanelled Hospitals</span>
-                  </div>
-                </div>
-
-                {/* Key Benefits List */}
-                <div className="p-5 rounded-2xl border border-slate-200/90 bg-white space-y-3 shadow-2xs">
-                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                    Policy Coverage &amp; Benefits Included
-                  </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-600">
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 size={15} className="text-emerald-600 shrink-0 mt-0.5" />
-                      <span>Zero Waiting Period for Pre-Existing Conditions</span>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 size={15} className="text-emerald-600 shrink-0 mt-0.5" />
-                      <span>Pre (30 days) and Post (60 days) Hospitalization Covered</span>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 size={15} className="text-emerald-600 shrink-0 mt-0.5" />
-                      <span>Daycare Procedures &amp; Modern Surgical Treatments</span>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 size={15} className="text-emerald-600 shrink-0 mt-0.5" />
-                      <span>Maternity Benefit with Newborn Coverage from Day 1</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* ============================================================== */}
-            {/* TAB 7: CHECKLIST (Employee Onboarding & Operational Compliance)*/}
+            {/* TAB 6: CHECKLIST (Employee Onboarding & Operational Compliance)*/}
             {/* ============================================================== */}
             {activeTab === 'checklist' && (
               <div className="space-y-5 animate-in fade-in duration-150 text-xs py-2">

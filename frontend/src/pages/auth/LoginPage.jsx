@@ -1,10 +1,9 @@
 // src/pages/auth/LoginPage.jsx
 // Clean Company Portal Light Theme Login Page
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import {
-  Layers,
   Mail,
   Lock,
   Eye,
@@ -14,13 +13,12 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { loginUser } from '../../services/authService';
+import { loginUser, clearSession } from '../../services/authService';
 import logoImg from '../../assets/images.png';
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname || '/';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -28,6 +26,24 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Clean up any stale session when landing on login and prevent back-button traversal into cached protected accounts
+  useEffect(() => {
+    clearSession();
+    try {
+      sessionStorage.clear();
+      localStorage.removeItem('portal_employee_profile_v2');
+      localStorage.removeItem('latitude_emp_break_state');
+    } catch {}
+
+    // Trap back button while on /login so user cannot re-enter previous session
+    window.history.pushState(null, '', window.location.href);
+    const handlePopState = () => {
+      window.history.pushState(null, '', window.location.href);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -38,19 +54,29 @@ export default function LoginPage() {
       const res = await loginUser(email, password);
       if (res.success) {
         toast.success(`Welcome back, ${res.user.name}!`);
-        if (location.state?.from?.pathname && location.state.from.pathname !== '/login') {
-          navigate(location.state.from.pathname, { replace: true });
-        } else {
-          if (res.user.role === 'super_admin') {
-            navigate('/admin', { replace: true });
-          } else if (res.user.role === 'hr_admin') {
-            navigate('/', { replace: true });
-          } else if (res.user.role === 'it_admin') {
-            navigate('/assets', { replace: true });
-          } else {
-            navigate('/', { replace: true });
-          }
-        }
+
+        const isSuperRole = res.user.role === 'super_admin' || res.user.role === 'cto';
+        const isHrRole = res.user.role === 'hr_admin' || res.user.role === 'hr_officer';
+        const isItRole = res.user.role === 'it_admin' || res.user.role === 'it_officer';
+
+        const defaultPath =
+          isSuperRole
+            ? '/admin'
+            : isHrRole
+            ? '/hr'
+            : isItRole
+            ? '/it'
+            : '/';
+
+        const requestedPath = location.state?.from?.pathname;
+        const isAllowed = requestedPath && requestedPath !== '/login' && requestedPath !== '/' && (
+          isSuperRole ||
+          (isHrRole && (requestedPath.startsWith('/hr') || requestedPath.startsWith('/employees'))) ||
+          (isItRole && (requestedPath.startsWith('/it') || requestedPath.startsWith('/assets'))) ||
+          (!isSuperRole && !isHrRole && !isItRole && !requestedPath.startsWith('/admin') && !requestedPath.startsWith('/hr') && !requestedPath.startsWith('/it'))
+        );
+
+        navigate(isAllowed ? requestedPath : defaultPath, { replace: true });
       } else {
         setErrorMsg(res.error || 'Authentication failed. Please check credentials.');
         toast.error(res.error || 'Login failed');

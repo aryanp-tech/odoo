@@ -29,7 +29,7 @@ const DEPARTMENTS = [
       'Payroll & Salary Slip Query',
       'HR Letter & Employment Verification',
       'Leave & Attendance Discrepancy',
-      'Health Insurance & Medical Benefits',
+      'Employee Welfare & Statutory Benefits',
       'Company Policy & Grievance',
       'General HR Inquiry',
     ],

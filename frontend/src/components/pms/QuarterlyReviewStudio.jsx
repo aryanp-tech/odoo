@@ -10,18 +10,13 @@ import {
   Plus,
   Trash2,
   Save,
-  Check,
-  ChevronRight,
   Send,
   UserCheck,
   CheckCircle2,
-  RotateCcw,
   RefreshCw,
   Award,
-  Sparkles,
   Edit2,
   Clock,
-  Eye,
   Target,
   AlertCircle,
   Star,
@@ -132,21 +127,6 @@ const COMPETENCIES = [
     border: 'border-slate-200',
     badgeBg: 'bg-slate-100',
   },
-];
-
-const IKRA_ROW_PALETTE = [
-  { bg: 'bg-white hover:bg-slate-50', border: 'border-slate-200', numBg: 'bg-slate-100' },
-  { bg: 'bg-slate-50/50 hover:bg-slate-50', border: 'border-slate-200', numBg: 'bg-slate-100' },
-];
-
-const PROJECT_ROW_PALETTE = [
-  { bg: 'bg-white hover:bg-slate-50', border: 'border-slate-200', projBadge: 'bg-slate-100', ratingBadge: 'bg-[#DDEBF7]' },
-  { bg: 'bg-slate-50/50 hover:bg-slate-50', border: 'border-slate-200', projBadge: 'bg-slate-100', ratingBadge: 'bg-[#DDEBF7]' },
-];
-
-const DISAPPOINT_ROW_PALETTE = [
-  { bg: 'bg-white hover:bg-slate-50', border: 'border-slate-200', ratingBadge: 'bg-rose-50 text-rose-800' },
-  { bg: 'bg-slate-50/50 hover:bg-slate-50', border: 'border-slate-200', ratingBadge: 'bg-rose-50 text-rose-800' },
 ];
 
 export default function QuarterlyReviewStudio({
@@ -450,19 +430,6 @@ export default function QuarterlyReviewStudio({
       return false;
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  // Workflow Actions
-  const handleSendToEmployee = async () => {
-    try {
-      await callOdooKw('quarterly.review', 'send_employee', [[reviewId]]);
-      toast.success('Quarterly Review sent to employee!');
-      loadReviewData();
-      if (onSuccess) onSuccess();
-    } catch (err) {
-      console.error(err);
-      toast.error('Failed to send review to employee');
     }
   };
 

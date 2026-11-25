@@ -5,19 +5,19 @@ import React, { useState } from 'react';
 import {
   X,
   UserPlus,
-  Mail,
-  Lock,
-  Phone,
-  Briefcase,
-  Building,
-  Calendar,
   Sparkles,
   Send,
   Eye,
   EyeOff,
-  User,
-  CheckCircle2,
   Laptop,
+  Mouse,
+  Keyboard,
+  Monitor,
+  Headphones,
+  Package,
+  ShieldCheck,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -25,15 +25,37 @@ import {
   createOnboardingRecord,
   getInventoryItems,
 } from '../../../services/employeeService';
+import { createNotification } from '../../../services/notificationService';
 
 const DEPARTMENTS = [
   'Engineering & Cloud Systems',
-  'Mobile & App Development',
+  'IT & Infrastructure',
   'Human Resources (HR)',
   'Infrastructure & DevOps',
+  'Mobile & App Development',
   'Design & Creative Media',
   'Business Operations & Sales',
   'Quality Assurance (QA)',
+];
+
+const ONBOARDING_ROLES = [
+  { id: 'employee', label: 'Standard Employee' },
+  { id: 'it_officer', label: 'IT Support Officer (Helpdesk / IT Desk)' },
+  { id: 'it_admin', label: 'IT Administrator' },
+  { id: 'devops', label: 'DevOps & Cloud Engineer' },
+  { id: 'team_lead', label: 'Team Leader (TL)' },
+  { id: 'project_manager', label: 'Project Manager' },
+  { id: 'hr_officer', label: 'Normal HR (HR Officer)' },
+  { id: 'hr_admin', label: 'Super HR (HR Administrator)' },
+];
+
+const HARDWARE_CATEGORIES = [
+  { id: 'Laptop', label: 'Laptops', icon: Laptop },
+  { id: 'Mouse', label: 'Mouse', icon: Mouse },
+  { id: 'Keyboard', label: 'Keyboards', icon: Keyboard },
+  { id: 'Monitor', label: 'Screens / Monitors', icon: Monitor },
+  { id: 'Headphones', label: 'Headphones', icon: Headphones },
+  { id: 'Accessory', label: 'Pads & Accessories', icon: Package },
 ];
 
 export default function HrOnboardEmployeeModal({
@@ -48,6 +70,7 @@ export default function HrOnboardEmployeeModal({
   const [department, setDepartment] = useState(
     departments.length > 0 ? departments[0].name : DEPARTMENTS[0]
   );
+  const [role, setRole] = useState('employee');
   const [phone, setPhone] = useState('');
   const [joiningDate, setJoiningDate] = useState(
     new Date().toISOString().split('T')[0]
@@ -58,6 +81,8 @@ export default function HrOnboardEmployeeModal({
   const [sendEmail, setSendEmail] = useState(true);
   const [notes, setNotes] = useState('');
   const [selectedHardwareIds, setSelectedHardwareIds] = useState([]);
+  const [delegateToIt, setDelegateToIt] = useState(true);
+  const [hwCategoryFilter, setHwCategoryFilter] = useState('Laptop');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Available IT inventory items in stock
@@ -104,12 +129,13 @@ export default function HrOnboardEmployeeModal({
     setIsSubmitting(true);
     try {
       // 1. Create employee in Odoo 14 backend and local store
+      const roleLabel = ONBOARDING_ROLES.find((r) => r.id === role)?.label || jobTitle.trim();
       const createRes = await createEmployee({
         name: name.trim(),
         email: email.trim().toLowerCase(),
         password: password.trim(),
-        role: 'employee',
-        roleLabel: jobTitle.trim(),
+        role: role,
+        roleLabel: roleLabel,
         job_title: jobTitle.trim(),
         department,
         workMobile: phone.trim(),
@@ -140,13 +166,41 @@ export default function HrOnboardEmployeeModal({
         email: email.trim().toLowerCase(),
         jobTitle: jobTitle.trim(),
         department,
+        role,
+        roleLabel,
         joiningDate,
         temporaryPassword: password.trim(),
         notes: notes.trim(),
         hardwareAssets: assignedHardware,
       });
 
-      toast.success(`Employee ${name.trim()} created! Onboarding email sent.`);
+      // 4. IT Hardware Notification Engine:
+      // If HR delegated to IT department OR did not pre-select devices, notify IT immediately!
+      if (delegateToIt || assignedHardware.length === 0) {
+        createNotification({
+          title: `💻 IT Hardware Allocation Needed: ${name.trim()}`,
+          message: `New employee ${name.trim()} (${jobTitle.trim()} in ${department}) was onboarded. Please allocate and handover available Laptop, Mouse, Keyboard, and screen.`,
+          type: 'it_hardware',
+          targetRole: ['it_admin', 'it_officer', 'super_admin', 'cto'],
+          actionUrl: '/it',
+          metadata: {
+            employeeName: name.trim(),
+            department,
+            jobTitle: jobTitle.trim(),
+            joiningDate,
+          },
+        });
+        toast.success(`Employee ${name.trim()} onboarded! IT Department notified to handover hardware.`);
+      } else {
+        createNotification({
+          title: `💻 IT Devices Pre-Selected: ${name.trim()}`,
+          message: `HR pre-selected ${assignedHardware.length} devices for new joiner ${name.trim()} (${jobTitle.trim()}). Please prepare devices for handover.`,
+          type: 'it_hardware',
+          targetRole: ['it_admin', 'it_officer', 'super_admin', 'cto'],
+          actionUrl: '/it',
+        });
+        toast.success(`Employee ${name.trim()} onboarded! Hardware allocated & email sent.`);
+      }
 
       if (onEmployeeOnboarded) {
         onEmployeeOnboarded(onboardingRecord);
@@ -225,8 +279,8 @@ export default function HrOnboardEmployeeModal({
             </div>
           </div>
 
-          {/* Section 2: Job Title & Department */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Section 2: Job Title, Department & System Access Role */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
                 Job Title / Designation <span className="text-rose-500">*</span>
@@ -234,7 +288,7 @@ export default function HrOnboardEmployeeModal({
               <input
                 type="text"
                 required
-                placeholder="e.g. Senior Backend Engineer"
+                placeholder="e.g. IT Support Desk Specialist"
                 value={jobTitle}
                 onChange={(e) => setJobTitle(e.target.value)}
                 className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-slate-400 placeholder:text-slate-400"
@@ -247,7 +301,16 @@ export default function HrOnboardEmployeeModal({
               </label>
               <select
                 value={department}
-                onChange={(e) => setDepartment(e.target.value)}
+                onChange={(e) => {
+                  const newDept = e.target.value;
+                  setDepartment(newDept);
+                  const lower = newDept.toLowerCase();
+                  if (lower.includes('it') || lower.includes('infrastructure')) {
+                    if (role === 'employee') setRole('it_officer');
+                  } else if (lower.includes('hr') || lower.includes('human')) {
+                    if (role === 'employee') setRole('hr_officer');
+                  }
+                }}
                 className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-slate-400"
               >
                 {departments.length > 0
@@ -261,6 +324,23 @@ export default function HrOnboardEmployeeModal({
                         {d}
                       </option>
                     ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
+                System Access Role <span className="text-rose-500">*</span>
+              </label>
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-slate-400"
+              >
+                {ONBOARDING_ROLES.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -345,57 +425,154 @@ export default function HrOnboardEmployeeModal({
           </div>
 
           {/* Section 5: Assign IT Hardware Products & Inventory */}
-          <div className="space-y-2.5 pt-2 border-t border-slate-100">
+          <div className="space-y-3 pt-2 border-t border-slate-100">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
                 <Laptop size={14} className="text-slate-700" />
-                <span>Assign IT Hardware Products ({selectedHardwareIds.length} Selected)</span>
+                <span>IT Hardware Products Provisioning</span>
               </label>
               <span className="text-[11px] text-slate-500 font-semibold">
-                Available in IT Stock: {availableHardware.length} items
+                Available in IT Depot: {availableHardware.length} units
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto p-1 bg-slate-50/50 rounded-2xl border border-slate-100">
-              {availableHardware.length === 0 ? (
-                <div className="col-span-2 text-center text-xs text-slate-400 py-3 bg-white rounded-xl">
-                  No hardware items currently in stock in IT inventory.
+            {/* Handover to IT Department Option */}
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 flex items-start gap-3">
+              <input
+                type="checkbox"
+                id="delegateToItCheckbox"
+                checked={delegateToIt}
+                onChange={(e) => {
+                  setDelegateToIt(e.target.checked);
+                  if (e.target.checked) setSelectedHardwareIds([]);
+                }}
+                className="mt-0.5 w-4 h-4 rounded text-slate-900 border-slate-300 focus:ring-0 cursor-pointer"
+              />
+              <label htmlFor="delegateToItCheckbox" className="min-w-0 flex-1 cursor-pointer">
+                <div className="text-xs font-bold text-slate-900 flex items-center gap-2">
+                  <span>Handover Device Selection & Allocation to IT Support</span>
+                  <span className="text-[10px] px-2 py-0.2 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold">
+                    Recommended for HR
+                  </span>
                 </div>
-              ) : (
-                availableHardware.map((item) => {
-                  const isChecked = selectedHardwareIds.includes(item.id);
-                  return (
-                    <div
-                      key={item.id}
-                      onClick={() => toggleHardware(item.id)}
-                      className={`p-2.5 rounded-xl border text-xs cursor-pointer transition-all flex items-start gap-2.5 ${
-                        isChecked
-                          ? 'bg-[#D4E6F1] border-sky-400 text-slate-900 font-bold'
-                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => {}}
-                        className="mt-0.5 w-3.5 h-3.5 rounded border-slate-300 text-slate-900 focus:ring-0"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-bold text-slate-900 truncate">{item.name}</span>
-                          <span className="text-[9px] px-1.5 py-0.2 rounded bg-slate-100 font-mono text-slate-600 border border-slate-200 shrink-0">
-                            {item.category}
-                          </span>
-                        </div>
-                        <div className="text-[10px] text-slate-500 font-mono mt-0.5 truncate">
-                          SN: {item.serialNumber} &bull; {item.condition}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
+                <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                  HR does not need to guess device models. When checked, the IT Officer receives an instant notification to allocate and handover the appropriate laptop, mouse, keyboard, and screen from depot stock upon arrival.
+                </p>
+              </label>
             </div>
+
+            {/* If HR wants to manually select: Step-by-step category-first filtered view */}
+            {!delegateToIt && (
+              <div className="space-y-2.5 animate-in fade-in duration-150">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-slate-700">
+                    Step-by-step Hardware Picker ({selectedHardwareIds.length} Selected):
+                  </span>
+                  {selectedHardwareIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedHardwareIds([])}
+                      className="text-[10px] text-rose-600 font-bold hover:underline cursor-pointer"
+                    >
+                      Clear Selection
+                    </button>
+                  )}
+                </div>
+
+                {/* Category Filter Tabs: First Laptops, then Mouse, then Keyboard, then Screens, then Headphones, then Accessories */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                  {HARDWARE_CATEGORIES.map((cat) => {
+                    const Icon = cat.icon;
+                    const itemsInCat = availableHardware.filter((h) => {
+                      if (cat.id === 'Monitor') return h.category === 'Monitor' || h.category === 'External Monitor';
+                      if (cat.id === 'Accessory') return h.category === 'Accessory' || h.category === 'RAM';
+                      return h.category === cat.id;
+                    });
+                    const selectedInCat = itemsInCat.filter((h) => selectedHardwareIds.includes(h.id)).length;
+                    const isActive = hwCategoryFilter === cat.id;
+
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setHwCategoryFilter(cat.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                          isActive
+                            ? 'bg-slate-900 text-white shadow-xs'
+                            : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200/80'
+                        }`}
+                      >
+                        <Icon size={12} />
+                        <span>{cat.label}</span>
+                        <span
+                          className={`text-[9.5px] px-1.5 py-0.2 rounded-md font-bold ${
+                            isActive
+                              ? 'bg-white/20 text-white'
+                              : selectedInCat > 0
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-slate-200 text-slate-600'
+                          }`}
+                        >
+                          {selectedInCat > 0 ? `${selectedInCat} selected` : itemsInCat.length}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Category-Filtered Items List */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto p-1.5 bg-slate-50/60 rounded-2xl border border-slate-200/80">
+                  {availableHardware.filter((h) => {
+                    if (hwCategoryFilter === 'Monitor') return h.category === 'Monitor' || h.category === 'External Monitor';
+                    if (hwCategoryFilter === 'Accessory') return h.category === 'Accessory' || h.category === 'RAM';
+                    return h.category === hwCategoryFilter;
+                  }).length === 0 ? (
+                    <div className="col-span-2 text-center text-xs text-slate-400 py-4 bg-white rounded-xl">
+                      No {HARDWARE_CATEGORIES.find((c) => c.id === hwCategoryFilter)?.label || 'items'} currently in stock in IT inventory.
+                    </div>
+                  ) : (
+                    availableHardware
+                      .filter((h) => {
+                        if (hwCategoryFilter === 'Monitor') return h.category === 'Monitor' || h.category === 'External Monitor';
+                        if (hwCategoryFilter === 'Accessory') return h.category === 'Accessory' || h.category === 'RAM';
+                        return h.category === hwCategoryFilter;
+                      })
+                      .map((item) => {
+                        const isChecked = selectedHardwareIds.includes(item.id);
+                        return (
+                          <div
+                            key={item.id}
+                            onClick={() => toggleHardware(item.id)}
+                            className={`p-2.5 rounded-xl border text-xs cursor-pointer transition-all flex items-start gap-2.5 ${
+                              isChecked
+                                ? 'bg-[#D4E6F1] border-sky-400 text-slate-900 font-bold'
+                                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => {}}
+                              className="mt-0.5 w-3.5 h-3.5 rounded border-slate-300 text-slate-900 focus:ring-0"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="font-bold text-slate-900 truncate">{item.name}</span>
+                                <span className="text-[9px] px-1.5 py-0.2 rounded bg-slate-100 font-mono text-slate-600 border border-slate-200 shrink-0">
+                                  {item.category}
+                                </span>
+                              </div>
+                              <div className="text-[10px] text-slate-500 font-mono mt-0.5 truncate">
+                                SN: {item.serialNumber} &bull; {item.condition}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Section 6: Email Dispatch Toggle & Notes */}

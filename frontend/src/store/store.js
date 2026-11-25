@@ -12,5 +12,9 @@ export const store = configureStore({
     getDefaultMiddleware().concat(apiSlice.middleware),
 });
 
+if (typeof window !== 'undefined') {
+  window.__REDUX_STORE__ = store;
+}
+
 export default store;
 

@@ -8,19 +8,9 @@ import {
   Clock,
   Calendar,
   Briefcase,
-  CheckCircle2,
-  AlertTriangle,
   UserCheck,
-  TrendingUp,
   User,
   Users,
-  Building,
-  Filter,
-  ArrowUpRight,
-  ShieldCheck,
-  Sparkles,
-  ChevronRight,
-  Info,
 } from 'lucide-react';
 
 // ---------------------------------------------------------------------------
@@ -190,7 +180,6 @@ export default function HrAnalyticsTab({
   employees = [],
   attendances = [],
   leaves = [],
-  allocations = [],
   projects = [],
   timesheets = [],
   departments = [],
@@ -200,7 +189,6 @@ export default function HrAnalyticsTab({
   const [selectedEmpId, setSelectedEmpId] = useState(initialSelectedEmployeeId || employees[0]?.id || null);
   const [deptFilter, setDeptFilter] = useState('ALL');
   const [attendanceMetric, setAttendanceMetric] = useState('days'); // 'days' | 'hours'
-  const [searchQuery, setSearchQuery] = useState('');
 
   // ---------------------------------------------------------------------------
   // 1. DATA COMPUTATION PER EMPLOYEE
@@ -215,15 +203,9 @@ export default function HrAnalyticsTab({
   const filteredData = useMemo(() => {
     return analyticsData.filter((item) => {
       if (deptFilter !== 'ALL' && item.department !== deptFilter) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        if (!item.name.toLowerCase().includes(q) && !item.jobTitle.toLowerCase().includes(q)) {
-          return false;
-        }
-      }
       return true;
     });
-  }, [analyticsData, deptFilter, searchQuery]);
+  }, [analyticsData, deptFilter]);
 
   // Overall Company Telemetry Averages
   const companyAverages = useMemo(() => {

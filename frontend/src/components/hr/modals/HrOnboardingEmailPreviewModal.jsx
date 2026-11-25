@@ -6,14 +6,6 @@ import {
   X,
   Mail,
   Copy,
-  ExternalLink,
-  CheckCircle2,
-  Lock,
-  ArrowRight,
-  Sparkles,
-  ShieldCheck,
-  User,
-  Building,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import logoImg from '../../../assets/images.png';

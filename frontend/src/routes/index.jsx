@@ -4,6 +4,7 @@
 import React, { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from '../components/auth/ProtectedRoute';
+import { getStoredSession } from '../services/authService';
 
 // Public Authentication Pages
 const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
@@ -39,6 +40,24 @@ function PageLoader() {
   );
 }
 
+// Role-aware root dashboard dispatcher
+// Ensures each user role stays in their own dedicated portal without leaking or switching via the Back button
+function RootDashboard() {
+  const sessionUser = getStoredSession();
+  const role = sessionUser?.role || 'employee';
+
+  if (role === 'super_admin' || role === 'cto') {
+    return <Navigate to="/admin" replace />;
+  }
+  if (role === 'hr_admin' || role === 'hr_officer') {
+    return <Navigate to="/hr" replace />;
+  }
+  if (role === 'it_admin' || role === 'it_officer') {
+    return <Navigate to="/it" replace />;
+  }
+  return <EmployeeDashboardPage />;
+}
+
 export default function AppRoutes() {
   return (
     <Suspense fallback={<PageLoader />}>
@@ -53,7 +72,7 @@ export default function AppRoutes() {
           path="/"
           element={
             <ProtectedRoute>
-              <EmployeeDashboardPage />
+              <RootDashboard />
             </ProtectedRoute>
           }
         />
@@ -61,7 +80,7 @@ export default function AppRoutes() {
           path="/overview"
           element={
             <ProtectedRoute>
-              <EmployeeDashboardPage />
+              <RootDashboard />
             </ProtectedRoute>
           }
         />
@@ -159,7 +178,7 @@ export default function AppRoutes() {
         <Route
           path="/admin"
           element={
-            <ProtectedRoute allowedRoles={['super_admin']}>
+            <ProtectedRoute allowedRoles={['super_admin', 'cto']}>
               <SuperAdminDashboardPage />
             </ProtectedRoute>
           }
@@ -167,7 +186,7 @@ export default function AppRoutes() {
         <Route
           path="/admin/employees"
           element={
-            <ProtectedRoute allowedRoles={['super_admin', 'hr_admin']}>
+            <ProtectedRoute allowedRoles={['super_admin', 'cto', 'hr_admin', 'hr_officer']}>
               <EmployeeManagementPage />
             </ProtectedRoute>
           }
@@ -177,7 +196,7 @@ export default function AppRoutes() {
         <Route
           path="/hr"
           element={
-            <ProtectedRoute allowedRoles={['super_admin', 'hr_admin']}>
+            <ProtectedRoute allowedRoles={['super_admin', 'hr_admin', 'hr_officer']}>
               <HrAdminPage />
             </ProtectedRoute>
           }
@@ -189,7 +208,7 @@ export default function AppRoutes() {
         <Route
           path="/it"
           element={
-            <ProtectedRoute allowedRoles={['super_admin', 'it_admin']}>
+            <ProtectedRoute allowedRoles={['super_admin', 'cto', 'it_admin', 'it_officer']}>
               <ItAdminPage />
             </ProtectedRoute>
           }

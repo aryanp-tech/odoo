@@ -9,18 +9,188 @@ const RESET_OTP_KEY = 'latitude_reset_otp';
 
 export const ENTERPRISE_USERS = [
   {
-    id: 11,
+    id: 1,
+    employee_id: 1,
+    name: "Aryan Patel",
+    username: "ceo",
+    email: "ceo@gmail.com",
+    role: "super_admin",
+    roleLabel: "CEO (Super Admin)",
+    badge_id: "CEO-0001",
+    job_title: "Chief Executive Officer & Super Admin",
+    department: "Executive Management",
+    standard_hours: "09:00 - 18:00",
+    location: "HQ Executive Suite",
+    node: "HQ-EMEA-01",
+    avatar_initials: "AP",
+    defaultPassword: "admin",
+  },
+  {
+    id: 2,
+    employee_id: 2,
+    name: "Vikram Malhotra",
+    username: "cto",
+    email: "cto@gmail.com",
+    role: "cto",
+    roleLabel: "Chief Technology Officer",
+    badge_id: "CTO-0002",
+    job_title: "Chief Technology Officer",
+    department: "Engineering & Technology",
+    standard_hours: "09:00 - 18:00",
+    location: "HQ Tech Bay 1",
+    node: "HQ-EMEA-01",
+    avatar_initials: "VM",
+    defaultPassword: "cto",
+  },
+  {
+    id: 3,
     employee_id: 3,
+    name: "Rohan Verma",
+    username: "devops",
+    email: "devops@gmail.com",
+    role: "devops",
+    roleLabel: "DevOps Engineer",
+    badge_id: "DEV-0003",
+    job_title: "Senior DevOps & Cloud Engineer",
+    department: "Cloud Infrastructure",
+    standard_hours: "09:00 - 18:00",
+    location: "Hybrid (HQ Bay 4B)",
+    node: "HQ-EMEA-01",
+    avatar_initials: "RV",
+    defaultPassword: "devops",
+  },
+  {
+    id: 4,
+    employee_id: 4,
+    name: "Priya Sharma",
+    username: "hr.admin",
+    email: "hr.admin@gmail.com",
+    role: "hr_admin",
+    roleLabel: "HR Administrator",
+    badge_id: "HRA-0004",
+    job_title: "Human Resources Director",
+    department: "Human Resources",
+    standard_hours: "09:00 - 18:00",
+    location: "HQ HR Wing 2A",
+    node: "HQ-EMEA-01",
+    avatar_initials: "PS",
+    defaultPassword: "hradmin",
+  },
+  {
+    id: 5,
+    employee_id: 5,
+    name: "Ananya Joshi",
+    username: "hr.officer",
+    email: "hr.officer@gmail.com",
+    role: "hr_officer",
+    roleLabel: "HR Officer",
+    badge_id: "HRO-0005",
+    job_title: "Human Resources Operations Officer",
+    department: "Human Resources",
+    standard_hours: "09:00 - 18:00",
+    location: "HQ HR Wing 2B",
+    node: "HQ-EMEA-01",
+    avatar_initials: "AJ",
+    defaultPassword: "hrofficer",
+  },
+  {
+    id: 6,
+    employee_id: 6,
+    name: "Hardik Shah",
+    username: "it.admin",
+    email: "it.admin@gmail.com",
+    role: "it_admin",
+    roleLabel: "IT Administrator",
+    badge_id: "ITA-0006",
+    job_title: "Lead Systems & Network Administrator",
+    department: "IT & Infrastructure",
+    standard_hours: "09:00 - 18:00",
+    location: "HQ IT Server Room",
+    node: "HQ-EMEA-01",
+    avatar_initials: "HS",
+    defaultPassword: "itadmin",
+  },
+  {
+    id: 7,
+    employee_id: 7,
+    name: "Kunal Mehta",
+    username: "it.officer",
+    email: "it.officer@gmail.com",
+    role: "it_officer",
+    roleLabel: "IT Officer",
+    badge_id: "ITO-0007",
+    job_title: "IT Support & Hardware Specialist",
+    department: "IT & Infrastructure",
+    standard_hours: "09:00 - 18:00",
+    location: "HQ IT Depot Desk 1",
+    node: "HQ-EMEA-01",
+    avatar_initials: "KM",
+    defaultPassword: "itofficer",
+  },
+  {
+    id: 8,
+    employee_id: 8,
+    name: "Sameer Khan",
+    username: "pm",
+    email: "pm@gmail.com",
+    role: "project_manager",
+    roleLabel: "Project Manager",
+    badge_id: "PM-0008",
+    job_title: "Senior Technical Project Manager",
+    department: "Project Management Office",
+    standard_hours: "09:00 - 18:00",
+    location: "HQ Bay 3A",
+    node: "HQ-EMEA-01",
+    avatar_initials: "SK",
+    defaultPassword: "pm",
+  },
+  {
+    id: 9,
+    employee_id: 9,
+    name: "Neha Gupta",
+    username: "teamlead",
+    email: "teamlead@gmail.com",
+    role: "team_lead",
+    roleLabel: "Team Leader",
+    badge_id: "TL-0009",
+    job_title: "Frontend Engineering Team Lead",
+    department: "Software Engineering",
+    standard_hours: "09:00 - 18:00",
+    location: "HQ Bay 4A",
+    node: "HQ-EMEA-01",
+    avatar_initials: "NG",
+    defaultPassword: "teamlead",
+  },
+  {
+    id: 10,
+    employee_id: 10,
+    name: "Rahul Desai",
+    username: "employee",
+    email: "employee@gmail.com",
+    role: "employee",
+    roleLabel: "Standard Employee",
+    badge_id: "EMP-0010",
+    job_title: "Full Stack Software Developer",
+    department: "Software Engineering",
+    standard_hours: "09:00 - 18:00",
+    location: "Hybrid (HQ Bay 4C)",
+    node: "HQ-EMEA-01",
+    avatar_initials: "RD",
+    defaultPassword: "employee",
+  },
+  {
+    id: 11,
+    employee_id: 1,
     name: "Aryan Patel",
     username: "aryan.p",
     email: "aryan.p@latitudetechnolabs.org",
     role: "super_admin",
-    roleLabel: "Super Admin",
-    badge_id: "6APX-77402",
-    job_title: "Software Engineer & Super Admin",
-    department: "Engineering & Cloud Systems",
+    roleLabel: "CEO (Super Admin)",
+    badge_id: "CEO-0001",
+    job_title: "Chief Executive Officer & Super Admin",
+    department: "Executive Management",
     standard_hours: "09:00 - 18:00",
-    location: "Hybrid (HQ Bay 4B)",
+    location: "HQ Executive Suite",
     node: "HQ-EMEA-01",
     avatar_initials: "AP",
     defaultPassword: "Aryan@123",
@@ -335,12 +505,22 @@ export async function loginUser(identifier, password) {
 
   const cleanLower = cleanId.toLowerCase();
 
-  // Search dynamic employee directory first, then fallback to initial ENTERPRISE_USERS
-  let allDirectoryUsers = ENTERPRISE_USERS;
+  // Search dynamic employee directory and enterprise users without dropping core system profiles
+  let allDirectoryUsers = [...ENTERPRISE_USERS];
   try {
     const dynamicEmployees = getAllEmployees();
     if (Array.isArray(dynamicEmployees) && dynamicEmployees.length > 0) {
-      allDirectoryUsers = dynamicEmployees;
+      const emailMap = new Map();
+      allDirectoryUsers.forEach((u) => {
+        if (u.email) emailMap.set(u.email.toLowerCase(), u);
+      });
+      dynamicEmployees.forEach((u) => {
+        if (u.email) {
+          const lower = u.email.toLowerCase();
+          emailMap.set(lower, { ...(emailMap.get(lower) || {}), ...u });
+        }
+      });
+      allDirectoryUsers = Array.from(emailMap.values());
     }
   } catch {
     allDirectoryUsers = ENTERPRISE_USERS;
@@ -357,7 +537,11 @@ export async function loginUser(identifier, password) {
       customPasswords[matchedUser.email.toLowerCase()] || matchedUser.defaultPassword;
     const isMatch =
       cleanPass === validPassword ||
-      (matchedUser.username === 'aryan.p' && (cleanPass === 'Aryan@123' || cleanPass === 'admin'));
+      (matchedUser.defaultPassword && cleanPass.toLowerCase() === matchedUser.defaultPassword.toLowerCase()) ||
+      (matchedUser.username === 'aryan.p' && (cleanPass === 'Aryan@123' || cleanPass === 'admin')) ||
+      (matchedUser.email?.toLowerCase() === 'aryan.p@latitudetechnolabs.org' && (cleanPass === 'Aryan@123' || cleanPass === 'admin')) ||
+      (matchedUser.username === 'ceo' && (cleanPass === 'admin' || cleanPass === 'ceo')) ||
+      (cleanLower === 'admin' && (cleanPass === 'admin' || cleanPass === 'Aryan@123'));
 
     if (isMatch) {
       const sessionUser = {
@@ -396,6 +580,30 @@ export function clearSession() {
   } catch (e) {
     console.error("Failed to clear session", e);
   }
+}
+
+// Complete secure logout, session destruction, cache purge & history flush
+export function logoutUser() {
+  clearSession();
+  try {
+    sessionStorage.clear();
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem('portal_employee_profile_v2');
+    localStorage.removeItem('latitude_emp_break_state');
+  } catch (e) {
+    console.warn('Storage cleanup non-blocking error:', e);
+  }
+
+  try {
+    if (typeof window !== 'undefined' && window.__REDUX_STORE__) {
+      window.__REDUX_STORE__.dispatch({ type: 'api/resetApiState' });
+    }
+  } catch {
+    // ignore
+  }
+
+  // Force a hard navigation replacing the history entry so Back button cannot return
+  window.location.replace('/login');
 }
 
 // Request Password Reset Code

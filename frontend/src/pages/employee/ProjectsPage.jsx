@@ -28,12 +28,10 @@ export default function ProjectsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterTag, setFilterTag] = useState('');
   const [projects, setProjects] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   // Live fetch projects dynamically from Odoo 14 backend project.project
   const fetchProjects = async () => {
-    setIsLoading(true);
     try {
       const records = await callOdooKw('project.project', 'search_read', [[]], {
         fields: ['id', 'name', 'timesheet_ids'],
@@ -62,8 +60,6 @@ export default function ProjectsPage() {
       }
     } catch (e) {
       console.warn('Failed to fetch projects from Odoo backend:', e);
-    } finally {
-      setIsLoading(false);
     }
   };
 

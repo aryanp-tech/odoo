@@ -22,8 +22,6 @@ import {
   AlertTriangle,
   ChevronRight,
   Paperclip,
-  RefreshCw,
-  ListFilter,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -34,7 +32,6 @@ export default function TicketsPage() {
 
   // Live tickets from Odoo backend
   const [tickets, setTickets] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
 
   // View state: 'list' (normal table view) or 'create' (full page Raise Ticket form)
   const isNewParam = searchParams.get('tab') === 'new' || searchParams.get('action') === 'create';
@@ -132,8 +129,6 @@ export default function TicketsPage() {
       }
     } catch (err) {
       console.warn('Odoo employee.ticket fetch warning:', err);
-    } finally {
-      setIsLoading(false);
     }
   };
 

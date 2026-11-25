@@ -28,7 +28,6 @@ import {
   Folder,
   ArrowRight,
   TrendingUp,
-  AlertCircle,
   CheckCircle2,
   CalendarDays,
   Zap,
@@ -50,12 +49,12 @@ export default function SuperAdminDashboardPage() {
   const navigate = useNavigate();
   const sessionUser = getStoredSession() || {};
 
-  const { data: dashboardData, isLoading } = useGetSuperAdminDashboardQuery(undefined, {
+  const { data: dashboardData } = useGetSuperAdminDashboardQuery(undefined, {
     pollingInterval: 30000,
   });
 
   const [attendancePeriod, setAttendancePeriod] = useState('week'); // 'week' | 'month' | 'last_month'
-  const [selectedRange, setSelectedRange] = useState('This Week');
+  const [selectedRange, setSelectedRange] = useState('This Month');
 
   const user = dashboardData?.user || sessionUser;
   const attendance = dashboardData?.attendance || { percent: 0, isPresentToday: false, weeklyBarData: [0, 0, 0, 0, 0] };
@@ -222,6 +221,12 @@ export default function SuperAdminDashboardPage() {
             <div className="relative self-start sm:self-auto">
               <button
                 type="button"
+                onClick={() =>
+                  setSelectedRange((prev) =>
+                    prev === 'This Month' ? 'This Week' : prev === 'This Week' ? 'This Quarter' : 'This Month'
+                  )
+                }
+                title="Click to switch date range"
                 className="inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition-colors cursor-pointer"
               >
                 <CalendarDays size={14} className="text-slate-500" />

@@ -11,18 +11,15 @@ import {
   Monitor,
   KeyRound,
   CheckCircle2,
-  RefreshCw,
 } from 'lucide-react';
 
 export default function AssetsPage() {
   const user = getStoredSession();
   const [equipmentList, setEquipmentList] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
 
   // Fetch real assigned equipment live from Odoo equipment.details
   useEffect(() => {
     async function loadAssets() {
-      setIsLoading(true);
       try {
         const empId = user?.employee_id || 3;
         const records = await callOdooKw('equipment.details', 'search_read', [[['use_by', '=', empId]]], {
@@ -54,8 +51,6 @@ export default function AssetsPage() {
         }
       } catch (err) {
         console.warn('Failed to load live assets from Odoo:', err);
-      } finally {
-        setIsLoading(false);
       }
     }
     loadAssets();

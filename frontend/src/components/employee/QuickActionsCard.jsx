@@ -11,7 +11,7 @@ import {
   Layers,
 } from 'lucide-react';
 
-export default function QuickActionsCard({ onRequestLeave }) {
+export default function QuickActionsCard() {
   const navigate = useNavigate();
 
   return (

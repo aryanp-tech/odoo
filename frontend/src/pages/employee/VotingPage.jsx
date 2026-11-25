@@ -23,12 +23,10 @@ export default function VotingPage() {
   const [announcements, setAnnouncements] = useState([]);
   const [officePolls, setOfficePolls] = useState([]);
   const [activeFilter, setActiveFilter] = useState('polls'); // 'polls' | 'announcements'
-  const [isLoading, setIsLoading] = useState(true);
 
   // 1. Fetch live announcements and polls from Odoo hr.announcement
   useEffect(() => {
     async function loadData() {
-      setIsLoading(true);
       try {
         const annRecords = await callOdooKw('hr.announcement', 'search_read', [[]], {
           fields: ['id', 'name', 'announcement_reason', 'announcement', 'date_start', 'date_end', 'state', 'is_announcement'],
@@ -51,8 +49,6 @@ export default function VotingPage() {
         }
       } catch (e) {
         console.warn('Odoo load error in VotingPage:', e);
-      } finally {
-        setIsLoading(false);
       }
     }
     loadData();

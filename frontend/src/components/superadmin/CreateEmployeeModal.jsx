@@ -10,8 +10,6 @@ import {
   Eye,
   EyeOff,
   Briefcase,
-  Building,
-  Shield,
   Phone,
   Sparkles,
   Sliders,
@@ -26,7 +24,6 @@ import {
   Laptop,
   Vote,
   ShieldAlert,
-  ChevronDown,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -67,9 +64,9 @@ export default function CreateEmployeeModal({ isOpen, onClose, onEmployeeCreated
   const [department, setDepartment] = useState(DEPARTMENTS[0]);
   const [jobTitle, setJobTitle] = useState('');
   const [workMobile, setWorkMobile] = useState('');
-  const [workingType, setWorkingType] = useState('Hybrid (Full-Time)');
+  const [workingType] = useState('Hybrid (Full-Time)');
   const [manager, setManager] = useState(currentSession?.name || '');
-  const [status, setStatus] = useState('Active');
+  const [status] = useState('Active');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Granular permissions map

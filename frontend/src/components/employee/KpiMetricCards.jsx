@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Clock, CheckCircle2, Folder, Vote } from 'lucide-react';
+import { Clock, CheckCircle2, Folder } from 'lucide-react';
 
 export default function KpiMetricCards({ 
   attendance = {}, 

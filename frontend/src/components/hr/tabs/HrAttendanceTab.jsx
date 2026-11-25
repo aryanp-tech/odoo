@@ -30,10 +30,8 @@ export default function HrAttendanceTab({
   onEditAttendance,
   attendances = [],
   leaves = [],
-  allocations = [],
   projects = [],
   timesheets = [],
-  departments = [],
   onOpenAnalytics,
 }) {
   // Compute the 5-graph telemetry suite for the selected individual employee

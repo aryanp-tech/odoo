@@ -5,16 +5,7 @@ import React, { useState } from 'react';
 import {
   X,
   UserMinus,
-  AlertTriangle,
-  Calendar,
-  Laptop,
-  CheckCircle2,
-  Lock,
-  ShieldAlert,
   Send,
-  FileText,
-  User,
-  ArrowRight,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {

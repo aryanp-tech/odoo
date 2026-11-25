@@ -19,7 +19,7 @@ import {
   Laptop,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getStoredSession, clearSession } from '../../services/authService';
+import { getStoredSession, logoutUser } from '../../services/authService';
 import logoImg from '../../assets/images.png';
 
 export default function Sidebar({ activeTab }) {
@@ -28,20 +28,24 @@ export default function Sidebar({ activeTab }) {
   const sessionUser = getStoredSession() || {};
   const role = sessionUser?.role || 'employee';
 
-  const isSuperAdmin = role === 'super_admin';
-  const isHrAdmin = role === 'hr_admin';
-  const isItAdmin = role === 'it_admin';
+  const isSuperAdmin = role === 'super_admin' || role === 'cto';
+  const isHr = role === 'hr_admin' || role === 'hr_officer';
+  const isIt = role === 'it_admin' || role === 'it_officer';
 
   // Multi-colored navigation roster where each module has its own vibrant color identity
   const navItems = [
     {
       id: 'home',
-      label: 'Home',
-      path: isSuperAdmin ? '/admin' : '/',
-      icon: Home,
-      color: 'text-indigo-400 bg-indigo-500/15 group-hover:bg-indigo-500/25',
+      label: isHr ? 'HR Portal' : isIt ? 'IT Portal' : 'Home',
+      path: isSuperAdmin ? '/admin' : isHr ? '/hr' : isIt ? '/it' : '/',
+      icon: isHr ? Shield : isIt ? Laptop : Home,
+      color: isHr
+        ? 'text-purple-400 bg-purple-500/15 group-hover:bg-purple-500/25'
+        : isIt
+        ? 'text-cyan-400 bg-cyan-500/15 group-hover:bg-cyan-500/25'
+        : 'text-indigo-400 bg-indigo-500/15 group-hover:bg-indigo-500/25',
     },
-    ...(isSuperAdmin || isHrAdmin
+    ...(isSuperAdmin
       ? [
           {
             id: 'hr-admin',
@@ -50,10 +54,6 @@ export default function Sidebar({ activeTab }) {
             icon: Shield,
             color: 'text-purple-400 bg-purple-500/15 group-hover:bg-purple-500/25',
           },
-        ]
-      : []),
-    ...(isSuperAdmin || isItAdmin
-      ? [
           {
             id: 'it-admin',
             label: 'IT Administration',
@@ -129,14 +129,12 @@ export default function Sidebar({ activeTab }) {
   ];
 
   const handleSignOut = () => {
-    clearSession();
-    toast.success('Successfully signed out');
-    navigate('/login', { replace: true });
+    logoutUser();
   };
 
   const getIsActive = (item) => {
     if (activeTab) {
-      if (item.id === 'home' && (activeTab === 'home' || activeTab === 'admin-overview' || activeTab === 'overview')) return true;
+      if (item.id === 'home' && (activeTab === 'home' || activeTab === 'admin-overview' || activeTab === 'overview' || activeTab === 'hr-admin' || activeTab === 'hr' || activeTab === 'it-admin' || activeTab === 'it')) return true;
       if (item.id === 'hr-admin' && (activeTab === 'hr-admin' || activeTab === 'hr')) return true;
       if (item.id === 'it-admin' && (activeTab === 'it-admin' || activeTab === 'it')) return true;
       if (item.id === 'employees' && (activeTab === 'employees' || activeTab === 'directory' || activeTab === 'departments')) return true;
@@ -156,7 +154,7 @@ export default function Sidebar({ activeTab }) {
     <aside className="w-60 bg-[#0B0F19] text-slate-300 flex flex-col shrink-0 h-screen sticky top-0 z-30 select-none border-r border-[#1A2234] shadow-xl">
       {/* 1. Official Logo Branding Header */}
       <div 
-        onClick={() => navigate(isSuperAdmin ? '/admin' : '/')}
+        onClick={() => navigate(isSuperAdmin ? '/admin' : isHr ? '/hr' : isIt ? '/it' : '/')}
         className="h-16 px-5 flex items-center justify-start cursor-pointer hover:bg-white/5 transition-colors border-b border-[#1A2234]"
       >
         <img

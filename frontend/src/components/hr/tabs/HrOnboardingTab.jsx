@@ -9,36 +9,20 @@ import {
   CheckCircle2,
   Clock,
   Lock,
-  AlertTriangle,
-  RotateCcw,
-  Search,
-  Filter,
   Eye,
   Laptop,
-  Building,
-  Calendar,
-  ShieldCheck,
   ShieldAlert,
-  ArrowRight,
-  ExternalLink,
-  ChevronRight,
-  Sparkles,
-  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   getOnboardingRecords,
-  saveOnboardingRecords,
   updateOnboardingRecord,
   getOffboardingRecords,
-  saveOffboardingRecords,
   updateOffboardingRecord,
   deactivateEmployeeInOdoo,
 } from '../../../services/employeeService';
 
 export default function HrOnboardingTab({
-  employees = [],
-  departments = [],
   onOpenOnboardModal,
   onOpenOffboardModal,
   onPreviewEmail,

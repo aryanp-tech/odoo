@@ -2,7 +2,7 @@
 // Live Odoo 14 JSON-RPC integration for Aryan Patel ESS Dashboard
 
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import { ODOO_CONFIG, DEFAULT_USER, getStoredSession, saveSession } from '../authService';
+import { ODOO_CONFIG, getStoredSession, saveSession } from '../authService';
 
 // Re-authenticate session with Odoo backend
 export async function reauthenticateOdoo() {
@@ -162,8 +162,6 @@ export async function getEffectiveEmployeeId() {
   }
   return 3;
 }
-
-let pollState = null;
 
 export const apiSlice = createApi({
   reducerPath: 'api',

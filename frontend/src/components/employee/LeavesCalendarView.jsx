@@ -1,23 +1,26 @@
 // src/components/employee/LeavesCalendarView.jsx
-// Interactive Monthly Time Off Calendar matching Odoo portal mockup with Company Holidays & Filter Sidebar
+// Interactive Monthly Time Off & Company Permanent Holidays Calendar
+// Features: Dynamic Company Holidays (Diwali, Dussehra, New Year, etc.), Dark Weekend/Holiday Highlighting, Approved vs Pending Leave Shades
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
   Calendar as CalendarIcon,
-  Check,
-  Building,
-  Clock,
+  Sparkles,
   Info,
+  CheckCircle2,
+  Clock,
+  Award,
 } from 'lucide-react';
+import { getCompanyHolidays } from '../../services/employeeService';
 
 export default function LeavesCalendarView({ leaves = [], onRequestLeave }) {
   // Calendar current view date (defaults to current month/year)
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(new Date(2026, 10, 1)); // Default Nov 2026
   const [selectedEvent, setSelectedEvent] = useState(null);
 
-  // Filter toggles matching right panel in mockup:
+  // Filter toggles matching right panel
   const [filters, setFilters] = useState({
     wfh: true,
     casual: true,
@@ -29,36 +32,153 @@ export default function LeavesCalendarView({ leaves = [], onRequestLeave }) {
     setFilters((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  // Leaves dynamically calculated from live Odoo records
-  const allEvents = React.useMemo(() => {
+  // 1. Dynamic Company Permanent Holidays from HR Service
+  const [companyHolidays, setCompanyHolidays] = useState(() =>
+    getCompanyHolidays(currentDate.getFullYear().toString())
+  );
+
+  useEffect(() => {
+    const yr = currentDate.getFullYear().toString();
+    setCompanyHolidays(getCompanyHolidays(yr));
+
+    const handleHolidaysUpdate = () => {
+      setCompanyHolidays(getCompanyHolidays(yr));
+    };
+
+    window.addEventListener('company_holidays_updated', handleHolidaysUpdate);
+    return () => window.removeEventListener('company_holidays_updated', handleHolidaysUpdate);
+  }, [currentDate]);
+
+  // Helper to expand date ranges if leaves span multiple days
+  const expandDates = (startDateStr, endDateStr) => {
+    if (!startDateStr) return [];
+    if (!endDateStr || endDateStr === startDateStr) return [startDateStr];
+    try {
+      const dates = [];
+      let cur = new Date(startDateStr);
+      const end = new Date(endDateStr);
+      let safetyCount = 0;
+      while (cur <= end && safetyCount < 31) {
+        dates.push(cur.toISOString().split('T')[0]);
+        cur.setDate(cur.getDate() + 1);
+        safetyCount++;
+      }
+      return dates.length > 0 ? dates : [startDateStr];
+    } catch {
+      return [startDateStr];
+    }
+  };
+
+  // 2. Combine live Odoo employee leaves + HR Permanent Corporate Holidays
+  const allEvents = useMemo(() => {
+    const events = [];
+
+    // A. Employee Leaves (Casual, Sick, WFH)
     if (Array.isArray(leaves) && leaves.length > 0) {
-      return leaves.map((lv) => {
-        const dt = lv.rawDateFrom ? new Date(lv.rawDateFrom) : new Date();
-        const dateStr = lv.rawDateFrom || new Date().toISOString().split('T')[0];
-        const dayNumber = dt.getDate();
+      leaves.forEach((lv) => {
+        const rawStart = lv.rawDateFrom || (lv.dateRange ? lv.dateRange.split(' - ')[0] : '');
+        const rawEnd = lv.rawDateTo || (lv.dateRange ? lv.dateRange.split(' - ')[1] : '') || rawStart;
+        const allLeaveDates = expandDates(rawStart, rawEnd);
+
         const isSick = (lv.type || '').toLowerCase().includes('sick');
         const isWfh = (lv.type || '').toLowerCase().includes('wfh') || (lv.type || '').toLowerCase().includes('remote');
-        return {
-          id: `evt-${lv.id}`,
-          dateStr,
-          dayNumber,
-          type: isSick ? 'sick' : isWfh ? 'wfh' : 'casual',
-          title: lv.title || lv.type || 'Time Off',
-          duration: `${lv.days} day(s)`,
-          colorLine: isSick ? '#ef4444' : isWfh ? '#9333ea' : '#eab308',
-          tagBg: isSick ? 'bg-rose-50' : isWfh ? 'bg-purple-50' : 'bg-amber-50',
-          textColor: isSick ? 'text-rose-900' : isWfh ? 'text-purple-900' : 'text-amber-900',
-          borderColor: isSick ? 'border-rose-400' : isWfh ? 'border-purple-400' : 'border-amber-400',
-          managerApproval: { name: 'Operations Lead', status: lv.status },
-          hrApproval: { name: 'HR Administrator', status: lv.status },
-          notes: lv.title || 'Live Odoo Leave Record',
-        };
+        const leaveTypeKey = isSick ? 'sick' : isWfh ? 'wfh' : 'casual';
+
+        // Check approval status
+        const isApproved =
+          lv.status === 'Approved' ||
+          lv.state === 'validate' ||
+          lv.state === 'validate1';
+
+        // Dark saturated color when approved, soft light pastel shade when pending
+        let tagBg = '';
+        let textColor = '';
+        let borderColor = '';
+
+        if (isApproved) {
+          // DARK SHADE for approved leaves
+          if (isSick) {
+            tagBg = 'bg-rose-700 text-white font-bold shadow-xs';
+            textColor = 'text-white';
+            borderColor = 'border-rose-900';
+          } else if (isWfh) {
+            tagBg = 'bg-purple-800 text-white font-bold shadow-xs';
+            textColor = 'text-white';
+            borderColor = 'border-purple-950';
+          } else {
+            tagBg = 'bg-amber-600 text-white font-bold shadow-xs';
+            textColor = 'text-white';
+            borderColor = 'border-amber-800';
+          }
+        } else {
+          // LIGHT SHADE for pending leaves
+          if (isSick) {
+            tagBg = 'bg-rose-50 text-rose-900 border border-dashed border-rose-400 font-medium';
+            textColor = 'text-rose-900';
+            borderColor = 'border-rose-400';
+          } else if (isWfh) {
+            tagBg = 'bg-purple-50 text-purple-900 border border-dashed border-purple-400 font-medium';
+            textColor = 'text-purple-900';
+            borderColor = 'border-purple-400';
+          } else {
+            tagBg = 'bg-amber-50 text-amber-900 border border-dashed border-amber-400 font-medium';
+            textColor = 'text-amber-900';
+            borderColor = 'border-amber-400';
+          }
+        }
+
+        allLeaveDates.forEach((dStr, idx) => {
+          const dt = new Date(dStr);
+          events.push({
+            id: `evt-${lv.id}-${idx}`,
+            dateStr: dStr,
+            dayNumber: isNaN(dt.getDate()) ? 1 : dt.getDate(),
+            type: leaveTypeKey,
+            title: lv.title || lv.type || 'Time Off',
+            fullTitle: lv.title || `${lv.type} (${isApproved ? 'Approved' : 'Pending'})`,
+            duration: `${lv.days || 1} day(s)`,
+            tagBg,
+            textColor,
+            borderColor,
+            isApproved,
+            status: isApproved ? 'Approved' : 'Pending Approval',
+            managerApproval: { name: 'Operations Lead', status: isApproved ? 'Approved' : 'Pending' },
+            hrApproval: { name: 'HR Administrator', status: isApproved ? 'Approved' : 'Pending' },
+            notes: lv.title || 'Live Odoo Leave Record',
+          });
+        });
       });
     }
-    return [];
-  }, [leaves]);
 
-  // Filtered events
+    // B. Corporate Permanent Holidays (Diwali, Dussehra, New Year, Republic Day, etc.)
+    if (Array.isArray(companyHolidays) && companyHolidays.length > 0) {
+      companyHolidays.forEach((hol) => {
+        const dt = new Date(hol.date);
+        events.push({
+          id: `hol-${hol.id}`,
+          dateStr: hol.date,
+          dayNumber: isNaN(dt.getDate()) ? 1 : dt.getDate(),
+          type: 'holiday',
+          title: hol.name,
+          fullTitle: `${hol.name} (${hol.category || 'Company Permanent Leave'})`,
+          duration: 'Full Day Corporate Holiday',
+          tagBg: 'bg-emerald-800 text-white font-black shadow-xs',
+          textColor: 'text-white',
+          borderColor: 'border-emerald-950',
+          isApproved: true,
+          isHoliday: true,
+          status: 'Permanent Holiday',
+          managerApproval: { name: 'Corporate Management', status: 'Gazetted Holiday' },
+          hrApproval: { name: 'HR Operations', status: 'Gazetted Holiday' },
+          notes: hol.description || 'Mandatory Corporate Permanent Leave',
+        });
+      });
+    }
+
+    return events;
+  }, [leaves, companyHolidays]);
+
+  // Filtered events based on checkboxes
   const visibleEvents = allEvents.filter((evt) => filters[evt.type]);
 
   // Navigate months
@@ -84,7 +204,7 @@ export default function LeavesCalendarView({ leaves = [], onRequestLeave }) {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const daysInPrevMonth = new Date(year, month, 0).getDate();
 
-  // Week numbers for November 2026: 45, 46, 47, 48, 49, 50
+  // Week numbers for calendar
   const weekNumbers = [45, 46, 47, 48, 49, 50];
 
   // Build grid of 6 weeks x 7 days = 42 cells
@@ -96,32 +216,36 @@ export default function LeavesCalendarView({ leaves = [], onRequestLeave }) {
     if (i < firstDayIndex) {
       // Previous month overflow
       const prevDate = daysInPrevMonth - firstDayIndex + i + 1;
+      const prevMonthNum = month === 0 ? 12 : month;
+      const prevYear = month === 0 ? year - 1 : year;
       calendarCells.push({
         day: prevDate,
         isCurrentMonth: false,
-        dateStr: `${year}-${String(month).padStart(2, '0')}-${String(prevDate).padStart(2, '0')}`,
+        dateStr: `${prevYear}-${String(prevMonthNum).padStart(2, '0')}-${String(prevDate).padStart(2, '0')}`,
       });
     } else if (dayCounter <= daysInMonth) {
       // Current month day
       calendarCells.push({
         day: dayCounter,
         isCurrentMonth: true,
-        isToday: dayCounter === 5 && month === 10 && year === 2026, // Thursday Nov 5 red circle
+        isToday: dayCounter === 5 && month === 10 && year === 2026,
         dateStr: `${year}-${String(month + 1).padStart(2, '0')}-${String(dayCounter).padStart(2, '0')}`,
       });
       dayCounter++;
     } else {
       // Next month overflow
+      const nextMonthNum = month + 2 > 12 ? 1 : month + 2;
+      const nextYear = month + 2 > 12 ? year + 1 : year;
       calendarCells.push({
         day: nextMonthCounter,
         isCurrentMonth: false,
-        dateStr: `${year}-${String(month + 2).padStart(2, '0')}-${String(nextMonthCounter).padStart(2, '0')}`,
+        dateStr: `${nextYear}-${String(nextMonthNum).padStart(2, '0')}-${String(nextMonthCounter).padStart(2, '0')}`,
       });
       nextMonthCounter++;
     }
   }
 
-  // Group into weeks
+  // Group into 6 weeks
   const weeks = [];
   for (let w = 0; w < 6; w++) {
     weeks.push({
@@ -133,87 +257,130 @@ export default function LeavesCalendarView({ leaves = [], onRequestLeave }) {
   return (
     <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
       {/* 1. Calendar Header Bar */}
-      <div className="p-3.5 sm:p-4 border-b border-slate-200/80 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="p-3.5 sm:p-4 border-b border-slate-200/80 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold">
-            <CalendarIcon size={15} />
+          <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold shadow-2xs border border-emerald-300">
+            <CalendarIcon size={17} />
           </div>
           <div>
-            <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-              {monthName}
+            <h2 className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
+              <span>{monthName}</span>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">
+                {companyHolidays.length} Yearly Holidays Active
+              </span>
             </h2>
-            <p className="text-[10px] text-slate-500">
-              Company Holidays &amp; Bi-Approval Time Off Schedule
+            <p className="text-[11px] text-slate-600">
+              Company Permanent Leaves &amp; Employee Time Off Schedule
             </p>
           </div>
         </div>
 
         {/* Navigation & Controls */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <div className="flex items-center rounded-lg border border-slate-200 bg-white shadow-2xs overflow-hidden">
+        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+          <div className="flex items-center rounded-xl border border-slate-300 bg-white shadow-2xs overflow-hidden">
             <button
               type="button"
               onClick={handlePrevMonth}
               title="Previous Month"
-              className="p-1 hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer border-r border-slate-200"
+              className="p-1.5 hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer border-r border-slate-200"
             >
-              <ChevronLeft size={15} />
+              <ChevronLeft size={16} />
             </button>
             <button
               type="button"
               onClick={handleToday}
-              className="px-2.5 py-0.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              className="px-3 py-1 text-xs font-bold text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
             >
-              Today
+              Current Month
             </button>
             <button
               type="button"
               onClick={handleNextMonth}
               title="Next Month"
-              className="p-1 hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer border-l border-slate-200"
+              className="p-1.5 hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer border-l border-slate-200"
             >
-              <ChevronRight size={15} />
+              <ChevronRight size={16} />
             </button>
           </div>
 
           <button
             type="button"
             onClick={onRequestLeave}
-            className="px-3 py-1 rounded-lg text-xs font-bold text-white bg-[#4338ca] hover:bg-[#3730a3] transition-colors cursor-pointer shadow-2xs"
+            className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-indigo-700 hover:bg-indigo-800 transition-colors cursor-pointer shadow-xs"
           >
-            + New Request
+            + Request Time Off
           </button>
         </div>
       </div>
 
-      {/* 2. Main Calendar Body with Right Filter Sidebar (Compact Sizing) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[440px]">
+      {/* 2. Visual Color Legend Ribbon */}
+      <div className="bg-[#EBF5FB] border-b border-[#AED6F1] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="font-bold text-slate-800 flex items-center gap-1.5 text-[11px]">
+          <Info size={13} className="text-blue-700" />
+          <span>Calendar Legend:</span>
+        </span>
+
+        <div className="flex items-center gap-3 flex-wrap text-[11px]">
+          {/* Main Working Days: Light shade */}
+          <div className="flex items-center gap-1.5">
+            <span className="w-3.5 h-3.5 rounded bg-white border border-slate-300 inline-block shadow-2xs"></span>
+            <span className="font-semibold text-slate-700">Working Days (Mon–Fri) <span className="text-[10px] text-slate-500">[Light Shade]</span></span>
+          </div>
+
+          {/* Weekend Days: Dark shade */}
+          <div className="flex items-center gap-1.5">
+            <span className="w-3.5 h-3.5 rounded bg-slate-300 border border-slate-400 inline-block shadow-2xs"></span>
+            <span className="font-bold text-slate-900">Weekends (Sat &amp; Sun) <span className="text-[10px] text-slate-700">[Darker Shade]</span></span>
+          </div>
+
+          {/* Company Permanent Leaves: Dark festive shade */}
+          <div className="flex items-center gap-1.5">
+            <span className="w-3.5 h-3.5 rounded bg-emerald-700 border border-emerald-900 inline-block shadow-2xs"></span>
+            <span className="font-bold text-emerald-950">Company Holidays <span className="text-[10px] text-emerald-800">[Dark Festive]</span></span>
+          </div>
+
+          {/* Approved Leave: Dark solid color */}
+          <div className="flex items-center gap-1.5">
+            <span className="w-3.5 h-3.5 rounded bg-amber-600 border border-amber-800 inline-block shadow-2xs"></span>
+            <span className="font-bold text-amber-950">Approved Leave <span className="text-[10px] text-amber-800">[Dark Solid]</span></span>
+          </div>
+
+          {/* Pending Leave: Soft light pastel */}
+          <div className="flex items-center gap-1.5">
+            <span className="w-3.5 h-3.5 rounded bg-amber-100 border border-dashed border-amber-400 inline-block"></span>
+            <span className="font-semibold text-slate-600">Pending Leave <span className="text-[10px] text-slate-500">[Light Shade]</span></span>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Main Calendar Body with Right Filter Sidebar */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[480px]">
         {/* Left: 7-Day Monthly Grid (10 cols on lg) */}
-        <div className="lg:col-span-10 border-b lg:border-b-0 lg:border-r border-slate-200/80 overflow-x-auto">
-          <div className="min-w-[660px]">
+        <div className="lg:col-span-10 border-b lg:border-b-0 lg:border-r border-slate-200/90 overflow-x-auto">
+          <div className="min-w-[700px]">
             {/* Weekday Names Header */}
-            <div className="grid grid-cols-[36px_repeat(7,1fr)] border-b border-slate-200 text-center text-[11px] font-bold text-slate-600 bg-slate-50/70 py-1.5">
+            <div className="grid grid-cols-[36px_repeat(7,1fr)] border-b border-slate-200 text-center text-[11px] font-bold text-slate-700 bg-slate-100/90 py-1.5">
               <div className="text-[9px] font-mono text-slate-400 flex items-center justify-center">
                 Wk
               </div>
-              <div>Sunday</div>
-              <div>Monday</div>
-              <div>Tuesday</div>
-              <div>Wednesday</div>
-              <div>Thursday</div>
-              <div>Friday</div>
-              <div>Saturday</div>
+              <div className="bg-slate-200/90 text-slate-900 font-black py-1 rounded-sm">Sunday</div>
+              <div className="py-1">Monday</div>
+              <div className="py-1">Tuesday</div>
+              <div className="py-1">Wednesday</div>
+              <div className="py-1">Thursday</div>
+              <div className="py-1">Friday</div>
+              <div className="bg-slate-200/90 text-slate-900 font-black py-1 rounded-sm">Saturday</div>
             </div>
 
             {/* Weeks & Days Grid */}
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-200">
               {weeks.map((week) => (
                 <div
                   key={week.weekNum}
-                  className="grid grid-cols-[36px_repeat(7,1fr)] min-h-[72px] divide-x divide-slate-100"
+                  className="grid grid-cols-[36px_repeat(7,1fr)] min-h-[82px] divide-x divide-slate-200"
                 >
                   {/* Week Number Column */}
-                  <div className="bg-slate-50/40 text-[10px] font-mono font-semibold text-slate-400 flex items-center justify-center border-r border-slate-100 select-none">
+                  <div className="bg-slate-50/60 text-[10px] font-mono font-bold text-slate-400 flex items-center justify-center border-r border-slate-200 select-none">
                     {week.weekNum}
                   </div>
 
@@ -221,36 +388,65 @@ export default function LeavesCalendarView({ leaves = [], onRequestLeave }) {
                   {week.days.map((cell, idx) => {
                     // Check if day is weekend (0 = Sunday, 6 = Saturday)
                     const isWeekend = idx === 0 || idx === 6;
+
                     // Find events on this date
                     const dayEvents = cell.isCurrentMonth
                       ? visibleEvents.filter((e) => e.dateStr === cell.dateStr)
                       : [];
 
+                    const hasHoliday = dayEvents.some((e) => e.type === 'holiday');
+                    const hasApprovedLeave = dayEvents.some((e) => e.type !== 'holiday' && e.isApproved);
+
+                    // Cell Background styling:
+                    // 1. Outside month -> muted
+                    // 2. Company Holiday -> Darker festive emerald shade
+                    // 3. Weekend (Sat & Sun) -> Darker shaded tone
+                    // 4. Regular working day (Mon-Fri) -> Light shade
+                    let cellBgClass = '';
+                    if (!cell.isCurrentMonth) {
+                      cellBgClass = 'bg-slate-100/50 text-slate-400';
+                    } else if (hasHoliday) {
+                      cellBgClass = 'bg-emerald-100/95 border-2 border-emerald-500 shadow-2xs';
+                    } else if (isWeekend) {
+                      cellBgClass = 'bg-slate-200/80 border-slate-300 shadow-2xs';
+                    } else {
+                      cellBgClass = 'bg-white hover:bg-slate-50/80';
+                    }
+
                     return (
                       <div
                         key={idx}
-                        className={`p-1 flex flex-col justify-between transition-colors relative ${
-                          cell.isCurrentMonth
-                            ? isWeekend
-                              ? 'bg-slate-50/40'
-                              : 'bg-white hover:bg-slate-50/60'
-                            : 'bg-slate-100/30 text-slate-300'
-                        }`}
+                        className={`p-1.5 flex flex-col justify-between transition-colors relative ${cellBgClass}`}
                       >
                         {/* Day Number Header */}
-                        <div className="flex items-center justify-end">
+                        <div className="flex items-center justify-between">
+                          {hasHoliday ? (
+                            <span className="text-[9px] font-black uppercase text-emerald-900 bg-emerald-200/90 px-1 py-0.2 rounded flex items-center gap-0.5">
+                              <Sparkles size={9} className="text-emerald-800" />
+                              <span>Holiday</span>
+                            </span>
+                          ) : isWeekend && cell.isCurrentMonth ? (
+                            <span className="text-[9px] font-bold text-slate-600 uppercase tracking-wider">
+                              Weekend
+                            </span>
+                          ) : (
+                            <div />
+                          )}
+
                           {cell.isToday ? (
                             <span className="w-5 h-5 rounded-full bg-[#ef4444] text-white font-bold text-[11px] flex items-center justify-center shadow-xs">
                               {cell.day}
                             </span>
                           ) : (
                             <span
-                              className={`text-[11px] font-semibold px-0.5 ${
-                                cell.isCurrentMonth
-                                  ? isWeekend
-                                    ? 'text-slate-400'
-                                    : 'text-slate-700'
-                                  : 'text-slate-300'
+                              className={`text-[11px] px-1 rounded ${
+                                !cell.isCurrentMonth
+                                  ? 'text-slate-300 font-medium'
+                                  : hasHoliday
+                                  ? 'text-emerald-950 font-black bg-emerald-200/80'
+                                  : isWeekend
+                                  ? 'text-slate-900 font-black bg-slate-300/70'
+                                  : 'text-slate-700 font-semibold'
                               }`}
                             >
                               {cell.day}
@@ -259,22 +455,45 @@ export default function LeavesCalendarView({ leaves = [], onRequestLeave }) {
                         </div>
 
                         {/* Events Chips inside Day Box */}
-                        <div className="space-y-0.5 my-0.5">
-                          {dayEvents.map((evt) => (
-                            <button
-                              key={evt.id}
-                              type="button"
-                              onClick={() => setSelectedEvent(evt)}
-                              className={`w-full text-left rounded px-1.5 py-0.5 text-[9.5px] font-medium border-l-[3px] shadow-2xs hover:brightness-95 transition-all cursor-pointer truncate leading-tight ${evt.tagBg} ${evt.textColor} ${evt.borderColor}`}
-                              title={`${evt.title} (${evt.duration})`}
-                            >
-                              <span className="font-semibold">{evt.title}</span> :{' '}
-                              <span className="text-[8.5px]">{evt.duration}</span>
-                            </button>
-                          ))}
+                        <div className="space-y-1 my-1">
+                          {dayEvents.map((evt) => {
+                            const isHol = evt.type === 'holiday';
+                            return (
+                              <button
+                                key={evt.id}
+                                type="button"
+                                onClick={() => setSelectedEvent(evt)}
+                                className={`w-full text-left rounded-md px-1.5 py-1 text-[10px] shadow-2xs hover:brightness-95 transition-all cursor-pointer truncate leading-tight border ${
+                                  isHol
+                                    ? 'bg-emerald-800 text-white font-black border-emerald-950'
+                                    : evt.isApproved
+                                    ? `${evt.tagBg} font-bold border`
+                                    : `${evt.tagBg} font-medium`
+                                }`}
+                                title={`${evt.title} (${evt.duration})`}
+                              >
+                                <span className="truncate block font-bold">
+                                  {evt.title}
+                                </span>
+                                {isHol ? (
+                                  <span className="text-[8.5px] text-emerald-200 font-semibold block">
+                                    Gazetted Off
+                                  </span>
+                                ) : (
+                                  <span
+                                    className={`text-[8px] font-bold uppercase tracking-wider ${
+                                      evt.isApproved ? 'text-white/90' : 'text-slate-700'
+                                    }`}
+                                  >
+                                    {evt.isApproved ? '• Approved' : '• Pending'}
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
                         </div>
 
-                        {/* Empty spacer */}
+                        {/* Bottom alignment spacer */}
                         <div />
                       </div>
                     );
@@ -285,68 +504,81 @@ export default function LeavesCalendarView({ leaves = [], onRequestLeave }) {
           </div>
         </div>
 
-        {/* Right: Time Off Type Filter Sidebar (Compact Sizing) */}
+        {/* Right: Time Off Type Filter Sidebar */}
         <div className="lg:col-span-2 p-4 bg-white space-y-4">
           <div>
-            <h3 className="text-[11px] font-bold text-slate-800 uppercase tracking-wider pb-1.5 border-b border-slate-100">
-              Time Off Type
+            <h3 className="text-[11px] font-bold text-slate-800 uppercase tracking-wider pb-1.5 border-b border-slate-100 flex items-center justify-between">
+              <span>Time Off Filters</span>
             </h3>
 
             {/* Checkbox Filter Options */}
-            <div className="space-y-2.5 mt-2.5">
-              {/* Option 1: Work From Home (Purple) */}
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={filters.wfh}
-                  onChange={() => toggleFilter('wfh')}
-                  className="w-3.5 h-3.5 rounded text-purple-600 focus:ring-purple-500 border-slate-300 cursor-pointer"
-                />
-                <span className="w-2 h-2 rounded-full bg-purple-600 shrink-0"></span>
-                <span className="text-[11px]">Work From Home</span>
-              </label>
-
-              {/* Option 2: Casual Leave 2026 (Amber) */}
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={filters.casual}
-                  onChange={() => toggleFilter('casual')}
-                  className="w-3.5 h-3.5 rounded text-amber-500 focus:ring-amber-400 border-slate-300 cursor-pointer"
-                />
-                <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
-                <span className="text-[11px]">Casual Leave 2026</span>
-              </label>
-
-              {/* Option 3: Sick Leave 2026 (Teal) */}
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={filters.sick}
-                  onChange={() => toggleFilter('sick')}
-                  className="w-3.5 h-3.5 rounded text-teal-600 focus:ring-teal-500 border-slate-300 cursor-pointer"
-                />
-                <span className="w-2 h-2 rounded-full bg-teal-600 shrink-0"></span>
-                <span className="text-[11px]">Sick Leave 2026</span>
-              </label>
-
-              {/* Option 4: Company Holidays (Emerald) */}
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+            <div className="space-y-3 mt-3">
+              {/* Option 1: Company Permanent Holidays (Emerald - Dark) */}
+              <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer select-none p-1.5 rounded-lg hover:bg-emerald-50 transition-colors">
                 <input
                   type="checkbox"
                   checked={filters.holiday}
                   onChange={() => toggleFilter('holiday')}
-                  className="w-3.5 h-3.5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer"
+                  className="w-4 h-4 rounded text-emerald-700 focus:ring-emerald-500 border-slate-300 cursor-pointer"
                 />
-                <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
-                <span className="text-[11px]">Company Holidays</span>
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-700 shrink-0"></span>
+                <span className="text-[11px]">
+                  Company Holidays ({companyHolidays.length})
+                </span>
+              </label>
+
+              {/* Option 2: Work From Home (Purple) */}
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none p-1.5 rounded-lg hover:bg-purple-50 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={filters.wfh}
+                  onChange={() => toggleFilter('wfh')}
+                  className="w-4 h-4 rounded text-purple-700 focus:ring-purple-500 border-slate-300 cursor-pointer"
+                />
+                <span className="w-2.5 h-2.5 rounded-full bg-purple-700 shrink-0"></span>
+                <span className="text-[11px]">Work From Home</span>
+              </label>
+
+              {/* Option 3: Casual Leave (Amber) */}
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none p-1.5 rounded-lg hover:bg-amber-50 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={filters.casual}
+                  onChange={() => toggleFilter('casual')}
+                  className="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-slate-300 cursor-pointer"
+                />
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-600 shrink-0"></span>
+                <span className="text-[11px]">Casual Leave 2026</span>
+              </label>
+
+              {/* Option 4: Sick Leave (Rose) */}
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none p-1.5 rounded-lg hover:bg-rose-50 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={filters.sick}
+                  onChange={() => toggleFilter('sick')}
+                  className="w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-slate-300 cursor-pointer"
+                />
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-600 shrink-0"></span>
+                <span className="text-[11px]">Sick Leave 2026</span>
               </label>
             </div>
+          </div>
+
+          {/* Quick Info Box */}
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
+            <div className="flex items-center gap-1.5 font-bold text-slate-800">
+              <Award size={14} className="text-emerald-700" />
+              <span>HR Leave Policy</span>
+            </div>
+            <p className="text-[11px] text-slate-600 leading-relaxed">
+              Approved requests &amp; permanent company holidays are rendered in solid dark colors. Pending submissions appear in soft light pastel tints until approved by HR.
+            </p>
           </div>
         </div>
       </div>
 
-      {/* 3. Event Detail Modal / Drawer (When clicking any calendar leave) */}
+      {/* 4. Event Detail Modal (When clicking any calendar event chip) */}
       {selectedEvent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
           <div className="bg-white rounded-2xl border border-slate-200 max-w-sm w-full p-5 shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
@@ -354,12 +586,18 @@ export default function LeavesCalendarView({ leaves = [], onRequestLeave }) {
             <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
               <div>
                 <span
-                  className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${selectedEvent.tagBg} ${selectedEvent.textColor} ${selectedEvent.borderColor}`}
+                  className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${
+                    selectedEvent.type === 'holiday'
+                      ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                      : selectedEvent.type === 'wfh'
+                      ? 'bg-purple-100 text-purple-900 border-purple-300'
+                      : 'bg-amber-100 text-amber-900 border-amber-300'
+                  }`}
                 >
-                  {selectedEvent.type === 'wfh'
+                  {selectedEvent.type === 'holiday'
+                    ? 'Corporate Permanent Holiday'
+                    : selectedEvent.type === 'wfh'
                     ? 'Work From Home'
-                    : selectedEvent.type === 'holiday'
-                    ? 'Gazetted Holiday'
                     : 'Casual / Paid Leave'}
                 </span>
                 <h4 className="text-sm font-bold text-slate-900 mt-1.5">
@@ -369,7 +607,7 @@ export default function LeavesCalendarView({ leaves = [], onRequestLeave }) {
               <button
                 type="button"
                 onClick={() => setSelectedEvent(null)}
-                className="text-slate-400 hover:text-slate-700 text-xs font-bold p-1 rounded-md"
+                className="text-slate-400 hover:text-slate-700 text-xs font-bold p-1 rounded-md cursor-pointer"
               >
                 ✕
               </button>
@@ -386,33 +624,31 @@ export default function LeavesCalendarView({ leaves = [], onRequestLeave }) {
                 <span className="font-bold text-slate-800">{selectedEvent.duration}</span>
               </div>
               <div className="flex justify-between py-1 border-b border-slate-50">
-                <span className="text-slate-500 font-medium">Remarks / Reason:</span>
+                <span className="text-slate-500 font-medium">Policy / Details:</span>
                 <span className="font-medium text-slate-700 text-right">{selectedEvent.notes}</span>
               </div>
             </div>
 
-            {/* Unified Approval Status */}
+            {/* Approval Status Badge */}
             <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-              <span className="font-semibold text-slate-700">Approval Status:</span>
+              <span className="font-semibold text-slate-700">Status:</span>
               <span
                 className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border shadow-2xs ${
-                  selectedEvent.hrApproval?.status === 'Approved' ||
-                  selectedEvent.hrApproval?.status === 'Gazetted Holiday'
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                    : 'bg-amber-50 text-amber-800 border-amber-300'
+                  selectedEvent.type === 'holiday'
+                    ? 'bg-emerald-700 text-white border-emerald-800'
+                    : selectedEvent.isApproved
+                    ? 'bg-emerald-700 text-white border-emerald-800'
+                    : 'bg-amber-100 text-amber-900 border-amber-300'
                 }`}
               >
-                {selectedEvent.hrApproval?.status === 'Approved' ||
-                selectedEvent.hrApproval?.status === 'Gazetted Holiday'
-                  ? 'Approved'
-                  : 'Pending'}
+                {selectedEvent.status}
               </span>
             </div>
 
             <button
               type="button"
               onClick={() => setSelectedEvent(null)}
-              className="w-full py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors"
+              className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs transition-colors cursor-pointer"
             >
               Close
             </button>
@@ -422,4 +658,3 @@ export default function LeavesCalendarView({ leaves = [], onRequestLeave }) {
     </div>
   );
 }
-

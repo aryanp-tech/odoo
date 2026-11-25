@@ -14,6 +14,24 @@ export default function ProtectedRoute({ children, allowedRoles }) {
 
   const isRoleAllowed = !allowedRoles || allowedRoles.length === 0 || allowedRoles.includes(userRole);
 
+  // Browser Back/Forward history traversal and bfcache defense
+  useEffect(() => {
+    const handleHistoryTraversal = (event) => {
+      // Validate authentication on any back/forward history navigation or bfcache restore
+      if (!isAuthenticated()) {
+        window.location.replace('/login');
+      }
+    };
+
+    window.addEventListener('popstate', handleHistoryTraversal);
+    window.addEventListener('pageshow', handleHistoryTraversal);
+
+    return () => {
+      window.removeEventListener('popstate', handleHistoryTraversal);
+      window.removeEventListener('pageshow', handleHistoryTraversal);
+    };
+  }, []);
+
   useEffect(() => {
     if (authed && !isRoleAllowed) {
       toast.error('Access Denied: You do not have permissions for this page.');

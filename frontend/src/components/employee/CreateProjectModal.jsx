@@ -2,7 +2,7 @@
 // Modal allowing employees to provision a new project directly into Odoo 14 project.project
 
 import React, { useState } from 'react';
-import { X, FolderPlus, Sparkles, Shield, Calendar, FileText } from 'lucide-react';
+import { X, FolderPlus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { callOdooKw } from '../../services/api/apiSlice';
 

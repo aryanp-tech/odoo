@@ -19,38 +19,29 @@ export const SYSTEM_ROLES = [
     badgeColor: 'bg-indigo-50 text-indigo-700 border-indigo-200',
     description: 'Unrestricted master authority across all portal modules, users, and security settings',
   },
-
-  // HR Hierarchy
   {
-    id: 'super_hr',
-    label: 'Super HR',
-    category: 'People Operations',
-    department: 'Human Resources',
-    color: 'purple',
-    badgeColor: 'bg-purple-50 text-purple-700 border-purple-200',
-    description: 'Top HR authority: Full employee management, leave policies, reviews, and office polls',
+    id: 'cto',
+    label: 'Chief Technology Officer (CTO)',
+    category: 'Executive Governance',
+    department: 'Engineering & Technology',
+    color: 'cyan',
+    badgeColor: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+    description: 'Executive technology leader with overarching engineering, infrastructure, and technical oversight',
   },
+
+  // HR Hierarchy (Strictly 2 Roles: Super HR and Normal HR)
   {
     id: 'hr_admin',
-    label: 'HR Administrator',
+    label: 'Super HR (HR Administrator)',
     category: 'People Operations',
     department: 'Human Resources',
     color: 'fuchsia',
     badgeColor: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
-    description: 'Full employee directory, attendance administration, and leave approvals',
-  },
-  {
-    id: 'hr_manager',
-    label: 'HR Manager',
-    category: 'People Operations',
-    department: 'Human Resources',
-    color: 'violet',
-    badgeColor: 'bg-violet-50 text-violet-700 border-violet-200',
-    description: 'Appraisal manager, leave approver, and attendance records oversight',
+    description: 'Top HR authority: Full employee management, PMS review cycles, leave policies, and office polls',
   },
   {
     id: 'hr_officer',
-    label: 'HR Officer',
+    label: 'Normal HR (HR Officer)',
     category: 'People Operations',
     department: 'Human Resources',
     color: 'sky',
@@ -76,6 +67,15 @@ export const SYSTEM_ROLES = [
     color: 'teal',
     badgeColor: 'bg-teal-50 text-teal-700 border-teal-200',
     description: 'Hardware diagnostics, helpdesk ticket assignment, and office tech support',
+  },
+  {
+    id: 'devops',
+    label: 'DevOps & Cloud Engineer',
+    category: 'Infrastructure',
+    department: 'Cloud Infrastructure',
+    color: 'emerald',
+    badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    description: 'CI/CD pipeline monitoring, cloud infrastructure automation, and technical systems health',
   },
 
   // Squad Leadership & Project Hierarchy
@@ -260,6 +260,18 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     voting: 'admin',
     admin_access: 'super_admin',
   },
+  cto: {
+    employees: 'admin',
+    time_off: 'all_approver',
+    attendances: 'admin',
+    appraisal: 'super_admin',
+    projects: 'admin',
+    timesheets: 'admin',
+    it_tickets: 'admin',
+    equipment: 'manager',
+    voting: 'admin',
+    admin_access: 'super_admin',
+  },
   super_hr: {
     employees: 'admin',
     time_off: 'admin',
@@ -276,24 +288,12 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     employees: 'admin',
     time_off: 'admin',
     attendances: 'admin',
-    appraisal: 'manager',
+    appraisal: 'super_admin',
     projects: 'none',
-    timesheets: 'own',
+    timesheets: 'approver',
     it_tickets: 'none',
     equipment: 'none',
-    voting: 'user',
-    admin_access: 'none',
-  },
-  hr_manager: {
-    employees: 'officer',
-    time_off: 'all_approver',
-    attendances: 'officer',
-    appraisal: 'manager',
-    projects: 'none',
-    timesheets: 'own',
-    it_tickets: 'none',
-    equipment: 'none',
-    voting: 'user',
+    voting: 'admin',
     admin_access: 'none',
   },
   hr_officer: {
@@ -328,6 +328,18 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     projects: 'user',
     timesheets: 'own',
     it_tickets: 'officer',
+    equipment: 'none',
+    voting: 'user',
+    admin_access: 'none',
+  },
+  devops: {
+    employees: 'none',
+    time_off: 'none',
+    attendances: 'manual',
+    appraisal: 'employee',
+    projects: 'admin',
+    timesheets: 'own',
+    it_tickets: 'admin',
     equipment: 'none',
     voting: 'user',
     admin_access: 'none',
@@ -404,6 +416,190 @@ function saveCustomPasswords(passwords) {
   }
 }
 
+// Default 10 Clean Enterprise Employees Matching Enterprise Roles
+export const DEFAULT_ENTERPRISE_EMPLOYEES = [
+  {
+    id: 1,
+    employee_id: 1,
+    name: 'Aryan Patel',
+    username: 'ceo',
+    email: 'ceo@gmail.com',
+    role: 'super_admin',
+    roleLabel: 'CEO (Super Admin)',
+    badge_id: 'CEO-0001',
+    job_title: 'Chief Executive Officer & Super Admin',
+    department: 'Executive Management',
+    standard_hours: '09:00 - 18:00 IST',
+    location: 'Ahmedabad HQ',
+    node: 'HQ-EMEA-01',
+    status: 'Active',
+    avatar_initials: 'AP',
+    permissions: DEFAULT_ROLE_PERMISSIONS.super_admin,
+  },
+  {
+    id: 2,
+    employee_id: 2,
+    name: 'Vikram Malhotra',
+    username: 'cto',
+    email: 'cto@gmail.com',
+    role: 'cto',
+    roleLabel: 'Chief Technology Officer',
+    badge_id: 'CTO-0002',
+    job_title: 'Chief Technology Officer',
+    department: 'Engineering & Technology',
+    standard_hours: '09:00 - 18:00 IST',
+    location: 'Ahmedabad HQ',
+    node: 'HQ-EMEA-01',
+    status: 'Active',
+    avatar_initials: 'VM',
+    permissions: DEFAULT_ROLE_PERMISSIONS.cto,
+  },
+  {
+    id: 3,
+    employee_id: 3,
+    name: 'Rohan Verma',
+    username: 'devops',
+    email: 'devops@gmail.com',
+    role: 'devops',
+    roleLabel: 'DevOps Engineer',
+    badge_id: 'DEV-0003',
+    job_title: 'Senior DevOps & Cloud Engineer',
+    department: 'Cloud Infrastructure',
+    standard_hours: '09:00 - 18:00 IST',
+    location: 'Ahmedabad HQ',
+    node: 'HQ-EMEA-01',
+    status: 'Active',
+    avatar_initials: 'RV',
+    permissions: DEFAULT_ROLE_PERMISSIONS.devops,
+  },
+  {
+    id: 4,
+    employee_id: 4,
+    name: 'Priya Sharma',
+    username: 'hr.admin',
+    email: 'hr.admin@gmail.com',
+    role: 'hr_admin',
+    roleLabel: 'HR Administrator',
+    badge_id: 'HRA-0004',
+    job_title: 'Human Resources Director',
+    department: 'Human Resources',
+    standard_hours: '09:00 - 18:00 IST',
+    location: 'Ahmedabad HQ',
+    node: 'HQ-EMEA-01',
+    status: 'Active',
+    avatar_initials: 'PS',
+    permissions: DEFAULT_ROLE_PERMISSIONS.hr_admin,
+  },
+  {
+    id: 5,
+    employee_id: 5,
+    name: 'Ananya Joshi',
+    username: 'hr.officer',
+    email: 'hr.officer@gmail.com',
+    role: 'hr_officer',
+    roleLabel: 'HR Officer',
+    badge_id: 'HRO-0005',
+    job_title: 'Human Resources Operations Officer',
+    department: 'Human Resources',
+    standard_hours: '09:00 - 18:00 IST',
+    location: 'Ahmedabad HQ',
+    node: 'HQ-EMEA-01',
+    status: 'Active',
+    avatar_initials: 'AJ',
+    permissions: DEFAULT_ROLE_PERMISSIONS.hr_officer,
+  },
+  {
+    id: 6,
+    employee_id: 6,
+    name: 'Hardik Shah',
+    username: 'it.admin',
+    email: 'it.admin@gmail.com',
+    role: 'it_admin',
+    roleLabel: 'IT Administrator',
+    badge_id: 'ITA-0006',
+    job_title: 'Lead Systems & Network Administrator',
+    department: 'IT & Infrastructure',
+    standard_hours: '09:00 - 18:00 IST',
+    location: 'Ahmedabad HQ',
+    node: 'HQ-EMEA-01',
+    status: 'Active',
+    avatar_initials: 'HS',
+    permissions: DEFAULT_ROLE_PERMISSIONS.it_admin,
+  },
+  {
+    id: 7,
+    employee_id: 7,
+    name: 'Kunal Mehta',
+    username: 'it.officer',
+    email: 'it.officer@gmail.com',
+    role: 'it_officer',
+    roleLabel: 'IT Officer',
+    badge_id: 'ITO-0007',
+    job_title: 'IT Support & Hardware Specialist',
+    department: 'IT & Infrastructure',
+    standard_hours: '09:00 - 18:00 IST',
+    location: 'Ahmedabad HQ',
+    node: 'HQ-EMEA-01',
+    status: 'Active',
+    avatar_initials: 'KM',
+    permissions: DEFAULT_ROLE_PERMISSIONS.it_officer,
+  },
+  {
+    id: 8,
+    employee_id: 8,
+    name: 'Sameer Khan',
+    username: 'pm',
+    email: 'pm@gmail.com',
+    role: 'project_manager',
+    roleLabel: 'Project Manager',
+    badge_id: 'PM-0008',
+    job_title: 'Senior Technical Project Manager',
+    department: 'Project Management Office',
+    standard_hours: '09:00 - 18:00 IST',
+    location: 'Ahmedabad HQ',
+    node: 'HQ-EMEA-01',
+    status: 'Active',
+    avatar_initials: 'SK',
+    permissions: DEFAULT_ROLE_PERMISSIONS.project_manager,
+  },
+  {
+    id: 9,
+    employee_id: 9,
+    name: 'Neha Gupta',
+    username: 'teamlead',
+    email: 'teamlead@gmail.com',
+    role: 'team_lead',
+    roleLabel: 'Team Leader',
+    badge_id: 'TL-0009',
+    job_title: 'Frontend Engineering Team Lead',
+    department: 'Software Engineering',
+    standard_hours: '09:00 - 18:00 IST',
+    location: 'Ahmedabad HQ',
+    node: 'HQ-EMEA-01',
+    status: 'Active',
+    avatar_initials: 'NG',
+    permissions: DEFAULT_ROLE_PERMISSIONS.team_lead,
+  },
+  {
+    id: 10,
+    employee_id: 10,
+    name: 'Rahul Desai',
+    username: 'employee',
+    email: 'employee@gmail.com',
+    role: 'employee',
+    roleLabel: 'Standard Employee',
+    badge_id: 'EMP-0010',
+    job_title: 'Full Stack Software Engineer',
+    department: 'Software Engineering',
+    standard_hours: '09:00 - 18:00 IST',
+    location: 'Ahmedabad HQ',
+    node: 'HQ-EMEA-01',
+    status: 'Active',
+    avatar_initials: 'RD',
+    permissions: DEFAULT_ROLE_PERMISSIONS.employee,
+  },
+];
+
 // Retrieve full employee directory (100% dynamic from backend)
 export function getAllEmployees() {
   try {
@@ -418,18 +614,22 @@ export function getAllEmployees() {
               e.email !== 'jaimin.p@gmail.com' &&
               e.name !== 'Sarah Chen (HR Admin)' &&
               e.name !== 'Karan Shah (IT Admin)' &&
-              e.name !== 'Super Admin Master'
+              e.name !== 'Super Admin Master' &&
+              e.name !== 'Devin Vance'
           )
         : [];
-      if (Array.isArray(parsed) && valid.length !== parsed.length) {
-        saveAllEmployees(valid);
+      if (valid.length > 0) {
+        if (Array.isArray(parsed) && valid.length !== parsed.length) {
+          saveAllEmployees(valid);
+        }
+        return valid;
       }
-      return valid;
     }
-    return [];
+    saveAllEmployees(DEFAULT_ENTERPRISE_EMPLOYEES);
+    return DEFAULT_ENTERPRISE_EMPLOYEES;
   } catch (e) {
     console.error('Failed to load employees from local storage', e);
-    return [];
+    return DEFAULT_ENTERPRISE_EMPLOYEES;
   }
 }
 
@@ -878,12 +1078,14 @@ export const OFFBOARDING_STORAGE_KEY = 'latitude_offboarding_records';
 export const INVENTORY_STORAGE_KEY = 'latitude_it_inventory_records';
 
 export const DEFAULT_INVENTORY_ITEMS = [
+  // LAPTOPS (MacBooks & Windows Laptops)
   {
     id: 'INV-LAP-001',
     name: 'MacBook Pro 16" M2 Pro (32GB RAM / 512GB SSD)',
     category: 'Laptop',
+    subCategory: 'MacBook',
     serialNumber: 'MBP-M2-9921',
-    condition: 'Excellent',
+    condition: 'Brand New',
     status: 'in_stock',
     assignedTo: null,
     assignedDate: null,
@@ -892,8 +1094,35 @@ export const DEFAULT_INVENTORY_ITEMS = [
   },
   {
     id: 'INV-LAP-002',
+    name: 'MacBook Air 15" M3 (16GB RAM / 512GB SSD)',
+    category: 'Laptop',
+    subCategory: 'MacBook',
+    serialNumber: 'MBA-M3-7714',
+    condition: 'Brand New',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'IT Storage Rack A1',
+    specifications: 'Apple M3 8-Core CPU / 10-Core GPU, 16GB Unified RAM, 512GB SSD, Midnight',
+  },
+  {
+    id: 'INV-LAP-003',
+    name: 'MacBook Pro 14" M3 Pro (18GB RAM / 512GB SSD)',
+    category: 'Laptop',
+    subCategory: 'MacBook',
+    serialNumber: 'MBP-M3P-3312',
+    condition: 'Excellent',
+    status: 'assigned',
+    assignedTo: { id: 101, name: 'Aarav Sharma', email: 'aarav.sharma@latitudetechnolabs.org' },
+    assignedDate: '2026-02-01',
+    location: 'Workstation Bay 3A',
+    specifications: 'Apple M3 Pro 11-Core, 18GB Unified Memory, 512GB SSD, Space Black',
+  },
+  {
+    id: 'INV-LAP-004',
     name: 'Dell XPS 15 9530 (i7-13700H / 32GB RAM / 1TB SSD)',
     category: 'Laptop',
+    subCategory: 'Windows',
     serialNumber: 'DELL-XPS-4431',
     condition: 'Brand New',
     status: 'assigned',
@@ -903,9 +1132,10 @@ export const DEFAULT_INVENTORY_ITEMS = [
     specifications: 'Intel Core i7-13700H, 32GB DDR5, 1TB NVMe, RTX 4060, Platinum Silver',
   },
   {
-    id: 'INV-LAP-003',
+    id: 'INV-LAP-005',
     name: 'Lenovo ThinkPad T14 Gen 4 (AMD Ryzen 7 PRO / 16GB RAM)',
     category: 'Laptop',
+    subCategory: 'Windows',
     serialNumber: 'LNV-TP-8871',
     condition: 'Good',
     status: 'in_stock',
@@ -915,8 +1145,61 @@ export const DEFAULT_INVENTORY_ITEMS = [
     specifications: 'AMD Ryzen 7 PRO 7840U, 16GB LPDDR5x, 512GB SSD, Thunder Black',
   },
   {
+    id: 'INV-LAP-006',
+    name: 'HP EliteBook 840 G10 (i7-1365U / 16GB RAM / 512GB SSD)',
+    category: 'Laptop',
+    subCategory: 'Windows',
+    serialNumber: 'HP-ELB-5592',
+    condition: 'Brand New',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'IT Storage Rack A2',
+    specifications: 'Intel Core i7-1365U vPro, 16GB DDR5, 512GB PCIe NVMe SSD, Natural Silver',
+  },
+
+  // SCREENS / MONITORS
+  {
+    id: 'INV-MON-001',
+    name: 'Dell UltraSharp 27" 4K USB-C Hub Monitor (U2723QE)',
+    category: 'Monitor',
+    serialNumber: 'DELL-U2723-901',
+    condition: 'Brand New',
+    status: 'assigned',
+    assignedTo: { id: 3, name: 'Aryan Patel', email: 'aryan.p@latitudetechnolabs.org' },
+    assignedDate: '2026-01-15',
+    location: 'Workstation Bay 4B',
+    specifications: 'IPS Black Technology, 4K UHD 3840x2160, 90W Power Delivery, RJ45 Ethernet',
+  },
+  {
+    id: 'INV-MON-002',
+    name: 'LG 27" UltraFine 4K UHD Ergo Monitor (27UN880-B)',
+    category: 'Monitor',
+    serialNumber: 'LG-27UN-334',
+    condition: 'Excellent',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'IT Display Depot D2',
+    specifications: 'IPS 4K UHD, HDR10, Ergo Stand with C-Clamp, USB-C with 60W PD',
+  },
+  {
+    id: 'INV-MON-003',
+    name: 'Samsung ViewFinity S8 32" 4K IPS Professional Display',
+    category: 'Monitor',
+    serialNumber: 'SAM-VF8-119',
+    condition: 'Brand New',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'IT Display Depot D1',
+    specifications: '32" 4K UHD (3840 x 2160), 98% DCI-P3, HDR600, USB-C with 90W Charging',
+  },
+
+  // MICE
+  {
     id: 'INV-MOU-001',
-    name: 'Logitech MX Master 3S Wireless Mouse',
+    name: 'Logitech MX Master 3S Wireless Mouse (Graphite)',
     category: 'Mouse',
     serialNumber: 'LOGI-MX3S-102',
     condition: 'Excellent',
@@ -951,6 +1234,20 @@ export const DEFAULT_INVENTORY_ITEMS = [
     specifications: '4000 DPI, 2.4GHz & Dual Bluetooth 5.0, Titan Gray',
   },
   {
+    id: 'INV-MOU-004',
+    name: 'Apple Magic Mouse 2 (Space Grey Multi-Touch)',
+    category: 'Mouse',
+    serialNumber: 'APL-MM2-990',
+    condition: 'Brand New',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'IT Shelf B1',
+    specifications: 'Wireless Multi-Touch Surface, Lightning to USB-C Rechargeable',
+  },
+
+  // KEYBOARDS
+  {
     id: 'INV-KEY-001',
     name: 'Keychron K2 Wireless Mechanical Keyboard (Gateron Brown)',
     category: 'Keyboard',
@@ -974,6 +1271,58 @@ export const DEFAULT_INVENTORY_ITEMS = [
     location: 'IT Shelf C1',
     specifications: 'Spherical Dished Keys, Smart Illumination, USB-C Rechargeable, Graphite',
   },
+  {
+    id: 'INV-KEY-003',
+    name: 'Apple Magic Keyboard with Touch ID & Numeric Keypad',
+    category: 'Keyboard',
+    serialNumber: 'APL-MK-TOUCH-41',
+    condition: 'Brand New',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'IT Shelf C1',
+    specifications: 'Built-in Touch ID Sensor, Full Numeric Keypad, USB-C to Lightning Cable, Black Keys',
+  },
+
+  // HEADPHONES & HEADSETS
+  {
+    id: 'INV-HDP-001',
+    name: 'Sony WH-1000XM5 Wireless Noise Cancelling Headphones',
+    category: 'Headphones',
+    serialNumber: 'SNY-XM5-8812',
+    condition: 'Brand New',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'IT Audio Cabinet A1',
+    specifications: 'Industry Leading Active Noise Canceling, 8-Mic Array, 30-Hour Battery, Black',
+  },
+  {
+    id: 'INV-HDP-002',
+    name: 'Bose QuietComfort 45 Bluetooth Wireless Headphones',
+    category: 'Headphones',
+    serialNumber: 'BOS-QC45-6619',
+    condition: 'Excellent',
+    status: 'assigned',
+    assignedTo: { id: 3, name: 'Aryan Patel', email: 'aryan.p@latitudetechnolabs.org' },
+    assignedDate: '2026-01-15',
+    location: 'Workstation Bay 4B',
+    specifications: 'TriPort Acoustic Architecture, Quiet & Aware Modes, 24-Hour Battery, Triple Black',
+  },
+  {
+    id: 'INV-HDP-003',
+    name: 'Jabra Evolve2 65 UC Wireless Stereo Headset with Boom Mic',
+    category: 'Headphones',
+    serialNumber: 'JBR-EV2-3301',
+    condition: 'Brand New',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'IT Audio Cabinet A2',
+    specifications: '3-Microphone Call Technology, 37-Hour Battery, BusyLight Indicator, USB-C Link 380',
+  },
+
+  // RAM & MEMORY MODULES
   {
     id: 'INV-RAM-001',
     name: 'Kingston FURY Impact 32GB DDR5 5600MHz SODIMM Module',
@@ -999,29 +1348,19 @@ export const DEFAULT_INVENTORY_ITEMS = [
     specifications: '16GB DDR4 3200MHz CL22 SODIMM Laptop Memory Module',
   },
   {
-    id: 'INV-MON-001',
-    name: 'Dell UltraSharp 27" 4K USB-C Hub Monitor (U2723QE)',
-    category: 'Monitor',
-    serialNumber: 'DELL-U2723-901',
+    id: 'INV-RAM-003',
+    name: 'Corsair Vengeance 32GB (2x16GB) DDR5 4800MHz SODIMM Kit',
+    category: 'RAM',
+    serialNumber: 'COR-DDR5-32K-04',
     condition: 'Brand New',
-    status: 'assigned',
-    assignedTo: { id: 3, name: 'Aryan Patel', email: 'aryan.p@latitudetechnolabs.org' },
-    assignedDate: '2026-01-15',
-    location: 'Workstation Bay 4B',
-    specifications: 'IPS Black Technology, 4K UHD 3840x2160, 90W Power Delivery, RJ45 Ethernet',
-  },
-  {
-    id: 'INV-MON-002',
-    name: 'LG 27" UltraFine 4K UHD Ergo Monitor (27UN880-B)',
-    category: 'Monitor',
-    serialNumber: 'LG-27UN-334',
-    condition: 'Excellent',
     status: 'in_stock',
     assignedTo: null,
     assignedDate: null,
-    location: 'IT Display Depot D2',
-    specifications: 'IPS 4K UHD, HDR10, Ergo Stand with C-Clamp, USB-C with 60W PD',
+    location: 'Secure Anti-Static Storage Locker',
+    specifications: 'Dual Channel 32GB Kit (2x16GB) DDR5 4800MHz CL40 Laptop Upgrade Kit',
   },
+
+  // ACCESSORIES & DOCKS
   {
     id: 'INV-ACC-001',
     name: 'Anker PowerExpand 8-in-1 USB-C PD Media Hub',
@@ -1033,6 +1372,18 @@ export const DEFAULT_INVENTORY_ITEMS = [
     assignedDate: null,
     location: 'IT Cable & Dock Bin',
     specifications: '85W Pass-Through Charging, 4K HDMI, 1Gbps Ethernet, SD Card Slot',
+  },
+  {
+    id: 'INV-ACC-002',
+    name: 'Dell Thunderbolt 4 Dock WD22TB4 (180W Adapter)',
+    category: 'Accessory',
+    serialNumber: 'DELL-TB4-778',
+    condition: 'Brand New',
+    status: 'in_stock',
+    assignedTo: null,
+    assignedDate: null,
+    location: 'IT Storage Rack B1',
+    specifications: 'Dual 4K / Single 8K Support, 130W Power Delivery to Dell systems, 40Gbps Data Transfer',
   },
 ];
 
@@ -1223,7 +1574,25 @@ export function createOnboardingRecord(data) {
 export function getInventoryItems() {
   try {
     const raw = localStorage.getItem(INVENTORY_STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      // Ensure in-stock items never retain any assignedTo
+      const sanitized = parsed.map((it) => {
+        if (it.status === 'in_stock') {
+          return { ...it, assignedTo: null, assignedDate: null };
+        }
+        return it;
+      });
+      // Check if newly added default items (e.g. Headphones or MacBooks) are missing
+      const existingIds = new Set(sanitized.map((i) => i.id));
+      const missingDefaults = DEFAULT_INVENTORY_ITEMS.filter((d) => !existingIds.has(d.id));
+      if (missingDefaults.length > 0) {
+        const merged = [...sanitized, ...missingDefaults];
+        localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(merged));
+        return merged;
+      }
+      return sanitized;
+    }
   } catch (e) {
     console.warn('Could not read inventory records from storage:', e);
   }
@@ -1408,5 +1777,205 @@ export async function deactivateEmployeeInOdoo(employeeId, userId) {
     return emp;
   });
   saveAllEmployees(updated);
+  return true;
+}
+
+// =========================================================================
+// COMPANY YEARLY PERMANENT LEAVES & HOLIDAYS MANAGEMENT
+// =========================================================================
+
+export const COMPANY_HOLIDAYS_STORAGE_KEY = 'latitude_company_yearly_holidays';
+
+export const DEFAULT_YEARLY_HOLIDAYS = [
+  {
+    id: 'hol-2026-01',
+    name: "New Year's Day",
+    date: '2026-01-01',
+    year: '2026',
+    category: 'Public Holiday',
+    description: 'Annual corporate New Year holiday',
+    isMandatory: true,
+  },
+  {
+    id: 'hol-2026-02',
+    name: 'Makar Sankranti / Pongal',
+    date: '2026-01-14',
+    year: '2026',
+    category: 'Cultural Festival',
+    description: 'Harvest festival off',
+    isMandatory: true,
+  },
+  {
+    id: 'hol-2026-03',
+    name: 'Republic Day',
+    date: '2026-01-26',
+    year: '2026',
+    category: 'National Holiday',
+    description: 'National holiday in honor of the Constitution of India',
+    isMandatory: true,
+  },
+  {
+    id: 'hol-2026-04',
+    name: 'Maha Shivratri',
+    date: '2026-02-15',
+    year: '2026',
+    category: 'Festival Holiday',
+    description: 'Religious festival observance',
+    isMandatory: true,
+  },
+  {
+    id: 'hol-2026-05',
+    name: 'Holi (Festival of Colors)',
+    date: '2026-03-04',
+    year: '2026',
+    category: 'Festival Holiday',
+    description: 'Annual spring festival holiday',
+    isMandatory: true,
+  },
+  {
+    id: 'hol-2026-06',
+    name: 'Good Friday',
+    date: '2026-04-03',
+    year: '2026',
+    category: 'Public Holiday',
+    description: 'Christian holy day observance',
+    isMandatory: true,
+  },
+  {
+    id: 'hol-2026-07',
+    name: 'Independence Day',
+    date: '2026-08-15',
+    year: '2026',
+    category: 'National Holiday',
+    description: 'Celebration of Indian Independence',
+    isMandatory: true,
+  },
+  {
+    id: 'hol-2026-08',
+    name: 'Raksha Bandhan',
+    date: '2026-08-28',
+    year: '2026',
+    category: 'Festival Holiday',
+    description: 'Celebration of sibling bonds',
+    isMandatory: true,
+  },
+  {
+    id: 'hol-2026-09',
+    name: 'Janmashtami',
+    date: '2026-09-04',
+    year: '2026',
+    category: 'Festival Holiday',
+    description: 'Lord Krishna birth celebration',
+    isMandatory: true,
+  },
+  {
+    id: 'hol-2026-10',
+    name: 'Gandhi Jayanti',
+    date: '2026-10-02',
+    year: '2026',
+    category: 'National Holiday',
+    description: 'National holiday commemorating Mahatma Gandhi',
+    isMandatory: true,
+  },
+  {
+    id: 'hol-2026-11',
+    name: 'Dussehra (Vijayadashami)',
+    date: '2026-10-20',
+    year: '2026',
+    category: 'Festival Holiday',
+    description: 'Major festival celebrating the victory of good over evil',
+    isMandatory: true,
+  },
+  {
+    id: 'hol-2026-12',
+    name: 'Diwali (Deepavali)',
+    date: '2026-11-08',
+    year: '2026',
+    category: 'Festival Holiday',
+    description: 'Festival of Lights - Grand corporate festival holiday',
+    isMandatory: true,
+  },
+  {
+    id: 'hol-2026-13',
+    name: 'Govardhan Puja / New Year (Gujarati)',
+    date: '2026-11-09',
+    year: '2026',
+    category: 'Festival Holiday',
+    description: 'Traditional Gujarati New Year & Bestu Varas holiday',
+    isMandatory: true,
+  },
+  {
+    id: 'hol-2026-14',
+    name: 'Bhai Dooj',
+    date: '2026-11-11',
+    year: '2026',
+    category: 'Festival Holiday',
+    description: 'Post-Diwali holiday',
+    isMandatory: true,
+  },
+  {
+    id: 'hol-2026-15',
+    name: 'Christmas Day',
+    date: '2026-12-25',
+    year: '2026',
+    category: 'Public Holiday',
+    description: 'Christmas corporate year-end holiday',
+    isMandatory: true,
+  },
+];
+
+export function getCompanyHolidays(selectedYear = null) {
+  try {
+    const raw = localStorage.getItem(COMPANY_HOLIDAYS_STORAGE_KEY);
+    let holidays = raw ? JSON.parse(raw) : null;
+    if (!holidays || !Array.isArray(holidays) || holidays.length === 0) {
+      holidays = DEFAULT_YEARLY_HOLIDAYS;
+      localStorage.setItem(COMPANY_HOLIDAYS_STORAGE_KEY, JSON.stringify(holidays));
+    }
+    if (selectedYear && selectedYear !== 'all') {
+      return holidays.filter((h) => String(h.year) === String(selectedYear) || (h.date && h.date.startsWith(String(selectedYear))));
+    }
+    return holidays;
+  } catch (err) {
+    console.error('Failed to get company holidays:', err);
+    return DEFAULT_YEARLY_HOLIDAYS;
+  }
+}
+
+export function saveCompanyHolidays(holidays) {
+  try {
+    localStorage.setItem(COMPANY_HOLIDAYS_STORAGE_KEY, JSON.stringify(holidays));
+    window.dispatchEvent(new CustomEvent('company_holidays_updated', { detail: holidays }));
+    return true;
+  } catch (err) {
+    console.error('Failed to save company holidays:', err);
+    return false;
+  }
+}
+
+export function addCompanyHoliday(data) {
+  const current = getCompanyHolidays();
+  const year = data.date ? data.date.split('-')[0] : '2026';
+  const newHoliday = {
+    id: `hol-${Date.now()}`,
+    name: data.name.trim(),
+    date: data.date,
+    year,
+    category: data.category || 'Festival Holiday',
+    description: data.description || 'Company Permanent Leave',
+    isMandatory: true,
+    createdBy: 'HR Administration',
+    createdAt: new Date().toISOString(),
+  };
+
+  const updated = [...current, newHoliday].sort((a, b) => a.date.localeCompare(b.date));
+  saveCompanyHolidays(updated);
+  return newHoliday;
+}
+
+export function deleteCompanyHoliday(id) {
+  const current = getCompanyHolidays();
+  const updated = current.filter((h) => h.id !== id);
+  saveCompanyHolidays(updated);
   return true;
 }
