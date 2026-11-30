@@ -15,8 +15,8 @@ export const SYSTEM_ROLES = [
     label: 'Super Admin',
     category: 'Executive Governance',
     department: 'Executive Leadership',
-    color: 'indigo',
-    badgeColor: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    color: 'orange',
+    badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
     description: 'Unrestricted master authority across all portal modules, users, and security settings',
   },
   {
@@ -24,8 +24,8 @@ export const SYSTEM_ROLES = [
     label: 'Chief Technology Officer (CTO)',
     category: 'Executive Governance',
     department: 'Engineering & Technology',
-    color: 'cyan',
-    badgeColor: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+    color: 'orange',
+    badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
     description: 'Executive technology leader with overarching engineering, infrastructure, and technical oversight',
   },
 
@@ -35,8 +35,8 @@ export const SYSTEM_ROLES = [
     label: 'Super HR (HR Administrator)',
     category: 'People Operations',
     department: 'Human Resources',
-    color: 'fuchsia',
-    badgeColor: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
+    color: 'orange',
+    badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
     description: 'Top HR authority: Full employee management, PMS review cycles, leave policies, and office polls',
   },
   {
@@ -44,8 +44,8 @@ export const SYSTEM_ROLES = [
     label: 'Normal HR (HR Officer)',
     category: 'People Operations',
     department: 'Human Resources',
-    color: 'sky',
-    badgeColor: 'bg-sky-50 text-sky-700 border-sky-200',
+    color: 'orange',
+    badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
     description: 'Employee profile onboarding, attendance verification, and leave inquiries',
   },
 
@@ -55,8 +55,8 @@ export const SYSTEM_ROLES = [
     label: 'IT Administrator',
     category: 'Infrastructure',
     department: 'Infrastructure Operations',
-    color: 'rose',
-    badgeColor: 'bg-rose-50 text-rose-700 border-rose-200',
+    color: 'orange',
+    badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
     description: 'Hardware equipment manager, server issue resolver, and infrastructure tickets admin',
   },
   {
@@ -64,8 +64,8 @@ export const SYSTEM_ROLES = [
     label: 'IT Support Officer',
     category: 'Infrastructure',
     department: 'Infrastructure Operations',
-    color: 'teal',
-    badgeColor: 'bg-teal-50 text-teal-700 border-teal-200',
+    color: 'orange',
+    badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
     description: 'Hardware diagnostics, helpdesk ticket assignment, and office tech support',
   },
   {
@@ -73,8 +73,8 @@ export const SYSTEM_ROLES = [
     label: 'DevOps & Cloud Engineer',
     category: 'Infrastructure',
     department: 'Cloud Infrastructure',
-    color: 'emerald',
-    badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    color: 'orange',
+    badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
     description: 'CI/CD pipeline monitoring, cloud infrastructure automation, and technical systems health',
   },
 
@@ -84,8 +84,8 @@ export const SYSTEM_ROLES = [
     label: 'Project Manager',
     category: 'Squad Leadership',
     department: 'Engineering & Cloud Systems',
-    color: 'emerald',
-    badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    color: 'orange',
+    badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
     description: 'Project workspace administrator, analytic timesheets sign-off, and squad evaluations',
   },
   {
@@ -93,8 +93,8 @@ export const SYSTEM_ROLES = [
     label: 'Team Lead (TL)',
     category: 'Squad Leadership',
     department: 'Engineering & Cloud Systems',
-    color: 'amber',
-    badgeColor: 'bg-amber-50 text-amber-700 border-amber-200',
+    color: 'orange',
+    badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
     description: 'Squad tasks management, timesheet approver, and peer reviewer',
   },
 
@@ -104,8 +104,8 @@ export const SYSTEM_ROLES = [
     label: 'Standard Employee',
     category: 'Core Contributor',
     department: 'Engineering & Cloud Systems',
-    color: 'blue',
-    badgeColor: 'bg-blue-50 text-blue-700 border-blue-200',
+    color: 'orange',
+    badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
     description: 'Employee self-service: Attendance check-in/out, personal leave requests, and timesheets',
   },
 ];
@@ -637,63 +637,237 @@ export function getAllEmployees() {
 export function saveAllEmployees(employees) {
   try {
     localStorage.setItem(EMPLOYEES_STORAGE_KEY, JSON.stringify(employees));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('latitude_employees_updated', { detail: employees }));
+    }
   } catch (e) {
     console.error('Failed to persist employees', e);
   }
 }
 
-// Live fetch from Odoo 14 backend hr.employee
+// Determine whether an employee is currently employed at the company
+export function isCurrentEmployee(emp) {
+  if (!emp) return false;
+  if (emp.employmentStatus === 'past' || emp.status === 'Inactive' || emp.active === false) {
+    return false;
+  }
+  return true;
+}
+
+export function getCurrentEmployees(list = null) {
+  const source = Array.isArray(list) ? list : getAllEmployees();
+  return source.filter(isCurrentEmployee);
+}
+
+export function getPastEmployees(list = null) {
+  const source = Array.isArray(list) ? list : getAllEmployees();
+  return source.filter((emp) => !isCurrentEmployee(emp));
+}
+
+// Move an employee out of Current Employees and into Past Employees (preserving role & metadata)
+export function markEmployeeAsOffboarded({
+  employeeId,
+  userId,
+  email,
+  name,
+  jobTitle,
+  department,
+  role,
+  roleLabel,
+  leftDate,
+  exitType = 'resignation',
+  exitReason = '',
+} = {}) {
+  const employees = getAllEmployees();
+  const cleanEmail = (email || '').toLowerCase().trim();
+  const exitDt = leftDate || new Date().toISOString().split('T')[0];
+
+  let found = false;
+  const updated = employees.map((emp) => {
+    const matchesUserId = userId !== undefined && userId !== null && String(emp.id) === String(userId);
+    const matchesEmpId = employeeId !== undefined && employeeId !== null && (String(emp.employee_id) === String(employeeId) || String(emp.id) === String(employeeId));
+    const matchesEmail = cleanEmail && (emp.email || emp.work_email || '').toLowerCase() === cleanEmail;
+
+    if (matchesUserId || matchesEmpId || matchesEmail) {
+      found = true;
+      return {
+        ...emp,
+        status: 'Inactive',
+        employmentStatus: 'past',
+        active: false,
+        leftDate: exitDt,
+        exitType: exitType || emp.exitType || 'resignation',
+        exitReason: exitReason || emp.exitReason || 'Offboarded by HR',
+        offboardedAt: emp.offboardedAt || new Date().toISOString(),
+      };
+    }
+    return emp;
+  });
+
+  if (!found && (name || cleanEmail || employeeId || userId)) {
+    const fallbackRole = role || 'employee';
+    const roleObj = SYSTEM_ROLES.find((r) => r.id === fallbackRole);
+    const fallbackName = name || 'Former Employee';
+    const initials = fallbackName
+      .split(' ')
+      .filter(Boolean)
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2) || 'FE';
+
+    updated.push({
+      id: userId || employeeId || Date.now(),
+      employee_id: employeeId || userId || Date.now(),
+      name: fallbackName,
+      username: cleanEmail ? cleanEmail.split('@')[0] : fallbackName.toLowerCase().replace(/\s+/g, '.'),
+      email: email || `${fallbackName.toLowerCase().replace(/\s+/g, '.')}@latitudetechnolabs.org`,
+      role: fallbackRole,
+      roleLabel: roleLabel || roleObj?.label || jobTitle || 'Standard Employee',
+      badge_id: `EMP-${employeeId || userId || 'PAST'}`,
+      job_title: jobTitle || roleObj?.label || 'Employee',
+      department: department || 'Latitude Techno Labs',
+      status: 'Inactive',
+      employmentStatus: 'past',
+      active: false,
+      leftDate: exitDt,
+      exitType: exitType || 'resignation',
+      exitReason: exitReason || 'Offboarded by HR',
+      offboardedAt: new Date().toISOString(),
+      avatar_initials: initials,
+      permissions: DEFAULT_ROLE_PERMISSIONS[fallbackRole] || DEFAULT_ROLE_PERMISSIONS.employee,
+    });
+  }
+
+  saveAllEmployees(updated);
+  return updated;
+}
+
+// Live fetch from Odoo 14 backend hr.employee (includes archived/offboarded records via active_test: false)
 export async function fetchEmployeesFromBackend() {
+  const existingLocal = getAllEmployees();
+  let offboardings = [];
+  try {
+    const rawOff = localStorage.getItem(OFFBOARDING_STORAGE_KEY);
+    if (rawOff) offboardings = JSON.parse(rawOff) || [];
+  } catch {
+    offboardings = [];
+  }
+
   try {
     const raw = await callOdooKw('hr.employee', 'search_read', [[]], {
-      fields: ['id', 'name', 'work_email', 'job_title', 'department_id', 'user_id', 'active', 'mobile_phone', 'work_phone'],
+      fields: ['id', 'name', 'work_email', 'job_title', 'department_id', 'user_id', 'active', 'mobile_phone', 'work_phone', 'work_location'],
       order: 'name asc',
+      context: { active_test: false },
     });
     if (Array.isArray(raw) && raw.length > 0) {
+      const findLocalMatch = (emp) => {
+        const uid = Array.isArray(emp.user_id) ? emp.user_id[0] : null;
+        const emailLower = (emp.work_email || '').toLowerCase();
+        return existingLocal.find(
+          (l) =>
+            String(l.employee_id) === String(emp.id) ||
+            (uid && String(l.id) === String(uid)) ||
+            (emailLower && (l.email || '').toLowerCase() === emailLower)
+        );
+      };
+
+      const findOffboardingMatch = (emp) => {
+        const uid = Array.isArray(emp.user_id) ? emp.user_id[0] : null;
+        const emailLower = (emp.work_email || '').toLowerCase();
+        return offboardings.find(
+          (o) =>
+            String(o.employeeId) === String(emp.id) ||
+            (uid && String(o.employeeId) === String(uid)) ||
+            (emailLower && (o.email || '').toLowerCase() === emailLower)
+        );
+      };
+
       const mapped = raw.map((emp) => {
+        const localMatch = findLocalMatch(emp);
+        const offbMatch = findOffboardingMatch(emp);
         const initials = (emp.name || 'EM')
           .split(' ')
           .map((n) => n[0])
           .join('')
           .toUpperCase()
           .slice(0, 2);
-        const deptName = Array.isArray(emp.department_id) ? emp.department_id[1] : 'Latitude Techno Labs';
+        const deptName = Array.isArray(emp.department_id)
+          ? emp.department_id[1]
+          : (localMatch?.department || 'Latitude Techno Labs');
         const isSuper = (emp.name || '').toLowerCase().includes('admin') || (emp.name || '').toLowerCase().includes('aryan');
         const isHr = (emp.name || '').toLowerCase().includes('hr');
         const isIt = (emp.name || '').toLowerCase().includes('it');
-        const role = isSuper ? 'super_admin' : isHr ? 'super_hr' : isIt ? 'it_admin' : 'employee';
-        const roleLabel = isSuper ? 'Super Admin' : isHr ? 'Super HR' : isIt ? 'IT Administrator' : (emp.job_title || 'Standard Employee');
+        const defaultRole = isSuper ? 'super_admin' : isHr ? 'super_hr' : isIt ? 'it_admin' : 'employee';
+        const role = localMatch?.role || defaultRole;
+        const roleObj = SYSTEM_ROLES.find((r) => r.id === role);
+        const roleLabel = localMatch?.roleLabel || roleObj?.label || (isSuper ? 'Super Admin' : isHr ? 'Super HR' : isIt ? 'IT Administrator' : (emp.job_title || 'Standard Employee'));
+
+        const isPast =
+          emp.active === false ||
+          localMatch?.status === 'Inactive' ||
+          localMatch?.employmentStatus === 'past' ||
+          localMatch?.active === false ||
+          Boolean(offbMatch);
 
         return {
-          id: emp.user_id ? emp.user_id[0] : emp.id,
+          ...(localMatch || {}),
+          id: emp.user_id ? emp.user_id[0] : (localMatch?.id || emp.id),
           employee_id: emp.id,
           name: emp.name,
-          username: emp.work_email ? emp.work_email.split('@')[0] : emp.name.toLowerCase().replace(/\s+/g, '.'),
-          email: emp.work_email || `${emp.name.toLowerCase().replace(/\s+/g, '.')}@latitudetechnolabs.org`,
+          username: emp.work_email ? emp.work_email.split('@')[0] : (localMatch?.username || emp.name.toLowerCase().replace(/\s+/g, '.')),
+          email: emp.work_email || localMatch?.email || `${emp.name.toLowerCase().replace(/\s+/g, '.')}@latitudetechnolabs.org`,
           role,
           roleLabel,
-          badge_id: `EMP-${emp.id}00`,
-          job_title: emp.job_title || roleLabel,
+          badge_id: localMatch?.badge_id || `EMP-${emp.id}00`,
+          job_title: emp.job_title || localMatch?.job_title || roleLabel,
           department: deptName,
-          workMobile: emp.mobile_phone || '+91 98765 00000',
-          workPhone: emp.work_phone || '+91 79 4000 0000',
-          workingType: 'Hybrid',
-          standard_hours: '09:00 - 18:00 IST',
-          location: 'Ahmedabad HQ',
-          node: 'HQ-EMEA-01',
-          status: emp.active !== false ? 'Active' : 'Inactive',
-          manager: 'Leadership Board',
-          avatar_initials: initials,
-          permissions: DEFAULT_ROLE_PERMISSIONS[role] || DEFAULT_ROLE_PERMISSIONS.employee,
+          department_id: emp.department_id || localMatch?.department_id || null,
+          workMobile: emp.mobile_phone || localMatch?.workMobile || '+91 98765 00000',
+          workPhone: emp.work_phone || localMatch?.workPhone || '+91 79 4000 0000',
+          workingType: localMatch?.workingType || 'Hybrid',
+          standard_hours: localMatch?.standard_hours || '09:00 - 18:00 IST',
+          location: emp.work_location || localMatch?.location || 'Ahmedabad HQ',
+          node: localMatch?.node || 'HQ-EMEA-01',
+          active: !isPast,
+          status: isPast ? 'Inactive' : (localMatch?.status && localMatch.status !== 'Inactive' ? localMatch.status : 'Active'),
+          employmentStatus: isPast ? 'past' : 'current',
+          leftDate: isPast ? (offbMatch?.lastWorkingDay || localMatch?.leftDate || new Date().toISOString().split('T')[0]) : null,
+          exitType: isPast ? (offbMatch?.type || localMatch?.exitType || 'resignation') : null,
+          exitReason: isPast ? (offbMatch?.reason || localMatch?.exitReason || '') : '',
+          manager: localMatch?.manager || 'Leadership Board',
+          avatar_initials: localMatch?.avatar_initials || initials,
+          permissions: localMatch?.permissions || DEFAULT_ROLE_PERMISSIONS[role] || DEFAULT_ROLE_PERMISSIONS.employee,
         };
       });
+
+      // Preserve any locally tracked employees (especially past/offboarded ones) not returned by Odoo
+      const seenKeys = new Set(
+        mapped.flatMap((m) => [
+          m.employee_id ? `emp:${m.employee_id}` : null,
+          m.id ? `usr:${m.id}` : null,
+          m.email ? `mail:${m.email.toLowerCase()}` : null,
+        ].filter(Boolean))
+      );
+
+      existingLocal.forEach((localEmp) => {
+        const keys = [
+          localEmp.employee_id ? `emp:${localEmp.employee_id}` : null,
+          localEmp.id ? `usr:${localEmp.id}` : null,
+          localEmp.email ? `mail:${localEmp.email.toLowerCase()}` : null,
+        ].filter(Boolean);
+        if (!keys.some((k) => seenKeys.has(k))) {
+          mapped.push(localEmp);
+        }
+      });
+
       saveAllEmployees(mapped);
       return mapped;
     }
   } catch (e) {
     console.warn('Could not fetch employees from live Odoo backend:', e);
   }
-  return getAllEmployees();
+  return existingLocal;
 }
 
 // Get single employee by ID
@@ -1042,23 +1216,27 @@ export function deleteEmployee(id) {
 export function getSuperAdminMetrics() {
   const employees = getAllEmployees();
   const total = employees.length;
+  const currentList = getCurrentEmployees(employees);
+  const pastList = getPastEmployees(employees);
 
-  const roleCounts = employees.reduce((acc, emp) => {
+  const roleCounts = currentList.reduce((acc, emp) => {
     const r = emp.role || 'employee';
     acc[r] = (acc[r] || 0) + 1;
     return acc;
   }, {});
 
-  const deptCounts = employees.reduce((acc, emp) => {
+  const deptCounts = currentList.reduce((acc, emp) => {
     const d = emp.department || 'Other';
     acc[d] = (acc[d] || 0) + 1;
     return acc;
   }, {});
 
-  const activeCount = employees.filter((e) => (e.status || 'Active') === 'Active').length;
+  const activeCount = currentList.length;
 
   return {
     totalEmployees: total,
+    currentEmployees: currentList.length,
+    pastEmployees: pastList.length,
     activeEmployees: activeCount,
     superAdmins: roleCounts.super_admin || 0,
     hrAdmins: (roleCounts.super_hr || 0) + (roleCounts.hr_admin || 0) + (roleCounts.hr_manager || 0) + (roleCounts.hr_officer || 0),
@@ -1603,9 +1781,33 @@ export function getInventoryItems() {
 export function saveInventoryItems(items) {
   try {
     localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(items));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('latitude_inventory_updated', { detail: items }));
+    }
   } catch (e) {
     console.warn('Could not save inventory records:', e);
   }
+}
+
+// Match all currently assigned IT inventory products held by an employee
+export function getInventoryItemsForEmployee(emp, allItems = null) {
+  if (!emp) return [];
+  const items = Array.isArray(allItems) ? allItems : getInventoryItems();
+  const candidateIds = [emp.id, emp.employee_id].filter((v) => v !== undefined && v !== null).map(String);
+  const candidateEmail = (emp.work_email || emp.email || '').toLowerCase().trim();
+  const candidateName = (emp.name || '').toLowerCase().trim();
+
+  return items.filter((item) => {
+    if (item.status !== 'assigned' || !item.assignedTo) return false;
+    const aId = item.assignedTo.id !== undefined && item.assignedTo.id !== null ? String(item.assignedTo.id) : null;
+    const aEmail = (item.assignedTo.email || '').toLowerCase().trim();
+    const aName = (item.assignedTo.name || '').toLowerCase().trim();
+
+    if (candidateEmail && aEmail && candidateEmail === aEmail) return true;
+    if (aId && candidateIds.includes(aId)) return true;
+    if (candidateName && aName && candidateName === aName) return true;
+    return false;
+  });
 }
 
 export function createInventoryItem(data) {
@@ -1751,7 +1953,7 @@ export function updateOffboardingRecord(id, updates) {
 }
 
 // Deactivate employee account both locally and in live Odoo 14 backend
-export async function deactivateEmployeeInOdoo(employeeId, userId) {
+export async function deactivateEmployeeInOdoo(employeeId, userId, exitMetadata = {}) {
   try {
     if (userId) {
       await callOdooKw('res.users', 'write', [[userId], { active: false }]);
@@ -1768,15 +1970,12 @@ export async function deactivateEmployeeInOdoo(employeeId, userId) {
     console.warn('Odoo employee deactivation warning:', e);
   }
 
-  // Update local employee registry
-  const employees = getAllEmployees();
-  const updated = employees.map((emp) => {
-    if (String(emp.id) === String(userId) || String(emp.employee_id) === String(employeeId)) {
-      return { ...emp, status: 'Inactive' };
-    }
-    return emp;
+  // Move employee from Current Employees to Past Employees registry
+  markEmployeeAsOffboarded({
+    employeeId,
+    userId,
+    ...exitMetadata,
   });
-  saveAllEmployees(updated);
   return true;
 }
 
@@ -1978,4 +2177,422 @@ export function deleteCompanyHoliday(id) {
   const updated = current.filter((h) => h.id !== id);
   saveCompanyHolidays(updated);
   return true;
+}
+
+// =========================================================================
+// UNIFIED HELP-DESK TICKET STORE (IT, HR, DEVOPS, GENERAL — ALL STATUSES)
+// =========================================================================
+
+export const ALL_TICKETS_STORAGE_KEY = 'latitude_all_tickets_v1';
+export const IT_TICKETS_STORAGE_KEY = 'latitude_it_tickets_v1';
+
+export const DEFAULT_ENTERPRISE_TICKETS = [
+  {
+    id: 'IT-0004',
+    rawId: 4,
+    topic: 'it_related',
+    department: 'IT',
+    category: 'Laptop Hardware & Repair Issue',
+    priority: 'Medium',
+    subject: 'Upgrade MacBook RAM & Performance Check',
+    description: '<p>Developer requesting hardware performance diagnostic and internal thermal paste cleaning for MacBook Pro M2.</p>',
+    requester: 'Rahul Desai (employee)',
+    email: 'employee@gmail.com',
+    deviceTag: 'MBP-M2-9921',
+    createdDate: '19 Nov 2026',
+    updatedDate: '24 Nov 2026',
+    solveDate: null,
+    status: 'Open',
+    solution: '',
+    resolutionNotes: '',
+    rawState: 'submit',
+  },
+  {
+    id: 'IT-0003',
+    rawId: 3,
+    topic: 'it_related',
+    department: 'IT',
+    category: 'External Monitor & Peripherals',
+    priority: 'High',
+    subject: 'Dell UltraSharp 27" Display Flickering over Type-C',
+    description: '<p>External monitor intermittently goes dark when connecting through Thunderbolt dock on Workstation Desk 14B.</p>',
+    requester: 'Sameer Khan (pm)',
+    email: 'pm@gmail.com',
+    deviceTag: 'MON-DELL-4410',
+    createdDate: '18 Nov 2026',
+    updatedDate: '22 Nov 2026',
+    solveDate: '2026-11-22T10:00:00Z',
+    status: 'Resolved',
+    solution: '',
+    resolutionNotes: 'Replaced USB-C Thunderbolt cable and updated monitor firmware. Under 48h monitoring.',
+    rawState: 'solve',
+  },
+  {
+    id: 'IT-0002',
+    rawId: 2,
+    topic: 'it_related',
+    department: 'IT',
+    category: 'Office Wi-Fi & LAN Network',
+    priority: 'Urgent',
+    subject: '5GHz Office Wi-Fi Dropping connection in Engineering Bay',
+    description: '<p>All developers in Bay 4B experiencing packet loss and high latency during daily standup Google Meet calls.</p>',
+    requester: 'Rohan Verma (devops)',
+    email: 'devops@gmail.com',
+    deviceTag: 'NET-AP-HQ02',
+    createdDate: '15 Nov 2026',
+    updatedDate: '16 Nov 2026',
+    solveDate: '2026-11-16T14:30:00Z',
+    status: 'Closed',
+    solution: 'Rebooted Cisco access point in Bay 4, assigned dedicated 80MHz channel, and verified zero packet loss.',
+    resolutionNotes: 'Access point rebooted and channels segregated.',
+    rawState: 'done',
+  },
+  {
+    id: 'TICK-0101',
+    rawId: 101,
+    topic: 'hr_related',
+    department: 'HR',
+    category: 'Payroll & Salary Slip',
+    priority: 'Medium',
+    subject: 'Form 16 & Q3 Tax Deduction Clarification',
+    description: '<p>Requesting updated HRA exemption breakup reflected in the November payslip.</p>',
+    requester: 'Sneha Nair',
+    email: 'sneha.nair@latitudetechnolabs.org',
+    deviceTag: '',
+    createdDate: '20 Nov 2026',
+    updatedDate: '21 Nov 2026',
+    solveDate: '2026-11-21T11:15:00Z',
+    status: 'Resolved',
+    solution: 'Updated TDS declaration applied and revised payslip dispatched.',
+    resolutionNotes: 'Payroll team verified rent receipts and re-issued breakdown.',
+    rawState: 'solve',
+  },
+  {
+    id: 'TICK-0102',
+    rawId: 102,
+    topic: 'hr_related',
+    department: 'HR',
+    category: 'Experience & Employment Letter',
+    priority: 'Low',
+    subject: 'Address Verification Letter for Bank KYC',
+    description: '<p>Need signed bonafide employment letter with current residential address for housing loan KYC.</p>',
+    requester: 'Rahul Desai',
+    email: 'employee@gmail.com',
+    deviceTag: '',
+    createdDate: '24 Nov 2026',
+    updatedDate: '24 Nov 2026',
+    solveDate: null,
+    status: 'Open',
+    solution: '',
+    resolutionNotes: '',
+    rawState: 'submit',
+  },
+  {
+    id: 'TICK-0103',
+    rawId: 103,
+    topic: 'access_issue',
+    department: 'DevOps',
+    category: 'VPN & SSH Access',
+    priority: 'High',
+    subject: 'Staging Kubernetes Cluster Read Access',
+    description: '<p>Need temporary kubeconfig RBAC access for staging namespace deployment verification.</p>',
+    requester: 'Nikhil Gupta',
+    email: 'tl@gmail.com',
+    deviceTag: 'K8S-STG-01',
+    createdDate: '12 Nov 2026',
+    updatedDate: '13 Nov 2026',
+    solveDate: '2026-11-13T16:00:00Z',
+    status: 'Closed',
+    solution: 'Granted read-only staging role binding via OIDC group.',
+    resolutionNotes: 'RBAC policy applied and confirmed with team lead.',
+    rawState: 'done',
+  },
+];
+
+export function normalizeTicketDepartment(rawDept, topic = '') {
+  const d = (rawDept || '').toLowerCase().trim();
+  if (d === 'hr' || /\bhr\b/.test(d) || d.includes('human resource') || d.includes('payroll') || d.includes('people')) {
+    return 'HR';
+  }
+  if (d === 'devops' || d.includes('devops') || d.includes('cloud')) {
+    return 'DevOps';
+  }
+  if (d === 'it' || /\bit\b/.test(d) || d.includes('it support') || d.includes('information tech') || d.includes('hardware')) {
+    return 'IT';
+  }
+  if (d === 'general') {
+    if (topic === 'it_related') return 'IT';
+    if (topic === 'hr_related') return 'HR';
+    if (topic === 'access_issue') return 'DevOps';
+    return 'General';
+  }
+  if (topic === 'it_related') return 'IT';
+  if (topic === 'hr_related') return 'HR';
+  if (topic === 'access_issue') return 'DevOps';
+  return rawDept || 'General';
+}
+
+export function filterTicketsByDepartment(tickets = [], departmentFilter = null) {
+  const list = Array.isArray(tickets) ? tickets : [];
+  if (!departmentFilter || departmentFilter === 'ALL') return list;
+  const normFilter = normalizeTicketDepartment(departmentFilter);
+  return list.filter((t) => normalizeTicketDepartment(t.department, t.topic) === normFilter);
+}
+
+export function mapRawOdooTicket(t, defaultRequester = 'Employee') {
+  const rawIssue = t?.issue || '';
+  const h3Match = rawIssue.match(/<h3>(.*?)<\/h3>/i);
+  const deptMatch = rawIssue.match(/Department:<\/strong>\s*([^|<]+)/i);
+  const catMatch = rawIssue.match(/Category:<\/strong>\s*([^|<]+)/i);
+  const priMatch = rawIssue.match(/Priority:<\/strong>\s*([^|<]+)/i);
+  const tagMatch = rawIssue.match(/Asset Tag:<\/strong>\s*([^|<]+)/i);
+  const solMatch =
+    rawIssue.match(/Permanent Solution:?<\/h4>\s*<p>(.*?)<\/p>/is) ||
+    rawIssue.match(/Solution:<\/strong>\s*([^|<]+)/i);
+  const notesMatch = rawIssue.match(/Resolution Notes:<\/strong>\s*([^|<]+)/i);
+
+  const normDept = normalizeTicketDepartment(deptMatch?.[1], t?.topic);
+  const subject = h3Match?.[1]
+    ? h3Match[1].replace(/<[^>]*>/g, '').trim()
+    : (rawIssue.replace(/<[^>]*>/g, '').trim().slice(0, 60) || `${normDept} Ticket #${t?.id}`);
+
+  const solution = solMatch?.[1]?.replace(/<[^>]*>/g, '').trim() || '';
+  const resolutionNotes = notesMatch?.[1]?.replace(/<[^>]*>/g, '').trim() || '';
+
+  let status = 'Open';
+  if (/Status:\s*Closed/i.test(rawIssue) || /it-closed-solution/i.test(rawIssue) || solution) {
+    status = 'Closed';
+  } else if (/Status:\s*In Progress/i.test(rawIssue)) {
+    status = 'In Progress';
+  } else if (/Status:\s*Resolved/i.test(rawIssue) || t?.state === 'done' || t?.state === 'solve') {
+    status = 'Resolved';
+  }
+
+  const requester = Array.isArray(t?.user_id) ? t.user_id[1] : (defaultRequester || 'Employee');
+  const userId = Array.isArray(t?.user_id) ? t.user_id[0] : (typeof t?.user_id === 'number' ? t.user_id : null);
+  const createdDate = t?.create_date
+    ? new Date(t.create_date.replace(' ', 'T') + 'Z').toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      })
+    : 'Recent';
+  const updatedDate = t?.write_date
+    ? new Date(t.write_date.replace(' ', 'T') + 'Z').toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      })
+    : createdDate;
+
+  const prefix = normDept === 'IT' ? 'IT' : 'TICK';
+  return {
+    id: `${prefix}-${String(t?.id || '').padStart(4, '0')}`,
+    rawId: t?.id,
+    topic: t?.topic,
+    department: normDept,
+    category: catMatch?.[1]?.trim() || t?.topic || 'General Inquiry',
+    priority: priMatch?.[1]?.trim() || 'Medium',
+    subject,
+    description: rawIssue || '<p>No description provided</p>',
+    requester,
+    userId,
+    email: '',
+    deviceTag: tagMatch?.[1]?.trim() || '',
+    date: createdDate,
+    createdDate,
+    updatedDate,
+    solveDate: t?.solve_date || null,
+    status,
+    solution,
+    resolutionNotes,
+    rawState: t?.state,
+    activity: [
+      {
+        author: requester,
+        date: createdDate,
+        message: 'Ticket recorded in helpdesk queue.',
+      },
+    ],
+  };
+}
+
+export function getAllStoredTickets(departmentFilter = null) {
+  try {
+    const rawAll = localStorage.getItem(ALL_TICKETS_STORAGE_KEY);
+    const rawIt = localStorage.getItem(IT_TICKETS_STORAGE_KEY);
+    let mergedMap = new Map();
+
+    if (rawAll) {
+      const parsedAll = JSON.parse(rawAll);
+      if (Array.isArray(parsedAll)) {
+        parsedAll.forEach((t) => mergedMap.set(t.id, t));
+      }
+    }
+
+    if (rawIt) {
+      const parsedIt = JSON.parse(rawIt);
+      if (Array.isArray(parsedIt)) {
+        parsedIt.forEach((t) => {
+          if (!mergedMap.has(t.id)) {
+            mergedMap.set(t.id, { ...t, department: normalizeTicketDepartment(t.department, t.topic) });
+          }
+        });
+      }
+    }
+
+    if (mergedMap.size === 0) {
+      DEFAULT_ENTERPRISE_TICKETS.forEach((t) => mergedMap.set(t.id, t));
+      localStorage.setItem(ALL_TICKETS_STORAGE_KEY, JSON.stringify(DEFAULT_ENTERPRISE_TICKETS));
+    } else {
+      // Ensure non-IT defaults exist if upgrading from IT-only storage
+      DEFAULT_ENTERPRISE_TICKETS.forEach((def) => {
+        if (!mergedMap.has(def.id)) {
+          mergedMap.set(def.id, def);
+        }
+      });
+    }
+
+    const list = Array.from(mergedMap.values());
+    return filterTicketsByDepartment(list, departmentFilter);
+  } catch (e) {
+    console.warn('Failed to load stored tickets:', e);
+    return filterTicketsByDepartment(DEFAULT_ENTERPRISE_TICKETS, departmentFilter);
+  }
+}
+
+export function saveAllStoredTickets(tickets) {
+  try {
+    const nextSerialized = JSON.stringify(tickets);
+    const prevSerialized = localStorage.getItem(ALL_TICKETS_STORAGE_KEY);
+    localStorage.setItem(ALL_TICKETS_STORAGE_KEY, nextSerialized);
+    const itOnly = tickets.filter((t) => normalizeTicketDepartment(t.department, t.topic) === 'IT');
+    localStorage.setItem(IT_TICKETS_STORAGE_KEY, JSON.stringify(itOnly));
+    if (typeof window !== 'undefined' && prevSerialized !== nextSerialized) {
+      window.dispatchEvent(new CustomEvent('latitude_tickets_updated', { detail: tickets }));
+    }
+  } catch (e) {
+    console.warn('Failed to save tickets to storage:', e);
+  }
+}
+
+export function upsertStoredTicket(ticket) {
+  const existing = getAllStoredTickets();
+  const idx = existing.findIndex(
+    (t) =>
+      (ticket.rawId && t.rawId && Number(t.rawId) === Number(ticket.rawId)) ||
+      (ticket.id && t.id === ticket.id)
+  );
+  let next;
+  if (idx >= 0) {
+    next = existing.map((t, i) => (i === idx ? { ...t, ...ticket } : t));
+  } else {
+    next = [ticket, ...existing];
+  }
+  saveAllStoredTickets(next);
+  return next;
+}
+
+export function mergeOdooTicketsWithLocal(odooMappedTickets = []) {
+  const currentLocal = getAllStoredTickets();
+  const mergedMap = new Map();
+  currentLocal.forEach((t) => mergedMap.set(t.rawId ? `raw:${t.rawId}` : t.id, t));
+  odooMappedTickets.forEach((t) => {
+    const key = t.rawId ? `raw:${t.rawId}` : t.id;
+    const prev = mergedMap.get(key) || {};
+    const preservedStatus =
+      prev.status === 'Closed' && (t.status === 'Resolved' || !t.status) && !t.solution
+        ? 'Closed'
+        : t.status || prev.status || 'Open';
+    mergedMap.set(key, {
+      ...prev,
+      ...t,
+      status: preservedStatus,
+      solution: t.solution || prev.solution || '',
+      resolutionNotes: t.resolutionNotes || prev.resolutionNotes || '',
+      email: t.email || prev.email || '',
+    });
+  });
+  const merged = Array.from(mergedMap.values());
+  saveAllStoredTickets(merged);
+  return merged;
+}
+
+// =========================================================================
+// QUARTERLY PMS ARCHIVE STORE (Retains All Quarters & Years for HR Review)
+// =========================================================================
+
+export const PMS_ARCHIVE_STORAGE_KEY = 'latitude_pms_archive_v2';
+
+export function extractPmsPeriod(rev) {
+  let year = '2026';
+  if (rev?.quarter_start_date) {
+    year = String(rev.quarter_start_date).split('-')[0];
+  } else if (rev?.create_quarter_date) {
+    year = String(rev.create_quarter_date).split('-')[0];
+  }
+
+  let qNumber = '4';
+  if (rev?.quarter_name) {
+    const qStr = String(rev.quarter_name).trim().toUpperCase();
+    if (['1', '2', '3', '4'].includes(qStr)) qNumber = qStr;
+    else if (qStr === 'Q1') qNumber = '1';
+    else if (qStr === 'Q2') qNumber = '2';
+    else if (qStr === 'Q3') qNumber = '3';
+    else if (qStr === 'Q4') qNumber = '4';
+  } else if (rev?.quarter_start_date || rev?.create_quarter_date) {
+    const dt = rev.quarter_start_date || rev.create_quarter_date;
+    const month = parseInt(String(dt).split('-')[1], 10);
+    if (month >= 1 && month <= 3) qNumber = '1';
+    else if (month >= 4 && month <= 6) qNumber = '2';
+    else if (month >= 7 && month <= 9) qNumber = '3';
+    else if (month >= 10 && month <= 12) qNumber = '4';
+  }
+
+  return {
+    year,
+    qNumber,
+    quarterLabel: `Q${qNumber}`,
+    fullLabel: `Q${qNumber} ${year}`,
+  };
+}
+
+export function getStoredPmsReviews() {
+  try {
+    localStorage.removeItem('latitude_pms_archive_v1');
+    const raw = localStorage.getItem(PMS_ARCHIVE_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {
+    console.warn('Failed to read PMS archive:', e);
+  }
+  return [];
+}
+
+export function saveStoredPmsReviews(reviews) {
+  try {
+    localStorage.setItem(PMS_ARCHIVE_STORAGE_KEY, JSON.stringify(reviews));
+  } catch (e) {
+    console.warn('Failed to save PMS archive:', e);
+  }
+}
+
+export function mergePmsReviewsWithArchive(liveOdooReviews = []) {
+  const cleanLive = Array.isArray(liveOdooReviews)
+    ? [...liveOdooReviews].sort((a, b) => Number(b.id) - Number(a.id))
+    : [];
+  saveStoredPmsReviews(cleanLive);
+  return cleanLive;
+}
+
+export function upsertStoredPmsReview(rev) {
+  const existing = getStoredPmsReviews();
+  const idx = existing.findIndex((r) => String(r.id) === String(rev.id));
+  const next = idx >= 0
+    ? existing.map((r, i) => (i === idx ? { ...r, ...rev } : r))
+    : [rev, ...existing];
+  saveStoredPmsReviews(next);
+  return next;
 }

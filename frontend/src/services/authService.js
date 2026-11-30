@@ -163,7 +163,7 @@ export const ENTERPRISE_USERS = [
   },
   {
     id: 10,
-    employee_id: 10,
+    employee_id: 18,
     name: "Rahul Desai",
     username: "employee",
     email: "employee@gmail.com",
@@ -215,6 +215,29 @@ function generateSessionToken() {
   return 'LAT-SESS-' + Date.now() + '-' + Math.random().toString(36).substring(2, 12);
 }
 
+function findRegistryEmployee(user) {
+  if (!user) return null;
+  try {
+    const emps = getAllEmployees();
+    const emailLower = (user.email || user.work_email || '').toLowerCase();
+    const uid = user.id !== undefined && user.id !== null ? String(user.id) : null;
+    const empId = user.employee_id !== undefined && user.employee_id !== null ? String(user.employee_id) : null;
+    return emps.find(
+      (e) =>
+        (emailLower && (e.email || '').toLowerCase() === emailLower) ||
+        (uid && String(e.id) === uid) ||
+        (empId && String(e.employee_id) === empId)
+    ) || null;
+  } catch {
+    return null;
+  }
+}
+
+function isEmployeeInactiveOrPast(emp) {
+  if (!emp) return false;
+  return emp.status === 'Inactive' || emp.employmentStatus === 'past' || emp.active === false;
+}
+
 // Check if user is currently logged in with active session & valid token
 export function isAuthenticated() {
   try {
@@ -226,6 +249,13 @@ export function isAuthenticated() {
     // Session token expiration enforcement (24-hour validity)
     if (parsed.sessionExpiresAt && Date.now() > parsed.sessionExpiresAt) {
       console.warn('User session has expired. Clearing session credentials.');
+      clearSession();
+      return false;
+    }
+
+    // Enforce revocation if employee was offboarded / marked inactive
+    const registryRecord = findRegistryEmployee(parsed);
+    if (isEmployeeInactiveOrPast(parsed) || isEmployeeInactiveOrPast(registryRecord)) {
       clearSession();
       return false;
     }
@@ -246,6 +276,12 @@ export function getStoredSession() {
 
     // Check expiration on read
     if (parsed.sessionExpiresAt && Date.now() > parsed.sessionExpiresAt) {
+      clearSession();
+      return null;
+    }
+
+    const registryRecord = findRegistryEmployee(parsed);
+    if (isEmployeeInactiveOrPast(parsed) || isEmployeeInactiveOrPast(registryRecord)) {
       clearSession();
       return null;
     }
@@ -272,7 +308,12 @@ export function saveSession(user) {
       isAuthenticated: true,
       updatedAt: new Date().toISOString(),
     };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionData));
+    const prevRaw = localStorage.getItem(STORAGE_KEY);
+    const nextRaw = JSON.stringify(sessionData);
+    localStorage.setItem(STORAGE_KEY, nextRaw);
+    if (typeof window !== 'undefined' && prevRaw !== nextRaw) {
+      window.dispatchEvent(new Event('latitude_session_updated'));
+    }
   } catch (e) {
     console.error("Failed to save session", e);
   }
@@ -486,6 +527,14 @@ export async function loginUser(identifier, password) {
           lastLogin: new Date().toISOString(),
         };
 
+        const regEmp = findRegistryEmployee(sessionUser);
+        if (isEmployeeInactiveOrPast(matchedProfile) || isEmployeeInactiveOrPast(regEmp)) {
+          return {
+            success: false,
+            error: 'Account offboarded / deactivated. Past employees no longer have workspace access.',
+          };
+        }
+
         saveSession(sessionUser);
         return { success: true, user: sessionUser, source: 'odoo_backend' };
       }
@@ -533,6 +582,13 @@ export async function loginUser(identifier, password) {
   );
 
   if (matchedUser) {
+    if (isEmployeeInactiveOrPast(matchedUser)) {
+      return {
+        success: false,
+        error: 'Account offboarded / deactivated. Past employees no longer have workspace access.',
+      };
+    }
+
     const validPassword =
       customPasswords[matchedUser.email.toLowerCase()] || matchedUser.defaultPassword;
     const isMatch =

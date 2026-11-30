@@ -57,7 +57,7 @@ export default function VotingPage() {
   const totalVotesCount = poll?.totalVotes || 0;
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] flex text-slate-800">
+    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800">
       <Sidebar activeTab="polls" />
 
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
@@ -68,17 +68,12 @@ export default function VotingPage() {
             {/* 1. Header Banner */}
             <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 border border-indigo-100">
+                <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 border border-orange-100">
                   <Megaphone size={20} />
                 </div>
-                <div>
-                  <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">
-                    Office Polls &amp; Announcements
-                  </h1>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Official LatitudeTechnoLabs announcements, bulletins &amp; democratic workplace polls
-                  </p>
-                </div>
+                <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">
+                  Office Polls &amp; Announcements
+                </h1>
               </div>
 
               {/* Filter Tabs (Office Polls vs Announcements only - no 'all') */}
@@ -110,7 +105,7 @@ export default function VotingPage() {
                 >
                   <span>Announcements</span>
                   {announcements.length > 0 && (
-                    <span className="w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] flex items-center justify-center font-bold">
+                    <span className="w-4 h-4 rounded-full bg-orange-600 text-white text-[10px] flex items-center justify-center font-bold">
                       {announcements.length}
                     </span>
                   )}
@@ -123,7 +118,7 @@ export default function VotingPage() {
               <div className="space-y-3.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <BellRing size={16} className="text-indigo-600" />
+                    <BellRing size={16} className="text-orange-600" />
                     <h2 className="text-sm font-bold text-slate-900 tracking-tight">
                       Company Announcements &amp; Notices
                     </h2>
@@ -138,16 +133,16 @@ export default function VotingPage() {
                     {announcements.map((ann) => (
                       <div
                         key={ann.id}
-                        className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:border-indigo-300 transition-all flex flex-col justify-between group"
+                        className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:border-orange-300 transition-all flex flex-col justify-between group"
                       >
                         <div>
                           {/* Header row */}
                           <div className="flex items-start justify-between gap-3 mb-2.5">
                             <div className="flex items-center gap-2">
-                              <span className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-100 text-[10px] font-black text-indigo-700 tracking-wider">
+                              <span className="px-2 py-0.5 rounded-md bg-orange-50 border border-orange-100 text-[10px] font-black text-orange-700 tracking-wider">
                                 {ann.name || `ANN-${ann.id}`}
                               </span>
-                              <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-100 text-[10px] font-bold text-emerald-700 uppercase">
+                              <span className="px-2 py-0.5 rounded-md bg-orange-50 border border-orange-100 text-[10px] font-bold text-orange-700 uppercase">
                                 {ann.state === 'approved' ? 'Active Notice' : ann.state || 'General'}
                               </span>
                             </div>
@@ -160,7 +155,7 @@ export default function VotingPage() {
                           </div>
 
                           {/* Reason / Title */}
-                          <h3 className="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors leading-snug">
+                          <h3 className="text-sm font-bold text-slate-900 group-hover:text-orange-600 transition-colors leading-snug">
                             {ann.announcement_reason || 'LatitudeTechnoLabs Official Notice'}
                           </h3>
 
@@ -207,18 +202,13 @@ export default function VotingPage() {
                     <CompanyPollsCard poll={poll} />
                   </div>
 
-                  {/* Voting Participation Info Card */}
-                  <div className="lg:col-span-6 bg-white rounded-2xl border border-indigo-100 p-6 shadow-xs bg-gradient-to-br from-white to-indigo-50/30 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-pulse"></span>
-                        <h3 className="text-xs font-bold text-indigo-900 tracking-tight uppercase">
-                          Democratic Workplace Governance
-                        </h3>
-                      </div>
-                      <p className="text-xs text-slate-600 leading-relaxed mt-1">
-                        Every team member holds an equal vote on company initiatives, team outings, and cultural events. Your vote is recorded transparently in the system.
-                      </p>
+                  {/* Voting Participation Summary Card */}
+                  <div className="lg:col-span-6 bg-white rounded-2xl border border-orange-200/80 p-6 shadow-xs bg-gradient-to-br from-[#FFF7ED]/70 via-white to-white flex flex-col justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-orange-600 animate-pulse"></span>
+                      <h3 className="text-xs font-bold text-slate-900 tracking-tight uppercase">
+                        Poll Summary
+                      </h3>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-slate-100">
@@ -228,7 +218,7 @@ export default function VotingPage() {
                       </div>
                       <div>
                         <span className="text-[10px] font-bold text-slate-400 uppercase block">Active Votes</span>
-                        <span className="text-xl font-black text-indigo-600">{totalVotesCount} Cast</span>
+                        <span className="text-xl font-black text-orange-600">{totalVotesCount} Cast</span>
                       </div>
                     </div>
                   </div>
@@ -256,7 +246,7 @@ export default function VotingPage() {
                             <span className="text-[11px] text-slate-400">
                               {p.date_end ? `Deadline: ${p.date_end}` : 'Active'}
                             </span>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-orange-50 text-orange-700 border border-orange-100">
                               {p.state === 'approved' ? 'Open Ballot' : p.state}
                             </span>
                           </div>

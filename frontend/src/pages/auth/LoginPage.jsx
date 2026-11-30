@@ -58,22 +58,19 @@ export default function LoginPage() {
         const isSuperRole = res.user.role === 'super_admin' || res.user.role === 'cto';
         const isHrRole = res.user.role === 'hr_admin' || res.user.role === 'hr_officer';
         const isItRole = res.user.role === 'it_admin' || res.user.role === 'it_officer';
+        const isDevOpsRole = res.user.role === 'devops';
 
-        const defaultPath =
-          isSuperRole
-            ? '/admin'
-            : isHrRole
-            ? '/hr'
-            : isItRole
-            ? '/it'
-            : '/';
+        // HR, IT, DevOps, and Employees land on their personal Dashboard first so they can check-in/out and see their own attendance,
+        // then switch to HR / IT / DevOps workspace modules cleanly from the sidebar.
+        const defaultPath = isSuperRole ? '/admin' : '/';
 
         const requestedPath = location.state?.from?.pathname;
         const isAllowed = requestedPath && requestedPath !== '/login' && requestedPath !== '/' && (
           isSuperRole ||
-          (isHrRole && (requestedPath.startsWith('/hr') || requestedPath.startsWith('/employees'))) ||
-          (isItRole && (requestedPath.startsWith('/it') || requestedPath.startsWith('/assets'))) ||
-          (!isSuperRole && !isHrRole && !isItRole && !requestedPath.startsWith('/admin') && !requestedPath.startsWith('/hr') && !requestedPath.startsWith('/it'))
+          (isHrRole && (requestedPath.startsWith('/hr') || requestedPath.startsWith('/overview'))) ||
+          (isItRole && (requestedPath.startsWith('/it') || requestedPath.startsWith('/assets') || requestedPath.startsWith('/overview'))) ||
+          (isDevOpsRole && (requestedPath.startsWith('/devops') || requestedPath.startsWith('/overview'))) ||
+          (!isSuperRole && !isHrRole && !isItRole && !isDevOpsRole && !requestedPath.startsWith('/admin') && !requestedPath.startsWith('/hr') && !requestedPath.startsWith('/it') && !requestedPath.startsWith('/devops'))
         );
 
         navigate(isAllowed ? requestedPath : defaultPath, { replace: true });
@@ -90,9 +87,9 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] text-slate-800 flex flex-col justify-between font-sans antialiased">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-800 flex flex-col justify-between font-sans antialiased">
       {/* 1. Header Navigation Bar */}
-      <header className="h-16 bg-[#0d1326] border-b border-[#17213d] px-6 sm:px-10 flex items-center justify-between shadow-xs sticky top-0 z-20">
+      <header className="h-16 bg-[#0F172A] border-b border-slate-800 px-6 sm:px-10 flex items-center justify-between shadow-xs sticky top-0 z-20">
         <div className="flex items-center">
           <img
             src={logoImg}
@@ -105,7 +102,7 @@ export default function LoginPage() {
         </div>
 
         <div className="flex items-center gap-2 text-xs text-slate-300">
-          <Shield size={14} className="text-indigo-400" />
+          <Shield size={14} className="text-orange-400" />
           <span className="font-semibold text-slate-300">Company Portal</span>
         </div>
       </header>
@@ -123,8 +120,8 @@ export default function LoginPage() {
 
             {/* Error Message Alert */}
             {errorMsg && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-start gap-2.5 animate-in fade-in duration-150">
-                <AlertCircle size={16} className="text-rose-500 shrink-0 mt-0.5" />
+              <div className="p-3 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-700 flex items-start gap-2.5 animate-in fade-in duration-150">
+                <AlertCircle size={16} className="text-slate-500 shrink-0 mt-0.5" />
                 <span>{errorMsg}</span>
               </div>
             )}
@@ -149,7 +146,7 @@ export default function LoginPage() {
                     placeholder="e.g. admin or employee@test.com"
                     autoComplete="username"
                     required
-                    className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 placeholder:text-slate-400 transition-all"
+                    className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 placeholder:text-slate-400 transition-all"
                   />
                 </div>
               </div>
@@ -162,7 +159,7 @@ export default function LoginPage() {
                   </label>
                   <Link
                     to="/reset-password"
-                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 transition-colors"
+                    className="text-xs font-semibold text-orange-600 hover:text-orange-700 transition-colors"
                   >
                     Forgot Password?
                   </Link>
@@ -179,7 +176,7 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
                     required
-                    className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 placeholder:text-slate-400 transition-all"
+                    className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 placeholder:text-slate-400 transition-all"
                   />
                   <button
                     type="button"
@@ -198,7 +195,7 @@ export default function LoginPage() {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                    className="rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer"
                   />
                   <span>Keep me signed in on this device</span>
                 </label>
@@ -208,7 +205,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 shadow-md shadow-indigo-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 shadow-sm shadow-orange-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 {isLoading ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

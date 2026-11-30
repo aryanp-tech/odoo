@@ -59,9 +59,9 @@ export default function ChangePasswordModal({ isOpen, employee, onClose, onPassw
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/90 w-full max-w-md overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="px-6 py-4 bg-[#EADCF8] text-slate-900 border-b border-[#D7C0E0] flex items-center justify-between">
+        <div className="px-6 py-4 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#D7C0E0]">
+            <div className="w-9 h-9 rounded-xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#FED7AA]">
               <KeyRound size={18} />
             </div>
             <div>
@@ -82,7 +82,7 @@ export default function ChangePasswordModal({ isOpen, employee, onClose, onPassw
         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
           {/* Target Employee Info */}
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-orange-600 text-white font-bold flex items-center justify-center shrink-0">
               {employee.avatar_initials || 'EP'}
             </div>
             <div className="min-w-0 flex-1">
@@ -97,7 +97,7 @@ export default function ChangePasswordModal({ isOpen, employee, onClose, onPassw
               <button
                 type="button"
                 onClick={handleGeneratePassword}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-600 hover:text-orange-700 cursor-pointer"
               >
                 <Sparkles size={12} />
                 <span>Generate</span>
@@ -111,7 +111,7 @@ export default function ChangePasswordModal({ isOpen, employee, onClose, onPassw
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Enter at least 6 characters"
                 required
-                className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+                className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
               />
               <button
                 type="button"
@@ -123,8 +123,8 @@ export default function ChangePasswordModal({ isOpen, employee, onClose, onPassw
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] flex items-start gap-2">
-            <ShieldAlert size={14} className="text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-3 rounded-xl bg-orange-50 border border-orange-200 text-orange-800 text-[11px] flex items-start gap-2">
+            <ShieldAlert size={14} className="text-orange-600 shrink-0 mt-0.5" />
             <span>
               Updating this password immediately takes effect. The employee will use this new password on the portal login page.
             </span>
@@ -143,7 +143,7 @@ export default function ChangePasswordModal({ isOpen, employee, onClose, onPassw
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 text-xs font-bold text-slate-900 bg-[#D7C0E0] hover:bg-[#EADCF8] border border-[#D7C0E0] rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+              className="px-5 py-2 text-xs font-bold text-slate-900 bg-[#FED7AA] hover:bg-[#FFF7ED] border border-[#FED7AA] rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
             >
               <KeyRound size={14} />
               <span>{isSubmitting ? 'Updating...' : 'Update Password'}</span>

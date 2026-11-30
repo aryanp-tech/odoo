@@ -211,13 +211,13 @@ export default function RichTextEditorWithDropzone({
             title="Text Color"
             className="p-1.5 hover:bg-slate-200/70 rounded text-slate-700 hover:text-slate-900 transition-colors cursor-pointer flex items-center"
           >
-            <span className="font-serif font-black text-xs border-b-2 border-indigo-600 px-0.5 leading-none">
+            <span className="font-serif font-black text-xs border-b-2 border-orange-600 px-0.5 leading-none">
               A
             </span>
           </button>
           {showColorPicker && (
             <div className="absolute top-8 left-0 z-20 bg-white border border-slate-200 rounded-lg shadow-lg p-2 grid grid-cols-5 gap-1.5">
-              {['#0f172a', '#2563eb', '#dc2626', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#475569'].map((col) => (
+              {['#0f172a', '#2563eb', '#dc2626', '#ea580c', '#d97706', '#9333ea', '#0891b2', '#475569'].map((col) => (
                 <button
                   key={col}
                   type="button"
@@ -390,7 +390,7 @@ export default function RichTextEditorWithDropzone({
         onDrop={handleFileDrop}
         className={`border-t border-dashed transition-all p-3.5 flex flex-col items-center justify-center text-center select-none ${
           isDragging
-            ? 'border-indigo-500 bg-indigo-50/70'
+            ? 'border-orange-500 bg-orange-50/70'
             : 'border-slate-300 bg-[#f8fafc] hover:bg-slate-100/60'
         }`}
       >
@@ -410,7 +410,7 @@ export default function RichTextEditorWithDropzone({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="text-blue-600 hover:text-blue-700 font-semibold underline underline-offset-2 cursor-pointer"
+              className="text-orange-600 hover:text-orange-700 font-semibold underline underline-offset-2 cursor-pointer"
             >
               choose them
             </button>
@@ -453,7 +453,7 @@ export default function RichTextEditorWithDropzone({
                       </button>
                     </div>
                   ) : (
-                    <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 border border-indigo-100">
+                    <div className="w-9 h-9 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 border border-orange-100">
                       {file.name.endsWith('.pdf') ? (
                         <FileText size={17} />
                       ) : (
@@ -473,7 +473,7 @@ export default function RichTextEditorWithDropzone({
                 <button
                   type="button"
                   onClick={() => removeAttachment(file.id)}
-                  className="w-6 h-6 rounded-md hover:bg-rose-50 hover:text-rose-600 text-slate-400 flex items-center justify-center transition-colors cursor-pointer shrink-0 ml-2"
+                  className="w-6 h-6 rounded-md hover:bg-orange-50 hover:text-slate-600 text-slate-400 flex items-center justify-center transition-colors cursor-pointer shrink-0 ml-2"
                   title="Remove attachment"
                 >
                   <X size={14} />
@@ -494,7 +494,7 @@ export default function RichTextEditorWithDropzone({
             onClick={(e) => e.stopPropagation()}
             className="bg-white rounded-2xl max-w-2xl max-h-[85vh] overflow-hidden flex flex-col shadow-2xl"
           >
-            <div className="p-3 bg-[#EADCF8] text-slate-900 border-b border-[#D7C0E0] flex items-center justify-between">
+            <div className="p-3 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex items-center justify-between">
               <span className="text-xs font-bold truncate max-w-sm">{previewMedia.name}</span>
               <button
                 type="button"

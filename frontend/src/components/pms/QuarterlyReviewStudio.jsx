@@ -359,6 +359,7 @@ export default function QuarterlyReviewStudio({
   const isEmployee = review?.name && (review.name[0] === userEmpId || review.name === userEmpId);
   const isManager =
     isHR ||
+    ['project_manager', 'team_lead', 'cto'].includes(currentUser?.role) ||
     (Array.isArray(review?.manager_id) &&
       review.manager_id.some((m) => (Array.isArray(m) ? m[0] === userEmpId : m === userEmpId)));
 
@@ -638,7 +639,7 @@ export default function QuarterlyReviewStudio({
   const studioContent = (
     <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs w-full flex flex-col overflow-hidden text-slate-900 font-sans">
       {/* TOP ACTION HEADER */}
-      <div className="bg-[#DDEBF7] border-b border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-white border-b border-orange-100 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           {(onBack || onCloseForm) && (
             <button
@@ -708,7 +709,7 @@ export default function QuarterlyReviewStudio({
             <button
               type="button"
               onClick={handleSetDone}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
             >
               <CheckCircle2 size={14} />
               <span>Mark Done</span>
@@ -717,21 +718,21 @@ export default function QuarterlyReviewStudio({
 
           {/* Read-only stage indicators for current phase */}
           {currentState === 'submit' && !isManager && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 text-xs font-bold">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 text-orange-900 border border-orange-200 text-xs font-bold">
               <Clock size={13} />
               <span>Under Manager Review</span>
             </span>
           )}
 
           {currentState === 'submit_manager' && !isHR && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 text-purple-900 border border-purple-200 text-xs font-bold">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 text-orange-700 border border-orange-200 text-xs font-bold">
               <Clock size={13} />
               <span>Under HR Review</span>
             </span>
           )}
 
           {currentState === 'done' && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 text-xs font-bold">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 text-orange-900 border border-orange-200 text-xs font-bold">
               <CheckCircle2 size={13} />
               <span>Review Completed</span>
             </span>
@@ -752,7 +753,7 @@ export default function QuarterlyReviewStudio({
               type="button"
               onClick={saveAllData}
               disabled={isSaving}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D4E6F1] hover:bg-[#D6EAF8] border border-sky-300 text-xs font-bold text-slate-900 transition-colors cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200 text-xs font-bold text-orange-700 transition-colors cursor-pointer shadow-2xs"
             >
               <Save size={13} />
               <span>{isSaving ? 'Saving...' : 'Save Draft'}</span>
@@ -1009,7 +1010,7 @@ export default function QuarterlyReviewStudio({
                                   <button
                                     type="button"
                                     onClick={() => setIkras(ikras.filter((_, i) => i !== idx))}
-                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200 cursor-pointer shadow-2xs transition-all"
+                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-slate-600 border border-slate-200 cursor-pointer shadow-2xs transition-all"
                                     title="Delete IKRA"
                                   >
                                     <Trash2 size={13} />
@@ -1125,7 +1126,7 @@ export default function QuarterlyReviewStudio({
                               </div>
                             </td>
                             <td className="px-4 py-3.5 text-center align-top font-bold text-slate-900">
-                              <span className="px-2.5 py-1 rounded-lg bg-[#DDEBF7] text-slate-900 border border-sky-200 font-bold inline-block shadow-2xs">
+                              <span className="px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200 font-bold inline-block shadow-2xs">
                                 {item.self_rating}/10
                               </span>
                             </td>
@@ -1157,7 +1158,7 @@ export default function QuarterlyReviewStudio({
                                     onClick={() =>
                                       setProjectsList(projectsList.filter((_, i) => i !== idx))
                                     }
-                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200 cursor-pointer shadow-2xs transition-all"
+                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-slate-600 border border-slate-200 cursor-pointer shadow-2xs transition-all"
                                   >
                                     <Trash2 size={13} />
                                   </button>
@@ -1250,8 +1251,8 @@ export default function QuarterlyReviewStudio({
                                 {item.action || '---'}
                               </div>
                             </td>
-                            <td className="px-4 py-3.5 text-center align-top font-bold text-rose-700">
-                              <span className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 font-bold inline-block shadow-2xs">
+                            <td className="px-4 py-3.5 text-center align-top font-bold text-slate-700">
+                              <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 font-bold inline-block shadow-2xs">
                                 {item.self_rating}
                               </span>
                             </td>
@@ -1281,7 +1282,7 @@ export default function QuarterlyReviewStudio({
                                     onClick={() =>
                                       setDisappointsList(disappointsList.filter((_, i) => i !== idx))
                                     }
-                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200 cursor-pointer shadow-2xs transition-all"
+                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-slate-600 border border-slate-200 cursor-pointer shadow-2xs transition-all"
                                   >
                                     <Trash2 size={13} />
                                   </button>
@@ -1321,7 +1322,7 @@ export default function QuarterlyReviewStudio({
             {/* TAB 4: PERFORMANCE FEEDBACK (10 CRITERIA TABLE) */}
             {activeTab === 'feedback' && (
               <div className="space-y-5">
-                <div className="p-4 rounded-2xl bg-[#DDEBF7] border border-slate-200 text-xs text-slate-900 font-medium shadow-2xs">
+                <div className="p-4 rounded-2xl bg-orange-50/70 border border-orange-200 text-xs text-slate-800 font-medium shadow-2xs">
                   Employee and Manager rate each parameter on a 5-point scale:
                   <strong className="text-slate-900 ml-1 font-bold">
                     5: Exceeds Expectations • 4: Meets Expectations • 3: Needs Follow-up • 2: Improvements Needed • 1: Poor
@@ -1448,7 +1449,7 @@ export default function QuarterlyReviewStudio({
 
             {/* Bottom Form Submission Bar (Only visible before submission) */}
             {isEditable && (currentState === 'draft' || currentState === 'sent') && (
-              <div className="mt-8 p-5 rounded-2xl bg-[#DDEBF7] border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
+              <div className="mt-8 p-5 rounded-2xl bg-orange-50/60 border border-orange-200 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
                 <div className="text-xs font-bold text-slate-900 text-center sm:text-left">
                   Ensure minimum <strong className="text-black">4 IKRAs</strong>, <strong className="text-black">2 Major Accomplishments</strong>, and <strong className="text-black">1 Disappointment</strong> are provided before submitting.
                 </div>
@@ -1488,7 +1489,7 @@ export default function QuarterlyReviewStudio({
         <div className="fixed inset-0 z-60 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-100">
           <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col font-sans">
             {/* Modal Header */}
-            <div className="px-6 py-4 bg-[#DDEBF7] border-b border-slate-200 flex items-center justify-between">
+            <div className="px-6 py-4 bg-gradient-to-r from-[#FFF7ED] via-white to-white border-b border-orange-100 flex items-center justify-between">
               <h3 className="text-base font-black text-slate-900">
                 {ikraModal.editIndex !== null && ikraModal.editIndex !== undefined
                   ? 'Edit Activity'
@@ -1533,7 +1534,7 @@ export default function QuarterlyReviewStudio({
               <button
                 type="button"
                 onClick={() => handleSaveIkra(false)}
-                className="px-4 py-2 rounded-xl bg-[#DDEBF7] hover:bg-[#D6EAF8] text-slate-900 border border-sky-300 text-xs font-bold shadow-2xs cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white border border-orange-600 text-xs font-bold shadow-2xs cursor-pointer transition-colors"
               >
                 Save &amp; New
               </button>
@@ -1554,7 +1555,7 @@ export default function QuarterlyReviewStudio({
         <div className="fixed inset-0 z-60 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-100">
           <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col font-sans">
             {/* Modal Header */}
-            <div className="px-6 py-4 bg-[#DDEBF7] border-b border-slate-200 flex items-center justify-between">
+            <div className="px-6 py-4 bg-gradient-to-r from-[#FFF7ED] via-white to-white border-b border-orange-100 flex items-center justify-between">
               <h3 className="text-base font-black text-slate-900">
                 {projectModal.editIndex !== null && projectModal.editIndex !== undefined
                   ? 'Edit Accomplishment'
@@ -1673,7 +1674,7 @@ export default function QuarterlyReviewStudio({
               <button
                 type="button"
                 onClick={() => handleSaveProject(false)}
-                className="px-4 py-2 rounded-xl bg-[#DDEBF7] hover:bg-[#D6EAF8] text-slate-900 border border-sky-300 text-xs font-bold shadow-2xs cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white border border-orange-600 text-xs font-bold shadow-2xs cursor-pointer transition-colors"
               >
                 Save &amp; New
               </button>
@@ -1694,7 +1695,7 @@ export default function QuarterlyReviewStudio({
         <div className="fixed inset-0 z-60 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-100">
           <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col font-sans">
             {/* Modal Header */}
-            <div className="px-6 py-4 bg-[#DDEBF7] border-b border-slate-200 flex items-center justify-between">
+            <div className="px-6 py-4 bg-gradient-to-r from-[#FFF7ED] via-white to-white border-b border-orange-100 flex items-center justify-between">
               <h3 className="text-base font-black text-slate-900">
                 {disappointModal.editIndex !== null && disappointModal.editIndex !== undefined
                   ? 'Edit Disappointment'
@@ -1782,7 +1783,7 @@ export default function QuarterlyReviewStudio({
               <button
                 type="button"
                 onClick={() => handleSaveDisappoint(false)}
-                className="px-4 py-2 rounded-xl bg-[#DDEBF7] hover:bg-[#D6EAF8] text-slate-900 border border-sky-300 text-xs font-bold shadow-2xs cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white border border-orange-600 text-xs font-bold shadow-2xs cursor-pointer transition-colors"
               >
                 Save &amp; New
               </button>

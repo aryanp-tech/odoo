@@ -94,18 +94,18 @@ export default function ResetPasswordPage() {
   const getPasswordStrength = () => {
     if (!newPassword) return null;
     if (newPassword.length >= 8 && /[A-Z]/.test(newPassword) && /[0-9]/.test(newPassword)) {
-      return { label: 'Strong', color: 'bg-emerald-500', text: 'text-emerald-600' };
+      return { label: 'Strong', color: 'bg-orange-500', text: 'text-orange-600' };
     }
     if (newPassword.length >= 6) {
-      return { label: 'Medium', color: 'bg-amber-500', text: 'text-amber-600' };
+      return { label: 'Medium', color: 'bg-orange-500', text: 'text-orange-600' };
     }
-    return { label: 'Weak', color: 'bg-rose-500', text: 'text-rose-600' };
+    return { label: 'Weak', color: 'bg-slate-500', text: 'text-slate-600' };
   };
 
   const strength = getPasswordStrength();
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] text-slate-800 flex flex-col justify-between font-sans antialiased">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-800 flex flex-col justify-between font-sans antialiased">
       {/* 1. Header Navigation Bar (Clean company portal header without extra tags) */}
       <header className="h-16 bg-[#0d1326] border-b border-[#17213d] px-6 sm:px-10 flex items-center justify-between shadow-xs sticky top-0 z-20">
         <div className="flex items-center">
@@ -121,7 +121,7 @@ export default function ResetPasswordPage() {
 
         <Link
           to="/login"
-          className="text-xs font-semibold text-slate-300 hover:text-indigo-400 transition-colors flex items-center gap-1.5"
+          className="text-xs font-semibold text-slate-300 hover:text-orange-400 transition-colors flex items-center gap-1.5"
         >
           <ArrowLeft size={14} />
           <span>Back to Sign In</span>
@@ -145,8 +145,8 @@ export default function ResetPasswordPage() {
                 </div>
 
                 {errorMsg && (
-                  <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-start gap-2.5">
-                    <AlertCircle size={16} className="text-rose-500 shrink-0 mt-0.5" />
+                  <div className="p-3 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-700 flex items-start gap-2.5">
+                    <AlertCircle size={16} className="text-slate-500 shrink-0 mt-0.5" />
                     <span>{errorMsg}</span>
                   </div>
                 )}
@@ -168,7 +168,7 @@ export default function ResetPasswordPage() {
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="aryan.p@latitudetechnolabs.org"
                         required
-                        className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 placeholder:text-slate-400 transition-all"
+                        className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 placeholder:text-slate-400 transition-all"
                       />
                     </div>
                   </div>
@@ -176,7 +176,7 @@ export default function ResetPasswordPage() {
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 shadow-md shadow-indigo-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 shadow-sm shadow-orange-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     {isLoading ? (
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -189,8 +189,8 @@ export default function ResetPasswordPage() {
                   </button>
                 </form>
 
-                <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 text-[11px] text-slate-600 flex items-start gap-2">
-                  <Shield size={14} className="text-indigo-600 shrink-0 mt-0.5" />
+                <div className="p-3 rounded-xl bg-orange-50/70 border border-orange-100 text-[11px] text-slate-600 flex items-start gap-2">
+                  <Shield size={14} className="text-orange-600 shrink-0 mt-0.5" />
                   <span>
                     A 6-digit one-time code will be dispatched to your company inbox immediately.
                   </span>
@@ -211,22 +211,22 @@ export default function ResetPasswordPage() {
                 </div>
 
                 {generatedCode && (
-                  <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-xl text-xs text-indigo-900 flex items-center justify-between">
+                  <div className="p-3 bg-orange-50 border border-orange-200 rounded-xl text-xs text-orange-950 flex items-center justify-between">
                     <div>
                       <span className="text-slate-500 text-[10px] block">Test Verification Code:</span>
-                      <span className="font-mono font-bold text-sm text-indigo-700 tracking-wider">
+                      <span className="font-mono font-bold text-sm text-orange-700 tracking-wider">
                         {generatedCode}
                       </span>
                     </div>
-                    <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-bold">
+                    <span className="text-[10px] bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full font-bold">
                       Pre-filled
                     </span>
                   </div>
                 )}
 
                 {errorMsg && (
-                  <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-start gap-2.5">
-                    <AlertCircle size={16} className="text-rose-500 shrink-0 mt-0.5" />
+                  <div className="p-3 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-700 flex items-start gap-2.5">
+                    <AlertCircle size={16} className="text-slate-500 shrink-0 mt-0.5" />
                     <span>{errorMsg}</span>
                   </div>
                 )}
@@ -249,7 +249,7 @@ export default function ResetPasswordPage() {
                         placeholder="6-digit code"
                         required
                         maxLength={6}
-                        className="w-full text-xs font-mono font-bold tracking-wider text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+                        className="w-full text-xs font-mono font-bold tracking-wider text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
                       />
                     </div>
                   </div>
@@ -277,7 +277,7 @@ export default function ResetPasswordPage() {
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="At least 6 characters"
                         required
-                        className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 placeholder:text-slate-400 transition-all"
+                        className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 placeholder:text-slate-400 transition-all"
                       />
                       <button
                         type="button"
@@ -328,7 +328,7 @@ export default function ResetPasswordPage() {
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Re-enter password"
                         required
-                        className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 placeholder:text-slate-400 transition-all"
+                        className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 placeholder:text-slate-400 transition-all"
                       />
                     </div>
                   </div>
@@ -336,7 +336,7 @@ export default function ResetPasswordPage() {
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 shadow-md shadow-indigo-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 shadow-sm shadow-orange-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     {isLoading ? (
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -352,7 +352,7 @@ export default function ResetPasswordPage() {
                 <button
                   type="button"
                   onClick={() => setStep('request')}
-                  className="w-full text-center text-xs font-semibold text-slate-500 hover:text-indigo-600 transition-colors"
+                  className="w-full text-center text-xs font-semibold text-slate-500 hover:text-orange-600 transition-colors"
                 >
                   Change Email Address
                 </button>
@@ -362,7 +362,7 @@ export default function ResetPasswordPage() {
             {/* Step 3: Success Confirmation */}
             {step === 'success' && (
               <div className="text-center py-4 space-y-4">
-                <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto shadow-md shadow-emerald-500/20">
+                <div className="w-14 h-14 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center mx-auto shadow-md shadow-orange-500">
                   <CheckCircle2 size={32} />
                 </div>
                 <div>
@@ -375,7 +375,7 @@ export default function ResetPasswordPage() {
                 <button
                   type="button"
                   onClick={() => navigate('/')}
-                  className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 shadow-md shadow-indigo-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 shadow-sm shadow-orange-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>Go to Dashboard</span>
                   <ArrowRight size={15} />

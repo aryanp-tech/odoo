@@ -29,6 +29,9 @@ export default function ProjectsPage() {
   const [filterTag, setFilterTag] = useState('');
   const [projects, setProjects] = useState([]);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [sortByMode, setSortByMode] = useState('name'); // 'name' | 'timesheets'
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Live fetch projects dynamically from Odoo 14 backend project.project
   const fetchProjects = async () => {
@@ -39,14 +42,7 @@ export default function ProjectsPage() {
       });
       if (Array.isArray(records)) {
         const colors = [
-          'border-l-indigo-500',
-          'border-l-sky-500',
-          'border-l-emerald-500',
-          'border-l-purple-500',
-          'border-l-amber-500',
           'border-l-orange-500',
-          'border-l-blue-500',
-          'border-l-pink-500',
         ];
         setProjects(
           records.map((p, idx) => ({
@@ -74,18 +70,29 @@ export default function ProjectsPage() {
     );
   };
 
-  const filteredProjects = projects.filter((p) => {
-    if (filterTag && !p.name.toLowerCase().includes(filterTag.toLowerCase())) {
-      return false;
-    }
-    if (searchQuery && !p.name.toLowerCase().includes(searchQuery.toLowerCase())) {
-      return false;
-    }
-    return true;
-  });
+  const filteredProjects = projects
+    .filter((p) => {
+      if (onlyFavorites && !p.isFavorite) return false;
+      if (filterTag && !p.name.toLowerCase().includes(filterTag.toLowerCase())) {
+        return false;
+      }
+      if (searchQuery && !p.name.toLowerCase().includes(searchQuery.toLowerCase())) {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (sortByMode === 'timesheets') return (b.timesheetsCount || 0) - (a.timesheetsCount || 0);
+      return (a.name || '').localeCompare(b.name || '');
+    });
+
+  const pageSize = 12;
+  const totalPages = Math.max(1, Math.ceil(filteredProjects.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedProjects = filteredProjects.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] flex text-slate-800">
+    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800">
       {/* 1. Sidebar */}
       <Sidebar activeTab="projects" />
 
@@ -98,33 +105,28 @@ export default function ProjectsPage() {
             {/* Top Bar: Title & Search Filter Ribbon matching Odoo Mockup */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-3 sm:px-4 sm:py-3 rounded-2xl border border-slate-200 shadow-2xs">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-orange-50 text-orange-600 border border-orange-100 flex items-center justify-center shrink-0">
                   <FolderKanban size={18} />
                 </div>
-                <div>
-                  <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">
-                    Projects
-                  </h1>
-                  <p className="text-[11px] text-slate-400">
-                    Company project roster &amp; work ledgers
-                  </p>
-                </div>
+                <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">
+                  Projects
+                </h1>
               </div>
 
-              {/* Odoo Search & Filter Control Bar */}
+              {/* Search & Filter Control Bar */}
               <div className="flex flex-wrap items-center gap-2">
                 {/* Search Input with Tag Box */}
                 <div className="flex items-center rounded-xl border border-slate-200 bg-[#f8fafc] px-2 py-1 shadow-2xs text-xs">
-                  <div className="flex items-center gap-1 bg-[#D7C0E0] text-slate-900 border border-[#D7C0E0] font-bold text-[10px] px-2 py-0.5 rounded-lg mr-1.5">
+                  <div className="flex items-center gap-1 bg-orange-50 text-orange-700 border border-orange-200 font-bold text-[10px] px-2 py-0.5 rounded-lg mr-1.5">
                     <span>Project</span>
                   </div>
                   {filterTag && (
-                    <span className="flex items-center gap-1 bg-[#EADCF8] text-slate-900 border border-[#D7C0E0] text-[11px] font-semibold px-2 py-0.5 rounded-md mr-1.5">
+                    <span className="flex items-center gap-1 bg-orange-50 text-orange-700 border border-orange-200 text-[11px] font-semibold px-2 py-0.5 rounded-md mr-1.5">
                       <span>{filterTag}</span>
                       <button
                         type="button"
                         onClick={() => setFilterTag('')}
-                        className="hover:text-purple-950 cursor-pointer"
+                        className="hover:text-orange-900 cursor-pointer"
                       >
                         <X size={12} />
                       </button>
@@ -147,7 +149,7 @@ export default function ProjectsPage() {
                     onClick={() => setFilterTag(filterTag ? '' : 'omega')}
                     className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer shadow-2xs ${
                       filterTag === 'omega'
-                        ? 'bg-purple-50 text-purple-800 border-purple-300'
+                        ? 'bg-orange-50 text-orange-700 border-orange-300'
                         : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
@@ -158,7 +160,7 @@ export default function ProjectsPage() {
                   <button
                     type="button"
                     onClick={() => setIsCreateOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 shadow-xs transition-all cursor-pointer ml-1"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 shadow-xs transition-all cursor-pointer ml-1"
                   >
                     <Plus size={14} strokeWidth={2.5} />
                     <span>New Project</span>
@@ -166,29 +168,57 @@ export default function ProjectsPage() {
 
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
+                    onClick={() => setSortByMode((prev) => (prev === 'name' ? 'timesheets' : 'name'))}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer shadow-2xs ${
+                      sortByMode === 'timesheets'
+                        ? 'bg-orange-50 text-orange-700 border-orange-300'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
                   >
                     <ListFilter size={12} />
-                    <span>Group By</span>
+                    <span>{sortByMode === 'timesheets' ? 'Most Logged' : 'Group By'}</span>
                   </button>
 
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
+                    onClick={() => {
+                      setOnlyFavorites((prev) => !prev);
+                      setCurrentPage(1);
+                    }}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer shadow-2xs ${
+                      onlyFavorites
+                        ? 'bg-orange-50 text-orange-800 border-orange-300'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
                   >
-                    <Star size={12} className="text-amber-500 fill-amber-400" />
+                    <Star size={12} className="text-orange-500 fill-orange-400" />
                     <span>Favorites</span>
                   </button>
                 </div>
 
                 {/* Pagination count pill */}
                 <div className="flex items-center gap-1 pl-1 text-[11px] font-semibold text-slate-500">
-                  <span>1-{filteredProjects.length} / {filteredProjects.length}</span>
+                  <span>
+                    {filteredProjects.length === 0
+                      ? '0'
+                      : `${(safePage - 1) * pageSize + 1}-${Math.min(safePage * pageSize, filteredProjects.length)}`}{' '}
+                    / {filteredProjects.length}
+                  </span>
                   <div className="flex items-center gap-0.5 ml-1">
-                    <button type="button" className="p-1 rounded text-slate-400 hover:text-slate-700">
+                    <button
+                      type="button"
+                      disabled={safePage <= 1}
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                      className="p-1 rounded text-slate-400 hover:text-slate-700 disabled:opacity-40 cursor-pointer"
+                    >
                       <ChevronLeft size={14} />
                     </button>
-                    <button type="button" className="p-1 rounded text-slate-400 hover:text-slate-700">
+                    <button
+                      type="button"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                      className="p-1 rounded text-slate-400 hover:text-slate-700 disabled:opacity-40 cursor-pointer"
+                    >
                       <ChevronRight size={14} />
                     </button>
                   </div>
@@ -210,18 +240,18 @@ export default function ProjectsPage() {
                   <button
                     type="button"
                     onClick={() => setIsCreateOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 rounded-xl shadow-xs transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl shadow-xs transition-all cursor-pointer"
                   >
                     <Plus size={14} />
                     <span>Create New Project</span>
                   </button>
                 </div>
               ) : (
-                filteredProjects.map((project) => (
+                paginatedProjects.map((project) => (
                   <div
                     key={project.id}
                     onClick={() => navigate(`/timesheets?project=${encodeURIComponent(project.name)}`)}
-                    className={`bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:shadow-md hover:border-purple-300 transition-all cursor-pointer flex flex-col justify-between min-h-[140px] group border-l-4 ${project.color}`}
+                    className={`bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:shadow-md hover:border-orange-300 transition-all cursor-pointer flex flex-col justify-between min-h-[140px] group border-l-4 ${project.color}`}
                   >
                     {/* Top: Star Favorite + Project Title */}
                     <div>
@@ -229,18 +259,18 @@ export default function ProjectsPage() {
                         <button
                           type="button"
                           onClick={(e) => toggleFavorite(project.id, e)}
-                          className="text-slate-300 hover:text-amber-500 transition-colors mt-0.5 cursor-pointer"
+                          className="text-slate-300 hover:text-orange-500 transition-colors mt-0.5 cursor-pointer"
                         >
                           <Star
                             size={16}
                             className={
                               project.isFavorite
-                                ? 'text-amber-400 fill-amber-400'
-                                : 'text-slate-300 hover:text-amber-400'
+                                ? 'text-orange-400 fill-orange-400'
+                                : 'text-slate-300 hover:text-orange-400'
                             }
                           />
                         </button>
-                        <h3 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-purple-900 transition-colors leading-tight">
+                        <h3 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-orange-700 transition-colors leading-tight">
                           {project.name}
                         </h3>
                       </div>
@@ -248,7 +278,7 @@ export default function ProjectsPage() {
 
                     {/* Bottom: Only Timesheet Count */}
                     <div className="pt-4 border-t border-slate-100 flex items-center mt-3 text-xs">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 border border-purple-200 text-xs font-bold">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200 text-xs font-bold">
                         <Clock size={13} />
                         <span>
                           {project.timesheetsCount} {project.timesheetsCount === 1 ? 'Timesheet' : 'Timesheets'}

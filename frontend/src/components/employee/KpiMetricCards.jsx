@@ -18,14 +18,13 @@ export default function KpiMetricCards({
   const targetHours = Number(attendance.weeklyTarget || 40.0);
   const attendancePct = targetHours > 0 ? Math.min(100, Math.round((weeklyHours / targetHours) * 100)) : 0;
 
-  // 2. Leave Metrics (Live from hr.leave.allocation & hr.leave)
-  const casual = leaveQuotas.casual || leaveQuotas.vacation || { allotted: 3, used: 0, left: 3 };
-  const sick = leaveQuotas.sick || { allotted: 3, used: 0, left: 3 };
-  const wfh = leaveQuotas.wfh || { allotted: 6, used: 0, left: 6 };
-
-  const totalAllotted = Number(leaveQuotas.totalAllotted ?? (casual.allotted + sick.allotted + wfh.allotted));
-  const totalLeft = Number(leaveQuotas.totalLeft ?? (casual.left + sick.left + wfh.left));
-  const leavePct = totalAllotted > 0 ? Math.min(100, Math.round((totalLeft / totalAllotted) * 100)) : 0;
+  // 2. Available Leave Balance (Live from hr.leave.allocation & hr.leave)
+  const casualLeft = Number(leaveQuotas.casual?.left ?? 3);
+  const sickLeft = Number(leaveQuotas.sick?.left ?? 3);
+  const wfhLeft = Number(leaveQuotas.wfh?.left ?? 6);
+  const totalLeft = Number(leaveQuotas.totalLeft ?? (casualLeft + sickLeft + wfhLeft));
+  const totalAllotted = Number(leaveQuotas.totalAllotted ?? 12);
+  const leaveProgressPct = totalAllotted > 0 ? Math.min(100, Math.round((totalLeft / totalAllotted) * 100)) : 0;
 
   // 3. Timesheet Metrics (Live from account.analytic.line)
   const tasksCount = Number(timesheetsCount || 0);
@@ -34,15 +33,15 @@ export default function KpiMetricCards({
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      {/* Card 1: Attendance Report (Blue Theme) */}
+      {/* Card 1: Attendance Report (Clean White + Company Orange Accent) */}
       <div 
         onClick={() => navigate('/attendance')}
-        className="bg-[#eff6ff] border border-[#bfdbfe] rounded-2xl p-5 shadow-xs hover:bg-[#dbeafe]/70 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
+        className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs hover:border-orange-300 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
       >
         <div>
           {/* Header Row */}
           <div className="flex items-center gap-2.5 mb-3">
-            <div className="w-7 h-7 rounded-lg bg-blue-200 text-blue-700 flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 border border-orange-100 flex items-center justify-center shrink-0">
               <Clock size={14} />
             </div>
             <div className="text-xs font-bold text-slate-800 uppercase tracking-wide">
@@ -63,72 +62,72 @@ export default function KpiMetricCards({
           {/* Progress / Status */}
           <div className="flex justify-between items-center text-[11px] text-slate-500 font-medium mt-1">
             <span>Weekly Target</span>
-            <span className="text-[#4338ca] font-bold">{attendancePct}% logged</span>
+            <span className="text-orange-600 font-bold">{attendancePct}% logged</span>
           </div>
         </div>
 
         {/* Accent Line */}
-        <div className="w-full bg-blue-200/60 h-1.5 rounded-full overflow-hidden mt-3">
+        <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mt-3">
           <div 
-            className="bg-[#4338ca] h-full rounded-full transition-all duration-500" 
+            className="bg-orange-500 h-full rounded-full transition-all duration-500" 
             style={{ width: `${attendancePct}%` }} 
           />
         </div>
       </div>
 
-      {/* Card 2: Leaves Balance (Emerald Theme) */}
+      {/* Card 2: Leave Balance (Live Available Leaves) */}
       <div 
         onClick={() => navigate('/leaves')}
-        className="bg-[#ecfdf5] border border-[#a7f3d0] rounded-2xl p-5 shadow-xs hover:bg-[#d1fae5]/70 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
+        className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs hover:border-orange-300 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
       >
         <div>
           {/* Header Row */}
           <div className="flex items-center gap-2.5 mb-3">
-            <div className="w-7 h-7 rounded-lg bg-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 border border-orange-100 flex items-center justify-center shrink-0">
               <CheckCircle2 size={14} />
             </div>
             <div className="text-xs font-bold text-slate-800 uppercase tracking-wide">
-              Leaves &amp; WFH
+              Leave Balance
             </div>
           </div>
 
-          {/* Value Display */}
-          <div className="flex items-baseline gap-1 my-2">
+          {/* Value Display: Available / Total Allotted */}
+          <div className="flex items-baseline gap-1.5 my-2">
             <span className="text-2xl font-black text-slate-900 tracking-tight">
-              {totalLeft.toFixed(0)}
+              {totalLeft}
             </span>
             <span className="text-xs text-slate-500 font-medium">
-              / {totalAllotted.toFixed(0)} Days Left
+              / {totalAllotted} Days Left
             </span>
           </div>
 
-          {/* Progress / Status (Clean - No extra subtext) */}
-          <div className="flex justify-between items-center text-[11px] text-slate-500 font-medium mt-1">
-            <span>Available Balance</span>
-            <span className="text-emerald-700 font-bold shrink-0">
-              {totalAllotted > 0 ? `${leavePct}% remaining` : 'No allocations'}
+          {/* Breakdown Row */}
+          <div className="flex justify-between items-center text-[11px] text-slate-500 font-medium mt-1 gap-2">
+            <span>Available</span>
+            <span className="text-orange-600 font-bold shrink-0">
+              {casualLeft} Casual • {sickLeft} Sick • {wfhLeft} WFH
             </span>
           </div>
         </div>
 
         {/* Accent Line */}
-        <div className="w-full bg-emerald-200/60 h-1.5 rounded-full overflow-hidden mt-3">
+        <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mt-3">
           <div 
-            className="bg-[#10b981] h-full rounded-full transition-all duration-500" 
-            style={{ width: `${totalAllotted > 0 ? leavePct : 0}%` }} 
+            className="bg-orange-500 h-full rounded-full transition-all duration-500" 
+            style={{ width: `${leaveProgressPct}%` }} 
           />
         </div>
       </div>
 
-      {/* Card 3: Project Timesheets (Amber Theme - 100% Dynamic from Odoo account.analytic.line) */}
+      {/* Card 3: Project Timesheets (Clean White + Light Orange Accent) */}
       <div 
         onClick={() => navigate('/timesheets')}
-        className="bg-[#fffbeb] border border-[#fde68a] rounded-2xl p-5 shadow-xs hover:bg-[#fef3c7]/80 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
+        className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs hover:border-orange-300 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
       >
         <div>
           {/* Header Row */}
           <div className="flex items-center gap-2.5 mb-3">
-            <div className="w-7 h-7 rounded-lg bg-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 border border-orange-100 flex items-center justify-center shrink-0">
               <Folder size={14} />
             </div>
             <div className="text-xs font-bold text-slate-800 uppercase tracking-wide">
@@ -149,16 +148,16 @@ export default function KpiMetricCards({
           {/* Progress / Status */}
           <div className="flex justify-between items-center text-[11px] text-slate-500 font-medium mt-1">
             <span>Logged Work</span>
-            <span className="text-amber-700 font-bold">
+            <span className="text-orange-600 font-bold">
               {tasksCount > 0 ? `${tsHours.toFixed(1)}h logged` : 'No timesheets'}
             </span>
           </div>
         </div>
 
         {/* Accent Line */}
-        <div className="w-full bg-amber-200/60 h-1.5 rounded-full overflow-hidden mt-3">
+        <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mt-3">
           <div 
-            className="bg-[#f59e0b] h-full rounded-full transition-all duration-500" 
+            className="bg-orange-500 h-full rounded-full transition-all duration-500" 
             style={{ width: `${tsPct}%` }} 
           />
         </div>

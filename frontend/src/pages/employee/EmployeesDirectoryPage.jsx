@@ -7,6 +7,11 @@ import Sidebar from '../../components/layout/Sidebar';
 import TopNavbar from '../../components/layout/TopNavbar';
 import { callOdooKw } from '../../services/api/apiSlice';
 import {
+  getAllEmployees,
+  getOffboardingRecords,
+  isCurrentEmployee,
+} from '../../services/employeeService';
+import {
   Users,
   Search,
   Mail,
@@ -32,50 +37,50 @@ import toast from 'react-hot-toast';
 const DEPARTMENT_CONFIG = {
   'Human Resources (HR)': {
     icon: Shield,
-    color: 'from-pink-500 to-rose-600',
-    badgeColor: 'bg-rose-50 text-rose-700 border-rose-200',
-    lightBg: 'bg-rose-50/50',
-    hoverBorder: 'hover:border-rose-300',
+    color: 'from-orange-500 to-orange-600',
+    badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
+    lightBg: 'bg-orange-50/50',
+    hoverBorder: 'hover:border-orange-300',
     description: 'Talent Acquisition, People Operations & Workplace Culture',
   },
   'DevOps & Cloud': {
     icon: Cloud,
-    color: 'from-emerald-500 to-teal-600',
-    badgeColor: 'bg-teal-50 text-teal-700 border-teal-200',
-    lightBg: 'bg-teal-50/50',
-    hoverBorder: 'hover:border-teal-300',
+    color: 'from-orange-500 to-orange-600',
+    badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
+    lightBg: 'bg-orange-50/50',
+    hoverBorder: 'hover:border-orange-300',
     description: 'Cloud Infrastructure, Kubernetes, CI/CD & Reliability Engineering',
   },
   'App Development': {
     icon: Smartphone,
-    color: 'from-purple-500 to-indigo-600',
-    badgeColor: 'bg-purple-50 text-purple-700 border-purple-200',
-    lightBg: 'bg-purple-50/50',
-    hoverBorder: 'hover:border-purple-300',
+    color: 'from-orange-500 to-orange-600',
+    badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
+    lightBg: 'bg-orange-50/50',
+    hoverBorder: 'hover:border-orange-300',
     description: 'Native iOS/Android, Flutter, Cross-Platform & Mobile Architecture',
   },
   'React.js Development': {
     icon: Code2,
-    color: 'from-sky-500 to-blue-600',
-    badgeColor: 'bg-sky-50 text-sky-700 border-sky-200',
-    lightBg: 'bg-sky-50/50',
-    hoverBorder: 'hover:border-sky-300',
+    color: 'from-orange-500 to-orange-600',
+    badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
+    lightBg: 'bg-orange-50/50',
+    hoverBorder: 'hover:border-orange-300',
     description: 'React.js, Next.js, Redux State Systems & Modern Web Frontends',
   },
   'Engineering & Cloud Systems': {
     icon: Layers,
-    color: 'from-indigo-600 to-violet-700',
-    badgeColor: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    lightBg: 'bg-indigo-50/50',
-    hoverBorder: 'hover:border-indigo-300',
+    color: 'from-orange-500 to-orange-600',
+    badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
+    lightBg: 'bg-orange-50/50',
+    hoverBorder: 'hover:border-orange-300',
     description: 'Core Engineering Systems, Backend Architecture & Technical Projects',
   },
   'Sales & Marketing': {
     icon: TrendingUp,
-    color: 'from-amber-500 to-orange-600',
-    badgeColor: 'bg-amber-50 text-amber-700 border-amber-200',
-    lightBg: 'bg-amber-50/50',
-    hoverBorder: 'hover:border-amber-300',
+    color: 'from-orange-500 to-orange-600',
+    badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
+    lightBg: 'bg-orange-50/50',
+    hoverBorder: 'hover:border-orange-300',
     description: 'Enterprise Growth, Client Partnerships & Business Strategy',
   },
 };
@@ -91,9 +96,11 @@ export default function EmployeesDirectoryPage() {
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'table'
   const [copiedEmail, setCopiedEmail] = useState(null);
 
-  // 1. Fetch live departments and employees from Odoo 14
+  // 1. Fetch live departments and all employees (current + archived/offboarded) from Odoo 14 & local registry
   const fetchData = async () => {
     setIsLoading(true);
+    const localEmps = getAllEmployees();
+    const offboardings = getOffboardingRecords();
     try {
       // Fetch departments
       const deptsRes = await callOdooKw(
@@ -106,7 +113,7 @@ export default function EmployeesDirectoryPage() {
         }
       );
 
-      // Fetch active employees
+      // Fetch all employees including offboarded/archived ones
       const empsRes = await callOdooKw(
         'hr.employee',
         'search_read',
@@ -122,20 +129,77 @@ export default function EmployeesDirectoryPage() {
             'mobile_phone',
             'work_location',
             'parent_id',
+            'active',
           ],
           order: 'name asc',
+          context: { active_test: false },
         }
       );
 
       if (Array.isArray(deptsRes)) {
         setDepartments(deptsRes);
       }
-      if (Array.isArray(empsRes)) {
-        setEmployees(empsRes);
+      if (Array.isArray(empsRes) && empsRes.length > 0) {
+        const merged = empsRes.map((emp) => {
+          const emailLower = (emp.work_email || '').toLowerCase();
+          const localMatch = localEmps.find(
+            (l) => String(l.employee_id) === String(emp.id) || (emailLower && (l.email || '').toLowerCase() === emailLower)
+          );
+          const offbMatch = offboardings.find(
+            (o) => String(o.employeeId) === String(emp.id) || (emailLower && (o.email || '').toLowerCase() === emailLower)
+          );
+          const isPast =
+            emp.active === false ||
+            localMatch?.status === 'Inactive' ||
+            localMatch?.employmentStatus === 'past' ||
+            Boolean(offbMatch);
+          return {
+            ...emp,
+            role: localMatch?.role || 'employee',
+            roleLabel: localMatch?.roleLabel || emp.job_title || 'Standard Employee',
+            active: !isPast,
+            status: isPast ? 'Inactive' : (localMatch?.status || 'Active'),
+            employmentStatus: isPast ? 'past' : 'current',
+            leftDate: isPast ? (offbMatch?.lastWorkingDay || localMatch?.leftDate || null) : null,
+          };
+        });
+        // Add any local-only records (e.g. recently offboarded) missing from Odoo response
+        const seenEmails = new Set(merged.map((m) => (m.work_email || '').toLowerCase()).filter(Boolean));
+        const seenIds = new Set(merged.map((m) => String(m.id)));
+        localEmps.forEach((l) => {
+          const em = (l.email || '').toLowerCase();
+          if ((!em || !seenEmails.has(em)) && !seenIds.has(String(l.employee_id || l.id))) {
+            merged.push({
+              ...l,
+              id: l.employee_id || l.id,
+              work_email: l.email,
+              work_phone: l.workPhone,
+              mobile_phone: l.workMobile,
+              department_id: l.department_id || (l.department ? [0, l.department] : null),
+            });
+          }
+        });
+        setEmployees(merged);
+      } else {
+        setEmployees(localEmps.map((l) => ({
+          ...l,
+          id: l.employee_id || l.id,
+          work_email: l.email,
+          work_phone: l.workPhone,
+          mobile_phone: l.workMobile,
+          department_id: l.department_id || (l.department ? [0, l.department] : null),
+        })));
       }
     } catch (err) {
-      console.error('Error fetching directory data from Odoo:', err);
-      toast.error('Failed to sync live directory from Odoo backend');
+      console.warn('Directory fallback to local registry:', err);
+      setEmployees(localEmps.map((l) => ({
+        ...l,
+        id: l.employee_id || l.id,
+        work_email: l.email,
+        work_phone: l.workPhone,
+        mobile_phone: l.workMobile,
+        department_id: l.department_id || (l.department ? [0, l.department] : null),
+      })));
     } finally {
       setIsLoading(false);
     }
@@ -145,9 +209,11 @@ export default function EmployeesDirectoryPage() {
     fetchData();
   }, []);
 
-  // Filter employees based on selected department and search query
+  // Filter current active employees by department and search query
+  const currentEmployees = useMemo(() => employees.filter(isCurrentEmployee), [employees]);
+
   const filteredEmployees = useMemo(() => {
-    return employees.filter((emp) => {
+    return currentEmployees.filter((emp) => {
       // Department filter
       if (selectedDeptId !== 'all') {
         const empDeptId = emp.department_id ? emp.department_id[0] : null;
@@ -164,19 +230,21 @@ export default function EmployeesDirectoryPage() {
         const email = (emp.work_email || '').toLowerCase();
         const phone = (emp.work_phone || emp.mobile_phone || '').toLowerCase();
         const dept = emp.department_id ? emp.department_id[1].toLowerCase() : '';
+        const roleLabel = (emp.roleLabel || '').toLowerCase();
 
         return (
           name.includes(q) ||
           title.includes(q) ||
           email.includes(q) ||
           phone.includes(q) ||
-          dept.includes(q)
+          dept.includes(q) ||
+          roleLabel.includes(q)
         );
       }
 
       return true;
     });
-  }, [employees, selectedDeptId, searchQuery]);
+  }, [currentEmployees, selectedDeptId, searchQuery]);
 
   // Group filtered employees by department name
   const groupedByDepartment = useMemo(() => {
@@ -223,7 +291,7 @@ export default function EmployeesDirectoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] flex text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800 font-sans antialiased">
       {/* 1. Primary Left Sidebar */}
       <Sidebar activeTab="employees" />
 
@@ -233,7 +301,7 @@ export default function EmployeesDirectoryPage() {
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
           {/* Header Banner */}
-          <div className="bg-[#DDEBF7] rounded-3xl p-6 sm:p-8 text-slate-900 border border-slate-200/80 shadow-xs relative overflow-hidden">
+          <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-[#FFEDD5]/50 rounded-3xl p-6 sm:p-8 text-slate-900 border border-orange-200/80 shadow-xs relative overflow-hidden">
             <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div>
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 text-slate-900 border border-slate-200 text-xs font-semibold backdrop-blur-xs mb-3 shadow-2xs">
@@ -250,13 +318,13 @@ export default function EmployeesDirectoryPage() {
 
               {/* Total Stats Counters */}
               <div className="flex items-center gap-3 shrink-0">
-                <div className="px-5 py-3 rounded-2xl bg-white/80 border border-slate-200 shadow-2xs text-center">
-                  <div className="text-2xl font-black text-slate-900">{employees.length}</div>
+                <div className="px-5 py-3 rounded-2xl bg-white/85 border border-slate-200 shadow-2xs text-center">
+                  <div className="text-2xl font-black text-slate-900">{currentEmployees.length}</div>
                   <div className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
                     Total Staff
                   </div>
                 </div>
-                <div className="px-5 py-3 rounded-2xl bg-white/80 border border-slate-200 shadow-2xs text-center">
+                <div className="px-5 py-3 rounded-2xl bg-white/85 border border-slate-200 shadow-2xs text-center">
                   <div className="text-2xl font-black text-slate-900">{departments.length}</div>
                   <div className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
                     Departments
@@ -288,14 +356,14 @@ export default function EmployeesDirectoryPage() {
                 onClick={() => setSelectedDeptId('all')}
                 className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                   selectedDeptId === 'all'
-                    ? 'bg-slate-900 border-slate-900 text-white font-bold shadow-xs'
+                    ? 'bg-orange-50 border-orange-300 text-orange-950 font-bold shadow-xs ring-2 ring-orange-300/40'
                     : 'bg-white border-slate-200/90 text-slate-700 hover:border-slate-300 hover:shadow-2xs'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1 mb-2">
                   <div
                     className={`w-7 h-7 rounded-xl flex items-center justify-center ${
-                      selectedDeptId === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                      selectedDeptId === 'all' ? 'bg-orange-100 text-orange-700' : 'bg-slate-100 text-slate-700'
                     }`}
                   >
                     <Users size={14} />
@@ -303,17 +371,17 @@ export default function EmployeesDirectoryPage() {
                   <span
                     className={`text-[11px] font-black px-2 py-0.5 rounded-full ${
                       selectedDeptId === 'all'
-                        ? 'bg-white/20 text-white'
+                        ? 'bg-orange-600 text-white'
                         : 'bg-slate-100 text-slate-700'
                     }`}
                   >
-                    {employees.length}
+                    {currentEmployees.length}
                   </span>
                 </div>
                 <div className="text-xs font-bold truncate">All Departments</div>
                 <div
                   className={`text-[10px] truncate mt-0.5 ${
-                    selectedDeptId === 'all' ? 'text-slate-300' : 'text-slate-400'
+                    selectedDeptId === 'all' ? 'text-orange-700' : 'text-slate-400'
                   }`}
                 >
                   Full company
@@ -334,21 +402,21 @@ export default function EmployeesDirectoryPage() {
                     onClick={() => setSelectedDeptId(String(dept.id))}
                     className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                       isSelected
-                        ? 'bg-indigo-600 border-indigo-600 text-white shadow-md ring-2 ring-indigo-400/40'
-                        : 'bg-white border-slate-200/90 text-slate-700 hover:border-indigo-300 hover:shadow-2xs'
+                        ? 'bg-orange-600 border-orange-600 text-white shadow-md ring-2 ring-orange-400/40'
+                        : 'bg-white border-slate-200/90 text-slate-700 hover:border-orange-300 hover:shadow-2xs'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1 mb-2">
                       <div
                         className={`w-7 h-7 rounded-xl flex items-center justify-center ${
-                          isSelected ? 'bg-white/20 text-white' : 'bg-indigo-50 text-indigo-600'
+                          isSelected ? 'bg-white/20 text-white' : 'bg-orange-50 text-orange-600'
                         }`}
                       >
                         <Icon size={14} />
                       </div>
                       <span
                         className={`text-[11px] font-black px-2 py-0.5 rounded-full ${
-                          isSelected ? 'bg-white/20 text-white' : 'bg-indigo-50 text-indigo-700'
+                          isSelected ? 'bg-white/20 text-white' : 'bg-orange-50 text-orange-700'
                         }`}
                       >
                         {count}
@@ -359,7 +427,7 @@ export default function EmployeesDirectoryPage() {
                     </div>
                     <div
                       className={`text-[10px] truncate mt-0.5 ${
-                        isSelected ? 'text-indigo-100' : 'text-slate-400'
+                        isSelected ? 'text-orange-100' : 'text-slate-400'
                       }`}
                     >
                       {count === 1 ? '1 member' : `${count} members`}
@@ -383,7 +451,7 @@ export default function EmployeesDirectoryPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search employee by name, job title, email, or department..."
-                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
               />
               {searchQuery && (
                 <button
@@ -403,7 +471,7 @@ export default function EmployeesDirectoryPage() {
                 onClick={() => setViewMode('grid')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   viewMode === 'grid'
-                    ? 'bg-white text-indigo-600 shadow-2xs'
+                    ? 'bg-white text-orange-600 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -415,7 +483,7 @@ export default function EmployeesDirectoryPage() {
                 onClick={() => setViewMode('table')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   viewMode === 'table'
-                    ? 'bg-white text-indigo-600 shadow-2xs'
+                    ? 'bg-white text-orange-600 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -428,7 +496,7 @@ export default function EmployeesDirectoryPage() {
           {/* Employee Directory Content */}
           {isLoading ? (
             <div className="p-16 flex flex-col items-center justify-center gap-3 bg-white rounded-3xl border border-slate-200">
-              <div className="w-10 h-10 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+              <div className="w-10 h-10 border-3 border-orange-600 border-t-transparent rounded-full animate-spin" />
               <span className="text-xs font-bold text-slate-500">
                 Syncing employees and squads from Odoo...
               </span>
@@ -448,7 +516,7 @@ export default function EmployeesDirectoryPage() {
                   setSelectedDeptId('all');
                   setSearchQuery('');
                 }}
-                className="px-4 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-xs hover:bg-indigo-700 cursor-pointer"
+                className="px-4 py-1.5 rounded-xl bg-orange-600 text-white text-xs font-bold shadow-xs hover:bg-orange-700 cursor-pointer"
               >
                 Reset Filters
               </button>
@@ -478,7 +546,7 @@ export default function EmployeesDirectoryPage() {
                         </div>
                       </div>
 
-                      <span className="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-full">
+                      <span className="text-xs font-bold text-orange-700 bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full">
                         {deptMembers.length} {deptMembers.length === 1 ? 'Member' : 'Members'}
                       </span>
                     </div>
@@ -565,6 +633,7 @@ function EmployeeCard({
   const email = emp.work_email || `${emp.name.toLowerCase().replace(/\s+/g, '.')}@latitudetechnolabs.org`;
   const phone = emp.work_phone || emp.mobile_phone || '+91 79 4000 0000';
   const location = emp.work_location || 'Latitude TechnoLabs HQ, Makarba';
+  const isPast = !isCurrentEmployee(emp);
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between">
@@ -573,10 +642,14 @@ function EmployeeCard({
         <div className="flex items-start justify-between gap-3 mb-3.5">
           <div className="flex items-center gap-3">
             <div className="relative">
-              <div className="w-12 h-12 rounded-2xl bg-[#DDEBF7] text-slate-900 border border-slate-200 font-black text-sm flex items-center justify-center shadow-xs">
+              <div className="w-12 h-12 rounded-2xl bg-orange-50 text-orange-700 border border-orange-200 font-black text-sm flex items-center justify-center shadow-xs">
                 {getInitials(emp.name)}
               </div>
-              <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white" />
+              <span
+                className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${
+                  isPast ? 'bg-slate-500' : 'bg-orange-500'
+                }`}
+              />
             </div>
 
             <div>
@@ -594,14 +667,24 @@ function EmployeeCard({
           </span>
         </div>
 
-        {/* Department Badge */}
-        <div className="mb-3">
+        {/* Department, Role & Employment Badge */}
+        <div className="mb-3 flex flex-wrap items-center gap-1.5">
           <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${config.badgeColor}`}
           >
             <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
             <span>{deptName}</span>
           </span>
+          {emp.roleLabel && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
+              {emp.roleLabel}
+            </span>
+          )}
+          {isPast && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+              Past Employee{emp.leftDate ? ` • ${emp.leftDate}` : ''}
+            </span>
+          )}
         </div>
 
         {/* Contact Strip */}
@@ -614,10 +697,10 @@ function EmployeeCard({
             <button
               type="button"
               onClick={(e) => onCopyEmail(email, e)}
-              className="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+              className="p-1 rounded-md text-slate-400 hover:text-orange-600 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
               title="Copy Email"
             >
-              {copiedEmail === email ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+              {copiedEmail === email ? <Check size={13} className="text-orange-600" /> : <Copy size={13} />}
             </button>
           </div>
 
@@ -673,7 +756,7 @@ function EmployeeTableView({
                 >
                   <td className="px-5 py-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-xl bg-[#DDEBF7] text-slate-900 border border-slate-200 font-bold text-xs flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-xl bg-orange-50 text-orange-700 border border-orange-200 font-bold text-xs flex items-center justify-center shrink-0">
                         {getInitials(emp.name)}
                       </div>
                       <div>
@@ -692,7 +775,7 @@ function EmployeeTableView({
                   </td>
 
                   <td className="px-4 py-3">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
                       {deptName}
                     </span>
                   </td>
@@ -703,10 +786,10 @@ function EmployeeTableView({
                       <button
                         type="button"
                         onClick={(e) => onCopyEmail(email, e)}
-                        className="p-1 rounded text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        className="p-1 rounded text-slate-400 hover:text-orange-600 hover:bg-slate-100 transition-colors cursor-pointer"
                         title="Copy Email"
                       >
-                        {copiedEmail === email ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                        {copiedEmail === email ? <Check size={12} className="text-orange-600" /> : <Copy size={12} />}
                       </button>
                     </div>
                   </td>

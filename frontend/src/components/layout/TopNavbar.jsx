@@ -16,17 +16,15 @@ import {
   CalendarCheck,
   Cake,
   CheckCheck,
-  CheckCircle2,
-  Clock,
   ArrowRight,
-  Sparkles,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getStoredSession, logoutUser } from '../../services/authService';
 import {
   getUserNotifications,
-  markNotificationAsRead,
-  markAllNotificationsAsRead,
+  dismissNotification,
+  dismissAllNotifications,
   checkUpcomingBirthdays,
 } from '../../services/notificationService';
 import { getAllEmployees } from '../../services/employeeService';
@@ -102,50 +100,55 @@ export default function TopNavbar({ user }) {
   }, [notifications, notifFilter]);
 
   const handleNotificationClick = (notif) => {
-    markNotificationAsRead(notif.id, sessionUser.email);
+    dismissNotification(notif.id, sessionUser.email);
     setNotifOpen(false);
     if (notif.actionUrl) {
       navigate(notif.actionUrl);
     }
   };
 
-  const handleMarkAllRead = () => {
-    markAllNotificationsAsRead(sessionUser.email);
-    toast.success('All notifications marked as read');
+  const handleDismissNotification = (e, notifId) => {
+    e.stopPropagation();
+    dismissNotification(notifId, sessionUser.email);
   };
 
-  // Helper for notification type icons & colors
+  const handleClearAllNotifications = () => {
+    dismissAllNotifications(sessionUser);
+    toast.success('All notifications cleared');
+  };
+
+  // Helper for notification type icons & restrained company palette
   const getNotifMeta = (type) => {
     switch (type) {
       case 'it_hardware':
         return {
           icon: Laptop,
-          bg: 'bg-sky-50 text-sky-700 border-sky-200',
+          bg: 'bg-orange-50 text-orange-700 border-orange-200',
           label: 'IT Depot',
         };
       case 'pms':
         return {
           icon: Award,
-          bg: 'bg-amber-50 text-amber-700 border-amber-200',
+          bg: 'bg-orange-50 text-orange-700 border-orange-200',
           label: 'Performance',
         };
       case 'poll':
       case 'announcement':
         return {
           icon: Vote,
-          bg: 'bg-purple-50 text-purple-700 border-purple-200',
+          bg: 'bg-slate-100 text-slate-700 border-slate-200',
           label: 'People Pulse',
         };
       case 'leave_status':
         return {
           icon: CalendarCheck,
-          bg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          bg: 'bg-orange-50 text-orange-700 border-orange-200',
           label: 'Time Off',
         };
       case 'birthday':
         return {
           icon: Cake,
-          bg: 'bg-rose-50 text-rose-700 border-rose-200',
+          bg: 'bg-orange-50 text-orange-600 border-orange-200',
           label: 'Celebration',
         };
       default:
@@ -181,13 +184,13 @@ export default function TopNavbar({ user }) {
           onClick={() => setNotifOpen((prev) => !prev)}
           className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all relative cursor-pointer ${
             notifOpen
-              ? 'bg-indigo-50 border-indigo-300 text-indigo-700 ring-2 ring-indigo-200'
+              ? 'bg-orange-50 border-orange-300 text-orange-700 ring-2 ring-orange-200'
               : 'bg-slate-50 border-slate-200/80 text-slate-600 hover:text-slate-900 hover:bg-slate-100'
           }`}
         >
           <Bell size={17} />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-rose-500 text-[9.5px] font-black text-white shadow-xs">
+            <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-orange-600 text-[9.5px] font-black text-white shadow-xs">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
@@ -203,20 +206,20 @@ export default function TopNavbar({ user }) {
                   Notifications
                 </span>
                 {unreadCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-200">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
                     {unreadCount} unread
                   </span>
                 )}
               </div>
 
-              {unreadCount > 0 && (
+              {notifications.length > 0 && (
                 <button
                   type="button"
-                  onClick={handleMarkAllRead}
-                  className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer transition-colors"
+                  onClick={handleClearAllNotifications}
+                  className="text-[11px] font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <CheckCheck size={13} />
-                  <span>Mark all read</span>
+                  <span>Clear all</span>
                 </button>
               )}
             </div>
@@ -245,7 +248,7 @@ export default function TopNavbar({ user }) {
                   onClick={() => setNotifFilter(tab.id)}
                   className={`px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 ${
                     notifFilter === tab.id
-                      ? 'bg-slate-900 text-white shadow-2xs'
+                      ? 'bg-orange-600 text-white shadow-2xs'
                       : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
                   }`}
                 >
@@ -287,12 +290,12 @@ export default function TopNavbar({ user }) {
                       className={`p-3.5 px-5 transition-colors cursor-pointer flex items-start gap-3 group relative ${
                         notif.isRead
                           ? 'bg-white hover:bg-slate-50/80 text-slate-600'
-                          : 'bg-indigo-50/30 hover:bg-indigo-50/60 text-slate-900 font-medium'
+                          : 'bg-orange-50/35 hover:bg-orange-50/65 text-slate-900 font-medium'
                       }`}
                     >
-                      {/* Unread blue dot indicator */}
+                      {/* Unread orange dot indicator */}
                       {!notif.isRead && (
-                        <span className="w-2 h-2 rounded-full bg-indigo-600 absolute left-2 top-5 shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-orange-600 absolute left-2 top-5 shrink-0" />
                       )}
 
                       {/* Notification Icon Badge */}
@@ -303,8 +306,8 @@ export default function TopNavbar({ user }) {
                       </div>
 
                       {/* Content */}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1">
+                      <div className="min-w-0 flex-1 pr-6">
+                        <div className="flex items-center justify-between gap-2">
                           <span
                             className={`text-xs truncate ${
                               notif.isRead ? 'font-semibold text-slate-800' : 'font-bold text-slate-900'
@@ -325,12 +328,23 @@ export default function TopNavbar({ user }) {
                           <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold border border-slate-200/80">
                             {meta.label}
                           </span>
-                          <span className="inline-flex items-center gap-1 font-bold text-indigo-600 group-hover:translate-x-0.5 transition-transform">
+                          <span className="inline-flex items-center gap-1 font-bold text-orange-600 group-hover:translate-x-0.5 transition-transform">
                             <span>Open details</span>
                             <ArrowRight size={10} />
                           </span>
                         </div>
                       </div>
+
+                      {/* Dismiss (Cross) Button */}
+                      <button
+                        type="button"
+                        title="Dismiss notification"
+                        aria-label="Dismiss notification"
+                        onClick={(e) => handleDismissNotification(e, notif.id)}
+                        className="absolute right-3 top-3 w-6 h-6 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-orange-50 flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <X size={13} />
+                      </button>
                     </div>
                   );
                 })
@@ -351,10 +365,10 @@ export default function TopNavbar({ user }) {
             <img
               src={sessionUser.photo}
               alt={sessionUser.name}
-              className="w-9 h-9 rounded-full object-cover shadow-xs shrink-0 ring-2 ring-indigo-200"
+              className="w-9 h-9 rounded-full object-cover shadow-xs shrink-0 ring-2 ring-orange-200"
             />
           ) : (
-            <div className="w-9 h-9 rounded-full bg-[#6366f1] text-white flex items-center justify-center font-bold text-xs shadow-xs shrink-0">
+            <div className="w-9 h-9 rounded-full bg-orange-600 text-white flex items-center justify-center font-bold text-xs shadow-xs shrink-0">
               {sessionUser?.avatar_initials || sessionUser?.name?.slice(0, 2)?.toUpperCase() || 'U'}
             </div>
           )}
@@ -364,7 +378,7 @@ export default function TopNavbar({ user }) {
               <ChevronDown
                 size={12}
                 className={`text-slate-400 transition-transform duration-200 ${
-                  dropdownOpen ? 'rotate-180 text-indigo-600' : ''
+                  dropdownOpen ? 'rotate-180 text-orange-600' : ''
                 }`}
               />
             </div>
@@ -388,7 +402,7 @@ export default function TopNavbar({ user }) {
                 {sessionUser?.email || ''}
               </div>
               {sessionUser?.roleLabel && (
-                <div className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-[10px] font-bold text-indigo-700">
+                <div className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-50 border border-orange-200 text-[10px] font-bold text-orange-700">
                   <span>{sessionUser.roleLabel}</span>
                 </div>
               )}
@@ -401,15 +415,15 @@ export default function TopNavbar({ user }) {
                   <Link
                     to="/admin"
                     onClick={() => setDropdownOpen(false)}
-                    className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50 transition-colors"
+                    className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-orange-700 hover:bg-orange-50 transition-colors"
                   >
-                    <ShieldAlert size={15} className="text-indigo-600" />
+                    <ShieldAlert size={15} className="text-orange-600" />
                     <span>Executive Dashboard</span>
                   </Link>
                   <Link
                     to="/admin/employees"
                     onClick={() => setDropdownOpen(false)}
-                    className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition-colors"
+                    className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-orange-600 transition-colors"
                   >
                     <Users size={15} className="text-slate-400" />
                     <span>Manage Workforce</span>
@@ -420,7 +434,7 @@ export default function TopNavbar({ user }) {
               <Link
                 to="/profile"
                 onClick={() => setDropdownOpen(false)}
-                className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition-colors"
+                className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-orange-600 transition-colors"
               >
                 <User size={15} className="text-slate-400" />
                 <span>My Profile</span>
@@ -432,9 +446,9 @@ export default function TopNavbar({ user }) {
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors text-left cursor-pointer"
+                className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-orange-50 transition-colors text-left cursor-pointer"
               >
-                <LogOut size={15} className="text-rose-500" />
+                <LogOut size={15} className="text-slate-500" />
                 <span>Sign Out</span>
               </button>
             </div>

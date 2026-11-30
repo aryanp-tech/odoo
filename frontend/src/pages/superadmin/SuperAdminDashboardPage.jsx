@@ -88,7 +88,6 @@ export default function SuperAdminDashboardPage() {
 
   const weeklyPresent = attendance.weeklyBarData || [0, 0, 0, 0, 0];
   const weeklyAbsent = weeklyPresent.map((rate) => (rate > 0 ? Math.max(0, 100 - rate) : 0));
-  const weeklyLate = [0, 0, 0, 0, 0];
 
   // Chart 1: Attendance Overview Bar Chart Configuration
   const barChartData = {
@@ -97,7 +96,7 @@ export default function SuperAdminDashboardPage() {
       {
         label: 'Present',
         data: weeklyPresent,
-        backgroundColor: '#6366f1',
+        backgroundColor: '#EA580C',
         borderRadius: 8,
         barPercentage: 0.5,
         categoryPercentage: 0.7,
@@ -106,14 +105,6 @@ export default function SuperAdminDashboardPage() {
         label: 'Absent',
         data: weeklyAbsent,
         backgroundColor: '#e2e8f0',
-        borderRadius: 6,
-        barPercentage: 0.5,
-        categoryPercentage: 0.7,
-      },
-      {
-        label: 'Late',
-        data: weeklyLate,
-        backgroundColor: '#f59e0b',
         borderRadius: 6,
         barPercentage: 0.5,
         categoryPercentage: 0.7,
@@ -174,7 +165,7 @@ export default function SuperAdminDashboardPage() {
     datasets: [
       {
         data: [timesheet.percent, Math.max(0, 100 - timesheet.percent)],
-        backgroundColor: ['#6366f1', '#e2e8f0'],
+        backgroundColor: ['#EA580C', '#e2e8f0'],
         borderWidth: 0,
         cutout: '78%',
       },
@@ -203,7 +194,7 @@ export default function SuperAdminDashboardPage() {
           {/* Header Greeting Dossier */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-[#6366f1] text-white flex items-center justify-center font-bold text-base shadow-md shadow-indigo-500/20 shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-orange-600 text-white flex items-center justify-center font-bold text-base shadow-md shadow-orange-500/20 shrink-0">
                 {user.avatar_initials || 'AP'}
               </div>
               <div>
@@ -239,10 +230,10 @@ export default function SuperAdminDashboardPage() {
           {/* Row 1: 4 Key Metric Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4.5">
             {/* Card 1: My Attendance */}
-            <div className="bg-[#f0f7ff] border border-blue-100/80 rounded-2xl p-5 shadow-2xs flex flex-col justify-between relative overflow-hidden group">
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col justify-between relative overflow-hidden group">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-blue-100/80 text-blue-600 flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
                     <Calendar size={15} />
                   </div>
                   <span className="text-xs font-bold text-slate-800">My Attendance</span>
@@ -252,18 +243,18 @@ export default function SuperAdminDashboardPage() {
                 <div className="text-2xl font-black text-slate-900 tracking-tight">
                   {attendance.percent}%
                 </div>
-                <div className="flex items-center gap-1.5 mt-2 text-xs font-bold text-emerald-700">
-                  <CheckCircle2 size={13} className="text-emerald-600" />
+                <div className="flex items-center gap-1.5 mt-2 text-xs font-bold text-orange-600">
+                  <CheckCircle2 size={13} className="text-orange-600" />
                   <span>{attendance.isPresentToday ? 'Present Today' : 'Not Checked In'}</span>
                 </div>
               </div>
             </div>
 
             {/* Card 2: Leave Balance */}
-            <div className="bg-[#f0fdf4] border border-emerald-100/80 rounded-2xl p-5 shadow-2xs flex flex-col justify-between relative overflow-hidden group">
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col justify-between relative overflow-hidden group">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-emerald-100/80 text-emerald-600 flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
                     <Clock size={15} />
                   </div>
                   <span className="text-xs font-bold text-slate-800">Leave Balance</span>
@@ -273,17 +264,17 @@ export default function SuperAdminDashboardPage() {
                 <div className="text-2xl font-black text-slate-900 tracking-tight">
                   {leaveBalance.totalDays} Days
                 </div>
-                <div className="flex items-center gap-1 mt-2 text-xs font-bold text-emerald-700">
+                <div className="flex items-center gap-1 mt-2 text-xs font-bold text-orange-600">
                   <span>{leaveBalance.carryForward > 0 ? `+ ${leaveBalance.carryForward} Carry Forward` : 'Current Quota'}</span>
                 </div>
               </div>
             </div>
 
             {/* Card 3: My Tasks */}
-            <div className="bg-[#fffbeb] border border-amber-100/80 rounded-2xl p-5 shadow-2xs flex flex-col justify-between relative overflow-hidden group">
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col justify-between relative overflow-hidden group">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-amber-100/80 text-amber-600 flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
                     <CheckSquare size={15} />
                   </div>
                   <span className="text-xs font-bold text-slate-800">My Tasks</span>
@@ -293,18 +284,18 @@ export default function SuperAdminDashboardPage() {
                 <div className="text-2xl font-black text-slate-900 tracking-tight">
                   {tasks.totalCount ?? 0}
                 </div>
-                <div className="flex items-center gap-1.5 mt-2 text-xs font-bold text-amber-700">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
+                <div className="flex items-center gap-1.5 mt-2 text-xs font-bold text-orange-600">
+                  <span className="w-1.5 h-1.5 rounded-full bg-orange-600"></span>
                   <span>{tasks.overdueCount ?? 0} Overdue</span>
                 </div>
               </div>
             </div>
 
             {/* Card 4: Active Projects */}
-            <div className="bg-[#faf5ff] border border-purple-100/80 rounded-2xl p-5 shadow-2xs flex flex-col justify-between relative overflow-hidden group">
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col justify-between relative overflow-hidden group">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-purple-100/80 text-purple-600 flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
                     <Folder size={15} />
                   </div>
                   <span className="text-xs font-bold text-slate-800">Active Projects</span>
@@ -317,7 +308,7 @@ export default function SuperAdminDashboardPage() {
                 <button
                   type="button"
                   onClick={() => navigate('/projects')}
-                  className="inline-flex items-center gap-1 mt-2 text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 mt-2 text-xs font-bold text-orange-600 hover:text-orange-700 transition-colors cursor-pointer"
                 >
                   <span>View Details</span>
                   <ArrowRight size={13} />
@@ -333,7 +324,7 @@ export default function SuperAdminDashboardPage() {
               {/* Card Header & Filter Tabs */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center">
                     <TrendingUp size={16} />
                   </div>
                   <h3 className="text-sm font-bold text-slate-900">Attendance Overview</h3>
@@ -345,7 +336,7 @@ export default function SuperAdminDashboardPage() {
                     onClick={() => setAttendancePeriod('week')}
                     className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       attendancePeriod === 'week'
-                        ? 'bg-[#6366f1] text-white shadow-xs'
+                        ? 'bg-[#EA580C] text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -356,7 +347,7 @@ export default function SuperAdminDashboardPage() {
                     onClick={() => setAttendancePeriod('month')}
                     className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       attendancePeriod === 'month'
-                        ? 'bg-[#6366f1] text-white shadow-xs'
+                        ? 'bg-[#EA580C] text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -367,7 +358,7 @@ export default function SuperAdminDashboardPage() {
                     onClick={() => setAttendancePeriod('last_month')}
                     className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       attendancePeriod === 'last_month'
-                        ? 'bg-[#6366f1] text-white shadow-xs'
+                        ? 'bg-[#EA580C] text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -379,16 +370,12 @@ export default function SuperAdminDashboardPage() {
               {/* Chart Legend */}
               <div className="flex items-center justify-center gap-6 mb-3 text-xs font-semibold text-slate-500">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#6366f1]"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C]"></span>
                   <span>Present</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#cbd5e1]"></span>
                   <span>Absent</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
-                  <span>Late</span>
                 </div>
               </div>
 
@@ -402,13 +389,13 @@ export default function SuperAdminDashboardPage() {
             <div className="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <Calendar size={16} className="text-indigo-600" />
+                  <Calendar size={16} className="text-orange-600" />
                   <h3 className="text-sm font-bold text-slate-900">Upcoming Leaves</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => navigate('/leaves')}
-                  className="text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer flex items-center gap-1"
+                  className="text-xs font-bold text-orange-600 hover:text-orange-700 transition-colors cursor-pointer flex items-center gap-1"
                 >
                   <span>View All</span>
                   <ArrowRight size={13} />
@@ -428,7 +415,7 @@ export default function SuperAdminDashboardPage() {
                       className="p-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 border border-slate-100 flex items-center justify-between gap-3 transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-orange-50 text-orange-700 border border-orange-200 font-bold text-xs flex items-center justify-center shrink-0">
                           {leave.initials}
                         </div>
                         <div className="min-w-0">
@@ -459,13 +446,13 @@ export default function SuperAdminDashboardPage() {
             <div className="lg:col-span-4 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <Folder size={16} className="text-indigo-600" />
+                  <Folder size={16} className="text-orange-600" />
                   <h3 className="text-sm font-bold text-slate-900">My Projects</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => navigate('/projects')}
-                  className="text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer flex items-center gap-1"
+                  className="text-xs font-bold text-orange-600 hover:text-orange-700 transition-colors cursor-pointer flex items-center gap-1"
                 >
                   <span>View All</span>
                   <ArrowRight size={13} />
@@ -478,14 +465,14 @@ export default function SuperAdminDashboardPage() {
                     <div key={proj.id} className="space-y-2">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-bold text-slate-900 truncate flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-indigo-600"></span>
+                          <span className="w-2 h-2 rounded-full bg-orange-600"></span>
                           <span>{proj.name}</span>
                         </span>
                         <span className="font-bold text-slate-700">{proj.progress}%</span>
                       </div>
                       <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                         <div
-                          className="h-full bg-[#6366f1] rounded-full transition-all duration-300"
+                          className="h-full bg-[#EA580C] rounded-full transition-all duration-300"
                           style={{ width: `${proj.progress}%` }}
                         />
                       </div>
@@ -506,13 +493,13 @@ export default function SuperAdminDashboardPage() {
             <div className="lg:col-span-4 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
-                  <Clock size={16} className="text-indigo-600" />
+                  <Clock size={16} className="text-orange-600" />
                   <h3 className="text-sm font-bold text-slate-900">Timesheet Status</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => navigate('/timesheets')}
-                  className="text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer flex items-center gap-1"
+                  className="text-xs font-bold text-orange-600 hover:text-orange-700 transition-colors cursor-pointer flex items-center gap-1"
                 >
                   <span>View Details</span>
                   <ArrowRight size={13} />
@@ -537,7 +524,7 @@ export default function SuperAdminDashboardPage() {
                 {/* Legend */}
                 <div className="space-y-2 text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#6366f1]"></span>
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C]"></span>
                     <div>
                       <div className="text-slate-400 text-[10px] font-medium">Logged Hours</div>
                       <div className="font-bold text-slate-900">{timesheet.loggedHours} hrs</div>
@@ -554,8 +541,8 @@ export default function SuperAdminDashboardPage() {
               </div>
 
               {/* Remaining Badge */}
-              <div className="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100 flex items-center justify-center gap-1.5 text-xs font-bold text-indigo-700">
-                <Info size={14} className="text-indigo-600" />
+              <div className="p-2.5 rounded-xl bg-orange-50/70 border border-orange-100 flex items-center justify-center gap-1.5 text-xs font-bold text-orange-700">
+                <Info size={14} className="text-orange-600" />
                 <span>{timesheet.remainingHours} hrs remaining this week</span>
               </div>
             </div>
@@ -564,13 +551,13 @@ export default function SuperAdminDashboardPage() {
             <div className="lg:col-span-4 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <Zap size={16} className="text-indigo-600" />
+                  <Zap size={16} className="text-orange-600" />
                   <h3 className="text-sm font-bold text-slate-900">Recent Activity</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => navigate('/timesheets')}
-                  className="text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer flex items-center gap-1"
+                  className="text-xs font-bold text-orange-600 hover:text-orange-700 transition-colors cursor-pointer flex items-center gap-1"
                 >
                   <span>View All</span>
                   <ArrowRight size={13} />

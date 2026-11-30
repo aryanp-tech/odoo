@@ -191,9 +191,9 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="bg-white border border-slate-200/90 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4.5 border-b border-[#D7C0E0] flex items-center justify-between bg-[#EADCF8] text-slate-900">
+        <div className="px-6 py-4.5 border-b border-[#FED7AA] flex items-center justify-between bg-[#FFF7ED] text-slate-900">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/80 text-slate-900 border border-[#D7C0E0] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-white/80 text-slate-900 border border-[#FED7AA] flex items-center justify-center shrink-0">
               <UserCheck size={20} />
             </div>
             <div>
@@ -201,7 +201,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
                 <h3 className="text-base font-bold text-slate-900 tracking-tight">
                   Edit Employee Profile &amp; Access Rights
                 </h3>
-                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-white/80 border border-[#D7C0E0] text-slate-900">
+                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-white/80 border border-[#FED7AA] text-slate-900">
                   {employee.roleLabel || employee.role}
                 </span>
               </div>
@@ -226,7 +226,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
             onClick={() => setActiveTab('credentials')}
             className={`px-4 py-2 text-xs font-bold rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-b-2 ${
               activeTab === 'credentials'
-                ? 'bg-white text-indigo-600 border-indigo-600 shadow-2xs'
+                ? 'bg-white text-orange-600 border-orange-600 shadow-2xs'
                 : 'text-slate-500 hover:text-slate-800 border-transparent'
             }`}
           >
@@ -238,13 +238,13 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
             onClick={() => setActiveTab('permissions')}
             className={`px-4 py-2 text-xs font-bold rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-b-2 ${
               activeTab === 'permissions'
-                ? 'bg-white text-indigo-600 border-indigo-600 shadow-2xs'
+                ? 'bg-white text-orange-600 border-orange-600 shadow-2xs'
                 : 'text-slate-500 hover:text-slate-800 border-transparent'
             }`}
           >
             <Sliders size={14} />
             <span>2. Backend Access Rights Matrix</span>
-            <span className="ml-1 px-1.5 py-0.2 rounded text-[10px] bg-indigo-100 text-indigo-700 font-extrabold">
+            <span className="ml-1 px-1.5 py-0.2 rounded text-[10px] bg-orange-100 text-orange-700 font-extrabold">
               Editable
             </span>
           </button>
@@ -258,20 +258,20 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Full Name <span className="text-rose-500">*</span>
+                    Full Name <span className="text-slate-500">*</span>
                   </label>
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+                    className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Corporate Email / Login <span className="text-rose-500">*</span>
+                    Corporate Email / Login <span className="text-slate-500">*</span>
                   </label>
                   <div className="relative">
                     <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -280,7 +280,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+                      className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
                     />
                   </div>
                 </div>
@@ -296,7 +296,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
                     <button
                       type="button"
                       onClick={handleGeneratePassword}
-                      className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1 transition-colors cursor-pointer"
+                      className="text-xs font-semibold text-orange-600 hover:text-orange-700 flex items-center gap-1 transition-colors cursor-pointer"
                     >
                       <Sparkles size={12} />
                       <span>Generate</span>
@@ -309,7 +309,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="Leave blank to keep existing password"
-                      className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 placeholder:text-slate-400 transition-all"
+                      className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 placeholder:text-slate-400 transition-all"
                     />
                     <button
                       type="button"
@@ -332,7 +332,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
                       value={workMobile}
                       onChange={(e) => setWorkMobile(e.target.value)}
                       placeholder="+91 98765 01234"
-                      className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 placeholder:text-slate-400 transition-all"
+                      className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 placeholder:text-slate-400 transition-all"
                     />
                   </div>
                 </div>
@@ -358,7 +358,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
                         onClick={() => handleRoleChange(r.id)}
                         className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                           isSelected
-                            ? 'bg-indigo-50/80 border-indigo-600 ring-2 ring-indigo-500/20'
+                            ? 'bg-orange-50/80 border-orange-500 ring-2 ring-orange-500/20'
                             : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
                         }`}
                       >
@@ -367,7 +367,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
                             {r.label}
                           </span>
                           {isSelected && (
-                            <CheckCircle2 size={15} className="text-indigo-600 shrink-0" />
+                            <CheckCircle2 size={15} className="text-orange-600 shrink-0" />
                           )}
                         </div>
                         <div className="text-[10px] text-slate-500 font-medium line-clamp-1">
@@ -388,7 +388,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
                   <select
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
-                    className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 cursor-pointer"
+                    className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 cursor-pointer"
                   >
                     {DEPARTMENTS.map((dept) => (
                       <option key={dept} value={dept}>
@@ -406,7 +406,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
                     type="text"
                     value={jobTitle}
                     onChange={(e) => setJobTitle(e.target.value)}
-                    className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+                    className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
                   />
                 </div>
 
@@ -418,7 +418,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
                     type="text"
                     value={manager}
                     onChange={(e) => setManager(e.target.value)}
-                    className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+                    className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
                   />
                 </div>
 
@@ -429,7 +429,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
-                    className="w-full text-xs font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 cursor-pointer"
+                    className="w-full text-xs font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 cursor-pointer"
                   >
                     <option value="Active">Active</option>
                     <option value="On Leave">On Leave</option>
@@ -442,20 +442,20 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
 
           {activeTab === 'permissions' && (
             <div className="space-y-5 animate-in fade-in duration-100">
-              <div className="p-3.5 bg-indigo-50/60 border border-indigo-100 rounded-xl flex items-center justify-between">
+              <div className="p-3.5 bg-orange-50/60 border border-orange-100 rounded-xl flex items-center justify-between">
                 <div>
-                  <div className="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
-                    <Sliders size={14} className="text-indigo-600" />
+                  <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                    <Sliders size={14} className="text-orange-600" />
                     <span>Granular Backend Security Permissions Matrix</span>
                   </div>
-                  <p className="text-[11px] text-indigo-700/80 mt-0.5">
+                  <p className="text-[11px] text-orange-700/80 mt-0.5">
                     Super Admin can customize each specific module access level independently. Nothing is fixed.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPermissions({ ...(DEFAULT_ROLE_PERMISSIONS[role] || DEFAULT_ROLE_PERMISSIONS.employee) })}
-                  className="px-2.5 py-1 text-[11px] font-bold text-indigo-600 bg-white border border-indigo-200 rounded-lg hover:bg-indigo-50 transition-colors cursor-pointer shrink-0"
+                  className="px-2.5 py-1 text-[11px] font-bold text-orange-600 bg-white border border-orange-200 rounded-lg hover:bg-orange-50 transition-colors cursor-pointer shrink-0"
                 >
                   Reset to Role Defaults
                 </button>
@@ -508,7 +508,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
                           disabled={isLockedForHr}
                           value={currentVal}
                           onChange={(e) => handlePermissionChange(mod.id, e.target.value)}
-                          className="w-full text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 cursor-pointer disabled:opacity-50"
+                          className="w-full text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 cursor-pointer disabled:opacity-50"
                         >
                           {mod.options.map((opt) => (
                             <option key={opt.id} value={opt.id}>
@@ -539,7 +539,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
                 <button
                   type="button"
                   onClick={() => setActiveTab('permissions')}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 transition-colors cursor-pointer"
                 >
                   Edit Permissions Matrix &rarr;
                 </button>
@@ -556,7 +556,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-900 bg-[#D7C0E0] hover:bg-[#EADCF8] border border-[#D7C0E0] shadow-xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-900 bg-[#FED7AA] hover:bg-[#FFF7ED] border border-[#FED7AA] shadow-xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 {isSubmitting ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

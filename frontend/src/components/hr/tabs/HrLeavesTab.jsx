@@ -8,7 +8,6 @@ import {
   Calendar,
   Plus,
   Trash2,
-  Sparkles,
   Award,
   Filter,
   CalendarDays,
@@ -59,14 +58,14 @@ export default function HrLeavesTab({
   return (
     <div className="space-y-4 animate-in fade-in duration-150">
       {/* 1. Master Tab Switcher: Leave Requests vs Yearly Company Holidays */}
-      <div className="bg-[#DDEBF7] rounded-2xl border border-[#BDD7EE] p-3 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-3 shadow-2xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setSubTab('requests')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               subTab === 'requests'
-                ? 'bg-slate-900 text-white shadow-xs'
+                ? 'bg-orange-600 text-white shadow-xs'
                 : 'bg-white/90 text-slate-800 hover:text-black border border-slate-200/80 hover:bg-white'
             }`}
           >
@@ -74,7 +73,7 @@ export default function HrLeavesTab({
             <span>Employee Leave Requests</span>
             <span
               className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                subTab === 'requests' ? 'bg-amber-400 text-slate-950' : 'bg-slate-200 text-slate-800'
+                subTab === 'requests' ? 'bg-white/25 text-white' : 'bg-slate-200 text-slate-800'
               }`}
             >
               {leaves.length}
@@ -86,15 +85,15 @@ export default function HrLeavesTab({
             onClick={() => setSubTab('holidays')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               subTab === 'holidays'
-                ? 'bg-emerald-700 text-white shadow-xs'
+                ? 'bg-orange-600 text-white shadow-xs'
                 : 'bg-white/90 text-slate-800 hover:text-black border border-slate-200/80 hover:bg-white'
             }`}
           >
             <CalendarDays size={14} />
-            <span>Yearly Permanent Leaves &amp; Holidays</span>
+            <span>Yearly Holidays</span>
             <span
               className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                subTab === 'holidays' ? 'bg-white text-emerald-900' : 'bg-emerald-100 text-emerald-800'
+                subTab === 'holidays' ? 'bg-white/25 text-white' : 'bg-orange-100 text-orange-800'
               }`}
             >
               {holidays.length}
@@ -103,19 +102,15 @@ export default function HrLeavesTab({
         </div>
 
         <div className="flex items-center gap-2">
-          {subTab === 'holidays' ? (
+          {subTab === 'holidays' && (
             <button
               type="button"
               onClick={() => setIsHolidayModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
             >
               <Plus size={14} />
-              <span>+ Add Permanent Leave / Holiday</span>
+              <span>Add Holiday</span>
             </button>
-          ) : (
-            <span className="text-xs font-bold text-slate-600">
-              Real-time Odoo hr.leave integration
-            </span>
           )}
         </div>
       </div>
@@ -124,60 +119,54 @@ export default function HrLeavesTab({
       {subTab === 'requests' && (
         <div className="space-y-4">
           {/* Status Filter Pills */}
-          <div className="bg-white/90 rounded-2xl border border-slate-200 p-3 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 flex-wrap">
-              <button
-                type="button"
-                onClick={() => setLeaveStatusFilter('confirm')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  leaveStatusFilter === 'confirm'
-                    ? 'bg-amber-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-800 hover:text-black border border-slate-200/80'
-                }`}
-              >
-                Pending Approvals ({leaves.filter((l) => l.state === 'confirm').length})
-              </button>
+          <div className="bg-white/90 rounded-2xl border border-slate-200 p-3 shadow-2xs flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setLeaveStatusFilter('confirm')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                leaveStatusFilter === 'confirm'
+                  ? 'bg-orange-600 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-800 hover:text-black border border-slate-200/80'
+              }`}
+            >
+              Pending Approvals ({leaves.filter((l) => l.state === 'confirm').length})
+            </button>
 
-              <button
-                type="button"
-                onClick={() => setLeaveStatusFilter('validate')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  leaveStatusFilter === 'validate'
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-800 hover:text-black border border-slate-200/80'
-                }`}
-              >
-                Approved ({leaves.filter((l) => l.state === 'validate' || l.state === 'validate1').length})
-              </button>
+            <button
+              type="button"
+              onClick={() => setLeaveStatusFilter('validate')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                leaveStatusFilter === 'validate'
+                  ? 'bg-orange-600 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-800 hover:text-black border border-slate-200/80'
+              }`}
+            >
+              Approved ({leaves.filter((l) => l.state === 'validate' || l.state === 'validate1').length})
+            </button>
 
-              <button
-                type="button"
-                onClick={() => setLeaveStatusFilter('refuse')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  leaveStatusFilter === 'refuse'
-                    ? 'bg-rose-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-800 hover:text-black border border-slate-200/80'
-                }`}
-              >
-                Refused ({leaves.filter((l) => l.state === 'refuse').length})
-              </button>
+            <button
+              type="button"
+              onClick={() => setLeaveStatusFilter('refuse')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                leaveStatusFilter === 'refuse'
+                  ? 'bg-orange-600 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-800 hover:text-black border border-slate-200/80'
+              }`}
+            >
+              Refused ({leaves.filter((l) => l.state === 'refuse').length})
+            </button>
 
-              <button
-                type="button"
-                onClick={() => setLeaveStatusFilter('all')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  leaveStatusFilter === 'all'
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-800 hover:text-black border border-slate-200/80'
-                }`}
-              >
-                All Requests ({leaves.length})
-              </button>
-            </div>
-
-            <span className="text-xs text-slate-500 font-medium">
-              Showing filtered requests
-            </span>
+            <button
+              type="button"
+              onClick={() => setLeaveStatusFilter('all')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                leaveStatusFilter === 'all'
+                  ? 'bg-orange-600 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-800 hover:text-black border border-slate-200/80'
+              }`}
+            >
+              All Requests ({leaves.length})
+            </button>
           </div>
 
           {/* Leave Requests Cards / Grid with distinct, meaningful background colors */}
@@ -197,10 +186,10 @@ export default function HrLeavesTab({
                 const isApproved = leave.state === 'validate' || leave.state === 'validate1';
 
                 const cardBg = isPending
-                  ? 'bg-[#FCF3CF] border-[#F9E79F]'
+                  ? 'bg-white border-orange-200'
                   : isApproved
-                  ? 'bg-[#D5F5E3] border-[#A9DFBF]'
-                  : 'bg-[#FADBD8] border-[#F5B7B1]';
+                  ? 'bg-white border-slate-200/90'
+                  : 'bg-white border-slate-200';
 
                 return (
                   <div
@@ -219,7 +208,7 @@ export default function HrLeavesTab({
                             <span
                               className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border mt-0.5 ${
                                 isWfh
-                                  ? 'bg-[#D6EAF8] text-slate-900 border-[#AED6F1]'
+                                  ? 'bg-orange-50 text-orange-700 border-orange-200'
                                   : 'bg-white/85 text-slate-900 border-slate-300'
                               }`}
                             >
@@ -231,10 +220,10 @@ export default function HrLeavesTab({
                         <span
                           className={`text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider ${
                             isPending
-                              ? 'bg-amber-100 text-amber-900 border border-amber-400'
+                              ? 'bg-orange-100 text-orange-900 border border-orange-400'
                               : isApproved
-                              ? 'bg-emerald-100 text-emerald-900 border border-emerald-400'
-                              : 'bg-rose-100 text-rose-900 border border-rose-400'
+                              ? 'bg-orange-100 text-orange-900 border border-orange-400'
+                              : 'bg-slate-100 text-slate-900 border border-slate-300'
                           }`}
                         >
                           {isPending ? 'Pending' : isApproved ? 'Approved' : 'Refused'}
@@ -262,11 +251,11 @@ export default function HrLeavesTab({
 
                     {/* Action Buttons */}
                     {isPending && (
-                      <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-amber-300">
+                      <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-orange-300">
                         <button
                           type="button"
                           onClick={() => onApprove(leave.id)}
-                          className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                         >
                           <CheckCircle2 size={14} />
                           <span>Approve</span>
@@ -275,7 +264,7 @@ export default function HrLeavesTab({
                         <button
                           type="button"
                           onClick={() => onReject(leave.id)}
-                          className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-600 hover:bg-slate-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                         >
                           <XCircle size={14} />
                           <span>Reject</span>
@@ -296,8 +285,8 @@ export default function HrLeavesTab({
           <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <Calendar size={15} className="text-emerald-600" />
-                <span>Select Calendar Year:</span>
+                <Calendar size={15} className="text-orange-600" />
+                <span>Year:</span>
               </span>
 
               <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
@@ -308,7 +297,7 @@ export default function HrLeavesTab({
                     onClick={() => setHolidayYear(yr)}
                     className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       holidayYear === yr
-                        ? 'bg-emerald-700 text-white shadow-xs'
+                        ? 'bg-orange-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-white'
                     }`}
                   >
@@ -319,22 +308,9 @@ export default function HrLeavesTab({
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-emerald-900 bg-emerald-100 px-3 py-1.5 rounded-xl border border-emerald-200">
-                {holidays.length} Permanent Holidays Active for {holidayYear}
+              <span className="text-xs font-bold text-orange-700 bg-orange-50 px-3 py-1.5 rounded-xl border border-orange-200">
+                {holidays.length} Holidays ({holidayYear})
               </span>
-            </div>
-          </div>
-
-          {/* Informational Guidance Alert */}
-          <div className="bg-[#E8F8F5] border border-[#A3E4D7] rounded-2xl p-4 flex items-start gap-3 text-slate-800">
-            <Sparkles size={20} className="text-emerald-700 shrink-0 mt-0.5" />
-            <div className="text-xs space-y-1">
-              <p className="font-bold text-emerald-950">
-                Automatic Employee Calendar Synchronization
-              </p>
-              <p className="text-emerald-900">
-                All permanent leaves scheduled here (such as Dussehra, Diwali, New Year, Republic Day, Christmas) immediately reflect on every employee's personal Monthly Calendar view with their leave names, highlighted in dark festive shades with weekends in darker non-working shades.
-              </p>
             </div>
           </div>
 
@@ -361,12 +337,12 @@ export default function HrLeavesTab({
                 return (
                   <div
                     key={hol.id}
-                    className="bg-white rounded-2xl border border-emerald-200/80 p-4 shadow-2xs hover:shadow-md hover:border-emerald-400 transition-all flex flex-col justify-between group"
+                    className="bg-white rounded-2xl border border-orange-200 p-4 shadow-2xs hover:shadow-md hover:border-orange-400 transition-all flex flex-col justify-between group"
                   >
                     <div>
                       {/* Top ribbon: Category tag & delete */}
                       <div className="flex items-start justify-between gap-2 mb-2.5">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-300">
                           <Award size={11} />
                           <span>{hol.category || 'Company Holiday'}</span>
                         </span>
@@ -375,21 +351,21 @@ export default function HrLeavesTab({
                           type="button"
                           onClick={() => handleDeleteHoliday(hol.id, hol.name)}
                           title="Remove permanent holiday"
-                          className="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
+                          className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-orange-50 transition-colors cursor-pointer"
                         >
                           <Trash2 size={14} />
                         </button>
                       </div>
 
                       {/* Holiday Name */}
-                      <h4 className="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition-colors leading-snug">
+                      <h4 className="text-sm font-bold text-slate-900 group-hover:text-orange-700 transition-colors leading-snug">
                         {hol.name}
                       </h4>
 
                       {/* Date Badge */}
                       <div className="mt-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center font-black text-xs shadow-2xs">
+                          <div className="w-8 h-8 rounded-lg bg-orange-700 text-white flex items-center justify-center font-black text-xs shadow-2xs">
                             {hol.date.split('-')[2] || '01'}
                           </div>
                           <div>
@@ -398,14 +374,14 @@ export default function HrLeavesTab({
                           </div>
                         </div>
 
-                        <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                        <span className="text-[10px] font-bold text-orange-800 bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200">
                           Full Day Off
                         </span>
                       </div>
 
                       {/* Description / Notes */}
                       {hol.description && (
-                        <p className="mt-2.5 text-xs text-slate-600 italic bg-emerald-50/40 p-2 rounded-lg border border-emerald-100/60">
+                        <p className="mt-2.5 text-xs text-slate-600 italic bg-orange-50 p-2 rounded-lg border border-orange-100">
                           {hol.description}
                         </p>
                       )}
@@ -414,7 +390,7 @@ export default function HrLeavesTab({
                     {/* Bottom Status Indicator */}
                     <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
                       <span className="text-slate-500 font-medium">Employee Calendar:</span>
-                      <span className="font-bold text-emerald-700 flex items-center gap-1">
+                      <span className="font-bold text-orange-700 flex items-center gap-1">
                         <CheckCircle2 size={12} />
                         <span>Active &amp; Highlighted</span>
                       </span>

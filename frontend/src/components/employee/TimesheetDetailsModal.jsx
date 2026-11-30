@@ -28,9 +28,9 @@ export default function TimesheetDetailsModal({
     <div className="fixed inset-0 z-50 overflow-y-auto p-4 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center animate-in fade-in duration-150">
       <div className="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col my-auto">
         {/* 1. Modal Header */}
-        <div className="px-6 py-4.5 bg-[#EADCF8] text-slate-900 border-b border-[#D7C0E0] flex items-center justify-between shrink-0">
+        <div className="px-6 py-4.5 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#D7C0E0] shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#FED7AA] shrink-0">
               <Clock size={18} />
             </div>
             <div>
@@ -38,7 +38,7 @@ export default function TimesheetDetailsModal({
                 <h3 className="text-sm font-bold text-slate-900 tracking-tight">
                   Timesheet Details &amp; Approval Timeline
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#D5F5E3] text-slate-900 border border-[#BFD8D2]">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFEDD5] text-slate-900 border border-[#FDBA74]">
                   {isSent ? 'Sent' : 'Draft'}
                 </span>
               </div>
@@ -76,7 +76,7 @@ export default function TimesheetDetailsModal({
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
                 <Briefcase size={12} /> Project
               </div>
-              <div className="mt-1 font-bold text-purple-900 truncate" title={timesheet.project}>
+              <div className="mt-1 font-bold text-slate-900 truncate" title={timesheet.project}>
                 {timesheet.project}
               </div>
             </div>
@@ -86,11 +86,11 @@ export default function TimesheetDetailsModal({
               </div>
               <div className="mt-1">
                 {isSent ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-300">
                     <CheckCircle2 size={11} /> Sent
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-300">
                     Pending Send
                   </span>
                 )}
@@ -99,7 +99,7 @@ export default function TimesheetDetailsModal({
           </div>
 
           {/* Task Title & Employee */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-[#EAECEE]/60 border border-[#D4E6F1] rounded-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-[#EAECEE]/60 border border-[#FED7AA] rounded-xl">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700">Task / Activity</span>
               <h4 className="text-xs font-bold text-slate-900 mt-0.5">{timesheet.task}</h4>
@@ -107,7 +107,7 @@ export default function TimesheetDetailsModal({
             <div className="sm:text-right shrink-0">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Employee</span>
               <div className="flex items-center sm:justify-end gap-1.5 mt-0.5">
-                <div className="w-5 h-5 rounded-full bg-[#D7C0E0] text-slate-900 border border-[#D7C0E0] flex items-center justify-center font-bold text-[9px]">
+                <div className="w-5 h-5 rounded-full bg-[#FED7AA] text-slate-900 border border-[#FED7AA] flex items-center justify-center font-bold text-[9px]">
                   {timesheet.employee?.charAt(0) || 'A'}
                 </div>
                 <span className="font-bold text-slate-900">{timesheet.employee || 'Aryan Patel'}</span>
@@ -129,14 +129,14 @@ export default function TimesheetDetailsModal({
           {/* Manager to Project Leader Routing Timeline */}
           <div>
             <h4 className="text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-              <Layers size={14} className="text-purple-600" />
+              <Layers size={14} className="text-orange-600" />
               Approval &amp; Routing Workflow
             </h4>
 
             <div className="relative pl-6 space-y-6 before:content-[''] before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
               {/* Step 1: Employee Submission */}
               <div className="relative">
-                <div className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center ring-4 ring-white shadow-xs">
+                <div className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-orange-500 text-white flex items-center justify-center ring-4 ring-white shadow-xs">
                   <CheckCircle2 size={13} strokeWidth={2.5} />
                 </div>
                 <div>
@@ -144,7 +144,7 @@ export default function TimesheetDetailsModal({
                     <span className="font-bold text-slate-900 text-xs">
                       1. Timesheet Sent by Employee
                     </span>
-                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] font-bold text-orange-700 bg-orange-50 border border-orange-200 px-2 py-0.5 rounded-full">
                       Completed
                     </span>
                   </div>
@@ -156,7 +156,7 @@ export default function TimesheetDetailsModal({
 
               {/* Step 2: Reporting Manager */}
               <div className="relative">
-                <div className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center ring-4 ring-white shadow-xs">
+                <div className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-orange-600 text-white flex items-center justify-center ring-4 ring-white shadow-xs">
                   <UserCheck size={12} strokeWidth={2.5} />
                 </div>
                 <div>
@@ -164,7 +164,7 @@ export default function TimesheetDetailsModal({
                     <span className="font-bold text-slate-900 text-xs">
                       2. Sent to Reporting Manager
                     </span>
-                    <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] font-bold text-orange-700 bg-orange-50 border border-orange-200 px-2 py-0.5 rounded-full">
                       Sent for Review
                     </span>
                   </div>
@@ -176,7 +176,7 @@ export default function TimesheetDetailsModal({
 
               {/* Step 3: Project Leader */}
               <div className="relative">
-                <div className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-purple-600 text-white flex items-center justify-center ring-4 ring-white shadow-xs">
+                <div className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-slate-700 text-white flex items-center justify-center ring-4 ring-white shadow-xs">
                   <FolderKanban size={12} strokeWidth={2.5} />
                 </div>
                 <div>
@@ -184,7 +184,7 @@ export default function TimesheetDetailsModal({
                     <span className="font-bold text-slate-900 text-xs">
                       3. Routed to Project Leader
                     </span>
-                    <span className="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
                       Routed to Lead
                     </span>
                   </div>
@@ -220,7 +220,7 @@ export default function TimesheetDetailsModal({
         {/* 3. Modal Footer */}
         <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-1.5 text-slate-400 text-[11px]">
-            <CheckCircle2 size={13} className="text-emerald-600" />
+            <CheckCircle2 size={13} className="text-orange-600" />
             <span>Timesheet sent to Manager &amp; Project Leader</span>
           </div>
           <button

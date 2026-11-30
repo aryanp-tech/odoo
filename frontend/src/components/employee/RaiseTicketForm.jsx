@@ -23,8 +23,8 @@ const DEPARTMENTS = [
     label: 'HR Department',
     subtext: 'Payroll, Leaves, Benefits & Policy',
     icon: Users,
-    colorClass: 'border-rose-200 bg-rose-50/50 text-rose-700 hover:border-rose-300 hover:bg-rose-50/80',
-    activeClass: 'border-rose-500 bg-rose-50 text-rose-800 ring-2 ring-rose-400/40 shadow-xs',
+    colorClass: 'border-slate-200 bg-slate-100 text-slate-700 hover:border-slate-300 hover:bg-orange-50',
+    activeClass: 'border-slate-500 bg-slate-100 text-slate-800 ring-2 ring-slate-300 shadow-xs',
     categories: [
       'Payroll & Salary Slip Query',
       'HR Letter & Employment Verification',
@@ -39,8 +39,8 @@ const DEPARTMENTS = [
     label: 'DevOps & Cloud',
     subtext: 'AWS/GCP, CI/CD, Servers & SSH',
     icon: Terminal,
-    colorClass: 'border-indigo-200 bg-indigo-50/50 text-indigo-700 hover:border-indigo-300 hover:bg-indigo-50/80',
-    activeClass: 'border-indigo-500 bg-indigo-50 text-indigo-800 ring-2 ring-indigo-400/40 shadow-xs',
+    colorClass: 'border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:bg-orange-50/40',
+    activeClass: 'border-orange-500 bg-orange-50 text-orange-800 ring-2 ring-orange-400/30 shadow-xs',
     categories: [
       'AWS / Cloud IAM & Credentials',
       'CI/CD & Deployment Pipeline',
@@ -55,8 +55,8 @@ const DEPARTMENTS = [
     label: 'IT Support',
     subtext: 'Laptops, Monitors, Wi-Fi & Licenses',
     icon: Laptop,
-    colorClass: 'border-sky-200 bg-sky-50/50 text-sky-700 hover:border-sky-300 hover:bg-sky-50/80',
-    activeClass: 'border-sky-500 bg-sky-50 text-sky-800 ring-2 ring-sky-400/40 shadow-xs',
+    colorClass: 'border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:bg-orange-50/40',
+    activeClass: 'border-orange-500 bg-orange-50 text-orange-800 ring-2 ring-orange-400/30 shadow-xs',
     categories: [
       'Laptop Hardware & Repair Issue',
       'External Monitor & Peripherals',
@@ -71,8 +71,8 @@ const DEPARTMENTS = [
     label: 'General Inquiry',
     subtext: 'Facilities, Admin, Travel & Operations',
     icon: HelpCircle,
-    colorClass: 'border-amber-200 bg-amber-50/50 text-amber-800 hover:border-amber-300 hover:bg-amber-50/80',
-    activeClass: 'border-amber-500 bg-amber-50 text-amber-900 ring-2 ring-amber-400/40 shadow-xs',
+    colorClass: 'border-orange-200 bg-orange-50 text-orange-800 hover:border-orange-300 hover:bg-orange-50',
+    activeClass: 'border-orange-500 bg-orange-50 text-orange-900 ring-2 ring-orange-400 shadow-xs',
     categories: [
       'General Workplace Inquiry',
       'Office Facilities & Workstation',
@@ -86,9 +86,9 @@ const DEPARTMENTS = [
 
 const PRIORITIES = [
   { id: 'Low', label: 'Low', pillClass: 'bg-slate-100 text-slate-700 border-slate-200' },
-  { id: 'Medium', label: 'Medium', pillClass: 'bg-blue-50 text-blue-700 border-blue-200' },
-  { id: 'High', label: 'High', pillClass: 'bg-amber-50 text-amber-800 border-amber-200' },
-  { id: 'Urgent', label: 'Urgent', pillClass: 'bg-rose-50 text-rose-700 border-rose-300' },
+  { id: 'Medium', label: 'Medium', pillClass: 'bg-orange-50 text-orange-700 border-orange-200' },
+  { id: 'High', label: 'High', pillClass: 'bg-orange-50 text-orange-800 border-orange-200' },
+  { id: 'Urgent', label: 'Urgent', pillClass: 'bg-slate-100 text-slate-700 border-slate-300' },
 ];
 
 export default function RaiseTicketForm({
@@ -175,7 +175,7 @@ export default function RaiseTicketForm({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
             <LifeBuoy size={13} /> Odoo 14 Live Helpdesk
           </span>
         </div>
@@ -184,9 +184,9 @@ export default function RaiseTicketForm({
       {/* Main Form Card */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
         {/* Card Header Banner */}
-        <div className="px-6 py-5 bg-[#EADCF8] text-slate-900 border-b border-[#D7C0E0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="px-6 py-5 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#D7C0E0] shadow-xs shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#FED7AA] shadow-xs shrink-0">
               <LifeBuoy size={22} className="text-slate-900" />
             </div>
             <div>
@@ -203,15 +203,15 @@ export default function RaiseTicketForm({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 md:p-8 space-y-7">
           {/* Requester Identity Strip */}
-          <div className="bg-gradient-to-r from-slate-50 to-indigo-50/30 border border-slate-200/90 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-gradient-to-r from-[#FFF7ED]/70 to-white border border-orange-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-500 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-2xs">
+              <div className="w-10 h-10 rounded-xl bg-orange-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-2xs">
                 {avatarInitials}
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-bold text-slate-900">{clientName}</span>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                  <span className="text-[10px] font-bold text-orange-700 bg-orange-50 border border-orange-200 px-2 py-0.5 rounded-md">
                     Authenticated Employee
                   </span>
                 </div>
@@ -222,7 +222,7 @@ export default function RaiseTicketForm({
             </div>
             <div className="text-left sm:text-right">
               <span className="text-[11px] font-semibold text-slate-400 block">Department</span>
-              <span className="text-xs font-bold text-indigo-700">
+              <span className="text-xs font-bold text-orange-700">
                 {sessionUser?.department || 'LatitudeTechnoLabs'}
               </span>
             </div>
@@ -233,7 +233,7 @@ export default function RaiseTicketForm({
             <div className="flex items-center justify-between mb-2.5">
               <label className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
                 <span>1. Select Support Department</span>
-                <span className="text-rose-500">*</span>
+                <span className="text-slate-500">*</span>
               </label>
               <span className="text-[11px] text-slate-400">Choose the destination team</span>
             </div>
@@ -256,7 +256,7 @@ export default function RaiseTicketForm({
                         <Icon size={18} />
                       </div>
                       {isSelected ? (
-                        <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
+                        <CheckCircle2 size={18} className="text-orange-600 shrink-0" />
                       ) : (
                         <span className="w-4 h-4 rounded-full border border-slate-300"></span>
                       )}
@@ -275,12 +275,12 @@ export default function RaiseTicketForm({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
               <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
-                2. Issue Category <span className="text-rose-500">*</span>
+                2. Issue Category <span className="text-slate-500">*</span>
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all cursor-pointer"
+                className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all cursor-pointer"
               >
                 {currentDeptObj.categories.map((cat) => (
                   <option key={cat} value={cat}>
@@ -292,7 +292,7 @@ export default function RaiseTicketForm({
 
             <div>
               <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
-                3. Priority Level <span className="text-rose-500">*</span>
+                3. Priority Level <span className="text-slate-500">*</span>
               </label>
               <div className="grid grid-cols-4 gap-2">
                 {PRIORITIES.map((p) => {
@@ -304,7 +304,7 @@ export default function RaiseTicketForm({
                       onClick={() => setPriority(p.id)}
                       className={`py-3 text-xs font-bold rounded-xl border text-center transition-all cursor-pointer ${
                         isSelected
-                          ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs scale-[1.02]'
+                          ? 'border-orange-600 bg-orange-600 text-white shadow-xs scale-[1.02]'
                           : `${p.pillClass} hover:border-slate-300 hover:bg-slate-50`
                       }`}
                     >
@@ -319,7 +319,7 @@ export default function RaiseTicketForm({
           {/* Section 3: Subject */}
           <div>
             <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
-              4. Ticket Subject <span className="text-rose-500">*</span>
+              4. Ticket Subject <span className="text-slate-500">*</span>
             </label>
             <input
               type="text"
@@ -335,7 +335,7 @@ export default function RaiseTicketForm({
                   ? 'e.g. Second monitor HDMI display adapter replacement'
                   : 'e.g. Workstation desk relocation & RFID access card activation'
               }
-              className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 placeholder:text-slate-400 transition-all"
+              className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 placeholder:text-slate-400 transition-all"
             />
           </div>
 
@@ -343,7 +343,7 @@ export default function RaiseTicketForm({
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                5. Detailed Description &amp; Attachments <span className="text-rose-500">*</span>
+                5. Detailed Description &amp; Attachments <span className="text-slate-500">*</span>
               </label>
               <span className="text-[11px] text-slate-400">
                 Supports formatting, code snippets, logs, screenshots, and files
@@ -361,7 +361,7 @@ export default function RaiseTicketForm({
           {/* Form Actions Footer */}
           <div className="pt-4 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2 text-slate-500 text-xs">
-              <AlertCircle size={15} className="text-indigo-600 shrink-0" />
+              <AlertCircle size={15} className="text-orange-600 shrink-0" />
               <span>
                 Ticket will be logged in Odoo 14 and routed to the <strong>{selectedDept}</strong> queue.
               </span>
@@ -379,7 +379,7 @@ export default function RaiseTicketForm({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="px-6 py-2.5 text-xs font-bold text-slate-900 bg-[#D7C0E0] hover:bg-[#EADCF8] border border-[#D7C0E0] rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                className="px-6 py-2.5 text-xs font-bold text-slate-900 bg-[#FED7AA] hover:bg-[#FFF7ED] border border-[#FED7AA] rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50"
               >
                 <Send size={15} />
                 <span>{isSubmitting ? 'Submitting to Odoo...' : 'Submit Support Ticket'}</span>

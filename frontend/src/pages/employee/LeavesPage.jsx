@@ -6,7 +6,7 @@ import Sidebar from '../../components/layout/Sidebar';
 import TopNavbar from '../../components/layout/TopNavbar';
 import LeavesCalendarView from '../../components/employee/LeavesCalendarView';
 import ApplyLeaveModal from '../../components/employee/ApplyLeaveModal';
-import { callOdooKw } from '../../services/api/apiSlice';
+import { callOdooKw, getEffectiveEmployeeId } from '../../services/api/apiSlice';
 import { getStoredSession } from '../../services/authService';
 import {
   Calendar as CalendarIcon,
@@ -23,104 +23,113 @@ export default function LeavesPage() {
 
   const user = getStoredSession();
 
-  // Dynamic live quotas & requests from Odoo backend
+  // Monthly leaves taken & requests from Odoo backend
   const [quotas, setQuotas] = useState([]);
   const [leaveHistory, setLeaveHistory] = useState([]);
 
   const loadLeavesData = async () => {
     try {
-      const stored = getStoredSession();
-      const empId = stored?.employee_id || 3;
+      const empId = await getEffectiveEmployeeId();
 
-      // 1. Fetch real allocations
-      const allocations = await callOdooKw('hr.leave.allocation', 'search_read', [[['employee_id', '=', empId]]], {
-        fields: ['name', 'holiday_status_id', 'number_of_days', 'state'],
-      }) || [];
+      // Fetch allocations and leaves live from Odoo
+      const [allocations, leaves] = await Promise.all([
+        callOdooKw(
+          'hr.leave.allocation',
+          'search_read',
+          [[['employee_id', '=', empId], ['state', '=', 'validate']]],
+          { fields: ['name', 'holiday_status_id', 'number_of_days'] }
+        ).catch(() => []),
+        callOdooKw('hr.leave', 'search_read', [[['employee_id', '=', empId]]], {
+          fields: ['id', 'holiday_status_id', 'number_of_days', 'request_date_from', 'request_date_to', 'state', 'name', 'notes'],
+          order: 'create_date desc',
+        }).catch(() => []),
+      ]);
 
-      // 2. Fetch real leaves
-      const leaves = await callOdooKw('hr.leave', 'search_read', [[['employee_id', '=', empId]]], {
-        fields: ['id', 'holiday_status_id', 'number_of_days', 'request_date_from', 'request_date_to', 'state', 'name', 'notes'],
-        order: 'create_date desc',
-      }) || [];
-
-      // Build live quotas
-      let totalPaidAllocated = 0;
-      let totalSickAllocated = 0;
-      let totalWfhAllocated = 0;
-      allocations.forEach((a) => {
-        const tname = (a.holiday_status_id ? a.holiday_status_id[1] : a.name || '').toLowerCase();
-        if (tname.includes('wfh') || tname.includes('work from home') || tname.includes('remote') || tname.includes('compensatory')) {
-          totalWfhAllocated += Number(a.number_of_days) || 0;
-        } else if (tname.includes('sick')) {
-          totalSickAllocated += Number(a.number_of_days) || 0;
-        } else if (tname.includes('paid') || tname.includes('casual')) {
-          totalPaidAllocated += Number(a.number_of_days) || 0;
+      let casualAllotted = 0;
+      let sickAllotted = 0;
+      let wfhAllotted = 0;
+      (Array.isArray(allocations) ? allocations : []).forEach((alloc) => {
+        const name = (alloc.holiday_status_id?.[1] || alloc.name || '').toLowerCase();
+        const days = Number(alloc.number_of_days) || 0;
+        if (name.includes('wfh') || name.includes('work from home') || name.includes('remote')) {
+          wfhAllotted += days;
+        } else if (name.includes('sick')) {
+          sickAllotted += days;
+        } else {
+          casualAllotted += days;
         }
       });
+      if (casualAllotted === 0) casualAllotted = 3;
+      if (sickAllotted === 0) sickAllotted = 3;
+      if (wfhAllotted === 0) wfhAllotted = 6;
 
-      // Baseline policy: Every employee has 3 Casual, 3 Sick, 6 WFH
-      if (totalPaidAllocated === 0) totalPaidAllocated = 3;
-      if (totalSickAllocated === 0) totalSickAllocated = 3;
-      if (totalWfhAllocated === 0) totalWfhAllocated = 6;
-
-      let totalPaidTaken = 0;
-      let totalSickTaken = 0;
-      let totalWfhTaken = 0;
-      leaves.forEach((l) => {
+      let paidUsed = 0;
+      let sickUsed = 0;
+      let wfhUsed = 0;
+      (Array.isArray(leaves) ? leaves : []).forEach((l) => {
         const tname = (l.holiday_status_id ? l.holiday_status_id[1] : '').toLowerCase();
-        if (l.state === 'validate' || l.state === 'confirm') {
+        if (l.state === 'validate' || l.state === 'validate1' || l.state === 'confirm') {
+          const days = Number(l.number_of_days) || 0;
+          if (days <= 0) return;
           if (tname.includes('wfh') || tname.includes('work from home') || tname.includes('remote') || tname.includes('compensatory')) {
-            totalWfhTaken += Number(l.number_of_days) || 0;
+            wfhUsed += days;
           } else if (tname.includes('sick')) {
-            totalSickTaken += Number(l.number_of_days) || 0;
+            sickUsed += days;
           } else {
-            totalPaidTaken += Number(l.number_of_days) || 0;
+            paidUsed += days;
           }
         }
       });
 
-      const calculatedQuotas = [
+      const casualLeft = Math.max(0, casualAllotted - paidUsed);
+      const sickLeft = Math.max(0, sickAllotted - sickUsed);
+      const wfhLeft = Math.max(0, wfhAllotted - wfhUsed);
+
+      const quotaCards = [
         {
           id: 'paid',
-          title: 'Casual Time Off 2026',
-          fraction: `${Math.max(0, totalPaidAllocated - totalPaidTaken)} / ${totalPaidAllocated} Days`,
-          takenText: `${totalPaidTaken} taken (3 Allotted / Year)`,
-          cardBg: 'bg-[#fffbeb] border-[#fde68a]',
-          accentColor: 'text-amber-900',
-          fractionColor: 'text-amber-800',
+          title: 'Casual Leave',
+          left: casualLeft,
+          allotted: casualAllotted,
+          used: paidUsed,
+          cardBg: 'bg-white border-slate-200/90',
+          accentColor: 'text-slate-700',
+          fractionColor: 'text-slate-900',
           icon: Sparkles,
-          iconBg: 'bg-amber-100 text-amber-700',
-          progressPct: totalPaidAllocated > 0 ? Math.round(((totalPaidAllocated - totalPaidTaken) / totalPaidAllocated) * 100) : 0,
-          progressColor: 'bg-amber-500',
+          iconBg: 'bg-orange-50 text-orange-600 border border-orange-100',
+          progressPct: casualAllotted > 0 ? Math.min(100, Math.round((casualLeft / casualAllotted) * 100)) : 0,
+          progressColor: 'bg-orange-500',
         },
         {
           id: 'sick',
-          title: 'Sick Time Off 2026',
-          fraction: `${Math.max(0, totalSickAllocated - totalSickTaken)} / ${totalSickAllocated} Days`,
-          takenText: `${totalSickTaken} taken (3 Allotted / Year)`,
-          cardBg: 'bg-[#f0fdf4] border-[#bbf7d0]',
-          accentColor: 'text-emerald-900',
-          fractionColor: 'text-emerald-800',
+          title: 'Sick Leave',
+          left: sickLeft,
+          allotted: sickAllotted,
+          used: sickUsed,
+          cardBg: 'bg-white border-slate-200/90',
+          accentColor: 'text-slate-700',
+          fractionColor: 'text-slate-900',
           icon: HeartPulse,
-          iconBg: 'bg-emerald-100 text-emerald-700',
-          progressPct: totalSickAllocated > 0 ? Math.round(((totalSickAllocated - totalSickTaken) / totalSickAllocated) * 100) : 0,
-          progressColor: 'bg-emerald-600',
+          iconBg: 'bg-orange-50 text-orange-600 border border-orange-100',
+          progressPct: sickAllotted > 0 ? Math.min(100, Math.round((sickLeft / sickAllotted) * 100)) : 0,
+          progressColor: 'bg-orange-500',
         },
         {
           id: 'wfh',
-          title: 'Work From Home (WFH) 2026',
-          fraction: `${Math.max(0, totalWfhAllocated - totalWfhTaken)} / ${totalWfhAllocated} Days`,
-          takenText: `${totalWfhTaken} taken (6 Allotted / Year)`,
-          cardBg: 'bg-[#faf5ff] border-[#e9d5ff]',
-          accentColor: 'text-purple-900',
-          fractionColor: 'text-purple-800',
+          title: 'Work From Home (WFH)',
+          left: wfhLeft,
+          allotted: wfhAllotted,
+          used: wfhUsed,
+          cardBg: 'bg-white border-slate-200/90',
+          accentColor: 'text-slate-700',
+          fractionColor: 'text-slate-900',
           icon: Home,
-          iconBg: 'bg-purple-100 text-purple-700',
-          progressPct: totalWfhAllocated > 0 ? Math.round(((totalWfhAllocated - totalWfhTaken) / totalWfhAllocated) * 100) : 0,
-          progressColor: 'bg-purple-600',
+          iconBg: 'bg-orange-50 text-orange-600 border border-orange-100',
+          progressPct: wfhAllotted > 0 ? Math.min(100, Math.round((wfhLeft / wfhAllotted) * 100)) : 0,
+          progressColor: 'bg-orange-500',
         },
       ];
-      setQuotas(calculatedQuotas);
+      setQuotas(quotaCards);
 
       // Build live request history
       const formattedHistory = leaves.map((l) => {
@@ -128,7 +137,12 @@ export default function LeavesPage() {
         const start = l.request_date_from ? new Date(l.request_date_from).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : '';
         const end = l.request_date_to ? new Date(l.request_date_to).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : '';
         const dateRange = start === end || !end ? start : `${start} - ${end}`;
-        const statusLabel = l.state === 'validate' ? 'Approved' : l.state === 'refuse' ? 'Rejected' : 'Pending';
+        const statusLabel =
+          l.state === 'validate' || l.state === 'validate1'
+            ? 'Approved'
+            : l.state === 'refuse'
+            ? 'Rejected'
+            : 'Pending';
 
         return {
           id: String(l.id),
@@ -162,19 +176,19 @@ export default function LeavesPage() {
         <span
           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 border shadow-2xs leading-none ${
             isApproved
-              ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+              ? 'bg-orange-50 text-orange-800 border-orange-300'
               : isRejected
-              ? 'bg-rose-50 text-rose-800 border-rose-300'
-              : 'bg-amber-50 text-amber-800 border-amber-300'
+              ? 'bg-slate-100 text-slate-800 border-slate-300'
+              : 'bg-orange-50 text-orange-800 border-orange-300'
           }`}
         >
           <span
             className={`w-1.5 h-1.5 rounded-full shrink-0 ${
               isApproved
-                ? 'bg-emerald-500'
+                ? 'bg-orange-500'
                 : isRejected
-                ? 'bg-rose-500'
-                : 'bg-amber-500'
+                ? 'bg-slate-500'
+                : 'bg-orange-500'
             }`}
           />
           <span>{status}</span>
@@ -184,7 +198,7 @@ export default function LeavesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] flex text-slate-800">
+    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800">
       {/* 1. Sidebar Navigation */}
       <Sidebar activeTab="leaves" />
 
@@ -198,11 +212,8 @@ export default function LeavesPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
-                  Leaves &amp; Time Off Portal
+                  Leaves &amp; Time Off
                 </h1>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Track leave allocations, company holiday schedules, and time off status
-                </p>
               </div>
 
               <div className="flex items-center gap-3">
@@ -213,7 +224,7 @@ export default function LeavesPage() {
                     onClick={() => setActiveTab('table')}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       activeTab === 'table'
-                        ? 'bg-[#4338ca] text-white shadow-xs'
+                        ? 'bg-orange-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                     }`}
                   >
@@ -225,7 +236,7 @@ export default function LeavesPage() {
                     onClick={() => setActiveTab('calendar')}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       activeTab === 'calendar'
-                        ? 'bg-[#4338ca] text-white shadow-xs'
+                        ? 'bg-orange-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                     }`}
                   >
@@ -238,7 +249,7 @@ export default function LeavesPage() {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-[#4338ca] hover:bg-[#3730a3] shadow-xs shadow-indigo-100 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 shadow-xs shadow-orange-500/20 transition-all cursor-pointer"
                 >
                   <Plus size={15} strokeWidth={2.5} />
                   <span>Request Time Off</span>
@@ -267,21 +278,24 @@ export default function LeavesPage() {
                         </div>
                       </div>
 
-                      {/* Fraction Display: e.g. 1 / 3 Days */}
-                      <div className="flex items-baseline gap-1 my-1">
-                        <span className={`text-2xl font-black tracking-tight ${q.fractionColor}`}>
-                          {q.fraction}
+                      {/* Balance Display: Available / Allotted */}
+                      <div className="flex items-baseline justify-between gap-2 my-1">
+                        <div className="flex items-baseline gap-1">
+                          <span className={`text-2xl font-black tracking-tight ${q.fractionColor}`}>
+                            {q.left}
+                          </span>
+                          <span className="text-xs font-bold text-slate-400">
+                            / {q.allotted} {q.allotted === 1 ? 'Day' : 'Days'}
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-bold text-orange-600">
+                          {q.used} used
                         </span>
                       </div>
-
-                      {/* Subtext: 2 taken (Expire on 12/31/2026) */}
-                      <p className="text-[10px] font-medium text-slate-500">
-                        {q.takenText}
-                      </p>
                     </div>
 
                     {/* Progress Bar */}
-                    <div className="w-full bg-white/80 border border-slate-200/50 h-1.5 rounded-full overflow-hidden mt-2.5 shadow-inner">
+                    <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mt-2.5">
                       <div
                         className={`h-full rounded-full transition-all duration-500 ${q.progressColor}`}
                         style={{ width: `${q.progressPct}%` }}
@@ -297,21 +311,16 @@ export default function LeavesPage() {
               <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-3">
                 <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                    <div className="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 border border-orange-100 flex items-center justify-center shrink-0">
                       <Table size={15} />
                     </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900 tracking-tight leading-tight">
-                        My Time Off Requests
-                      </h3>
-                      <p className="text-[10px] text-slate-400 mt-0.5">
-                        Submitted applications and review status
-                      </p>
-                    </div>
+                    <h3 className="text-sm font-bold text-slate-900 tracking-tight leading-tight">
+                      My Time Off Requests
+                    </h3>
                   </div>
 
-                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs">
-                    {leaveHistory.length} Total Submissions
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200 shadow-2xs">
+                    {leaveHistory.length} Total
                   </span>
                 </div>
 
@@ -344,26 +353,33 @@ export default function LeavesPage() {
                               {item.title}
                             </td>
                             <td className="py-3.5 px-4 whitespace-nowrap">
-                              <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border whitespace-nowrap shadow-2xs ${
-                                  item.type === 'Work From Home'
-                                    ? 'bg-purple-50 text-purple-900 border-purple-200'
-                                    : item.type === 'Sick Leave 2026'
-                                    ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
-                                    : 'bg-amber-50 text-amber-900 border-amber-200'
-                                }`}
-                              >
-                                <span
-                                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                    item.type === 'Work From Home'
-                                      ? 'bg-purple-600'
-                                      : item.type === 'Sick Leave 2026'
-                                      ? 'bg-emerald-600'
-                                      : 'bg-amber-500'
-                                  }`}
-                                />
-                                {item.type}
-                              </span>
+                              {(() => {
+                                const tLower = (item.type || '').toLowerCase();
+                                const isWfh = tLower.includes('wfh') || tLower.includes('home');
+                                const isSick = tLower.includes('sick');
+                                return (
+                                  <span
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border whitespace-nowrap shadow-2xs ${
+                                      isWfh
+                                        ? 'bg-orange-50 text-orange-700 border-orange-200'
+                                        : isSick
+                                        ? 'bg-slate-100 text-slate-700 border-slate-200'
+                                        : 'bg-orange-50 text-orange-800 border-orange-200'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                        isWfh
+                                          ? 'bg-orange-500'
+                                          : isSick
+                                          ? 'bg-slate-600'
+                                          : 'bg-orange-500'
+                                      }`}
+                                    />
+                                    {item.type}
+                                  </span>
+                                );
+                              })()}
                             </td>
                             <td className="py-3.5 px-4 text-slate-600 font-medium whitespace-nowrap">
                               {item.dateRange}

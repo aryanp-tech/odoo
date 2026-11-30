@@ -49,7 +49,7 @@ export default function EmployeeManagementPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] flex text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800 font-sans antialiased">
       {/* 1. Sidebar */}
       <Sidebar activeTab="admin-employees" />
 
@@ -64,11 +64,21 @@ export default function EmployeeManagementPage() {
               <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5 mb-1">
                 <button
                   type="button"
-                  onClick={() => navigate(sessionUser?.role === 'hr_admin' ? '/' : '/admin')}
-                  className="hover:text-indigo-600 transition-colors flex items-center gap-1 cursor-pointer"
+                  onClick={() =>
+                    navigate(
+                      sessionUser?.role === 'hr_admin' || sessionUser?.role === 'hr_officer'
+                        ? '/hr'
+                        : '/admin'
+                    )
+                  }
+                  className="hover:text-orange-600 transition-colors flex items-center gap-1 cursor-pointer"
                 >
                   <ArrowLeft size={13} />
-                  <span>{sessionUser?.role === 'hr_admin' ? 'Home' : 'Super Admin'}</span>
+                  <span>
+                    {sessionUser?.role === 'hr_admin' || sessionUser?.role === 'hr_officer'
+                      ? 'HR Management'
+                      : 'Super Admin'}
+                  </span>
                 </button>
                 <span>/</span>
                 <span className="font-bold text-slate-800">Employee Directory &amp; Access</span>
@@ -76,15 +86,12 @@ export default function EmployeeManagementPage() {
               <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">
                 Manage Employees &amp; Credentials
               </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Create new employee accounts with roles, change employee details, and reset login passwords
-              </p>
             </div>
 
             <button
               type="button"
               onClick={() => setIsCreateOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-500/25 transition-all cursor-pointer self-start sm:self-auto"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-sm shadow-orange-500/20 transition-all cursor-pointer self-start sm:self-auto"
             >
               <UserPlus size={15} />
               <span>Create Employee</span>
@@ -94,20 +101,20 @@ export default function EmployeeManagementPage() {
           {/* Quick Metrics Bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
             <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Total Staff</span>
+              <span className="text-[11px] font-bold text-orange-700 uppercase tracking-wider block">Current Staff</span>
+              <span className="text-xl font-black text-slate-900 mt-1 block">{metrics.currentEmployees ?? metrics.activeEmployees}</span>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs">
+              <span className="text-[11px] font-bold text-orange-700 uppercase tracking-wider block">Past Employees</span>
+              <span className="text-xl font-black text-slate-900 mt-1 block">{metrics.pastEmployees ?? 0}</span>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs">
+              <span className="text-[11px] font-bold text-orange-700 uppercase tracking-wider block">Lead &amp; Admin</span>
+              <span className="text-xl font-black text-slate-900 mt-1 block">{metrics.adminAccounts ?? ((metrics.superAdmins || 0) + (metrics.hrAdmins || 0) + (metrics.itAdmins || 0) + (metrics.managers || 0))}</span>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs">
+              <span className="text-[11px] font-bold text-orange-700 uppercase tracking-wider block">Total Maintained</span>
               <span className="text-xl font-black text-slate-900 mt-1 block">{metrics.totalEmployees}</span>
-            </div>
-            <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Active Users</span>
-              <span className="text-xl font-black text-emerald-600 mt-1 block">{metrics.activeEmployees}</span>
-            </div>
-            <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Lead &amp; Admin</span>
-              <span className="text-xl font-black text-purple-600 mt-1 block">{metrics.adminAccounts}</span>
-            </div>
-            <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Departments</span>
-              <span className="text-xl font-black text-indigo-600 mt-1 block">{metrics.totalDepartments}</span>
             </div>
           </div>
 

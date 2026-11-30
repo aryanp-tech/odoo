@@ -78,7 +78,7 @@ export default function CompanyPollsCard({ poll = {} }) {
   };
 
   return (
-    <div className="bg-gradient-to-br from-[#fff7ed] via-[#ffedd5]/60 to-[#fed7aa]/40 border border-[#fed7aa] rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+    <div className="bg-gradient-to-br from-[#FFF7ED]/80 via-white to-white border border-orange-200/90 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
       {/* Header Row */}
       <div className="flex items-center justify-between gap-3 pb-3 border-b border-orange-200/60">
         <div className="flex items-center gap-2.5">
@@ -93,7 +93,7 @@ export default function CompanyPollsCard({ poll = {} }) {
         <span
           className={`text-xs font-bold px-2.5 py-0.5 rounded-full shadow-2xs ${
             hasVoted
-              ? 'bg-emerald-500 text-white'
+              ? 'bg-orange-500 text-white'
               : 'bg-white text-orange-800 border border-orange-200'
           }`}
         >
@@ -168,7 +168,7 @@ export default function CompanyPollsCard({ poll = {} }) {
                   )}
 
                   {isVoted && (
-                    <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px]">
+                    <span className="w-5 h-5 rounded-full bg-orange-500 text-white flex items-center justify-center text-[10px]">
                       <Check size={12} strokeWidth={3} />
                     </span>
                   )}
@@ -198,7 +198,7 @@ export default function CompanyPollsCard({ poll = {} }) {
         disabled={isLoading || !selectedOpt || (hasVoted && selectedOpt === poll.userVotedId)}
         className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer ${
           hasVoted && selectedOpt === poll.userVotedId
-            ? 'bg-emerald-600 text-white cursor-default'
+            ? 'bg-orange-600 text-white cursor-default'
             : 'bg-[#ea580c] hover:bg-[#c2410c] text-white disabled:opacity-50'
         }`}
       >

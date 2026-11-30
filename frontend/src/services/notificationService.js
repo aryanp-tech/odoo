@@ -3,65 +3,107 @@
 // Handles: IT Hardware Handover Alerts, PMS Reviews, Polls/Announcements,
 // Leave Approvals/Rejections, and Upcoming Birthday Announcements.
 
-const NOTIFICATIONS_STORAGE_KEY = 'latitude_enterprise_notifications_v1';
-const BIRTHDAY_CHECK_KEY = 'latitude_last_birthday_check';
+const NOTIFICATIONS_STORAGE_KEY = 'latitude_enterprise_notifications_v2';
+const BIRTHDAY_CHECK_KEY = 'latitude_last_birthday_check_v2';
+const EMPLOYEES_REGISTRY_KEY = 'latitude_enterprise_employees_v1';
+const OFFBOARDING_REGISTRY_KEY = 'latitude_offboarding_records';
 
-// Seed Initial Enterprise Notifications
+// Past / offboarded employees must no longer receive office notifications, polls, announcements, or PMS alerts
+function isActiveCurrentUser(user) {
+  if (!user) return false;
+  if (user.status === 'Inactive' || user.employmentStatus === 'past' || user.active === false) {
+    return false;
+  }
+
+  try {
+    const emailLower = (user.email || user.work_email || '').toLowerCase();
+    const uid = user.id !== undefined && user.id !== null ? String(user.id) : null;
+    const empId = user.employee_id !== undefined && user.employee_id !== null ? String(user.employee_id) : null;
+
+    const rawEmps = localStorage.getItem(EMPLOYEES_REGISTRY_KEY);
+    if (rawEmps) {
+      const emps = JSON.parse(rawEmps);
+      if (Array.isArray(emps)) {
+        const matched = emps.find(
+          (e) =>
+            (emailLower && (e.email || '').toLowerCase() === emailLower) ||
+            (uid && String(e.id) === uid) ||
+            (empId && String(e.employee_id) === empId)
+        );
+        if (matched && (matched.status === 'Inactive' || matched.employmentStatus === 'past' || matched.active === false)) {
+          return false;
+        }
+      }
+    }
+
+    const rawOff = localStorage.getItem(OFFBOARDING_REGISTRY_KEY);
+    if (rawOff) {
+      const offs = JSON.parse(rawOff);
+      if (Array.isArray(offs)) {
+        const offMatched = offs.find(
+          (o) =>
+            (emailLower && (o.email || '').toLowerCase() === emailLower) ||
+            (uid && String(o.employeeId) === uid) ||
+            (empId && String(o.employeeId) === empId)
+        );
+        if (offMatched) return false;
+      }
+    }
+  } catch {
+    // ignore storage read error
+  }
+  return true;
+}
+
+// Seed Initial Enterprise Notifications with precise, scannable main titles
 export const DEFAULT_NOTIFICATIONS = [
   {
     id: 'notif-bday-1',
     type: 'birthday',
-    title: '🎂 Upcoming Birthday Tomorrow!',
-    message: "Tomorrow (Nov 26) is Rohan Verma's (DevOps Engineer) birthday! Let's wish them a fantastic day ahead!",
+    title: "Rohan Verma's Birthday Tomorrow",
+    message: "Tomorrow (Nov 26) is Rohan Verma's (DevOps Engineer) birthday. Send them your warm wishes!",
     targetRole: 'all',
     targetUserId: null,
-    createdAt: new Date(Date.now() - 1000 * 60 * 35).toISOString(), // 35m ago
-    actionUrl: '/directory',
+    createdAt: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
+    actionUrl: '/overview',
     readBy: [],
-  },
-  {
-    id: 'notif-pms-1',
-    type: 'pms',
-    title: '🏆 Q4 Performance Review Cycle Dispatched',
-    message: 'HR has dispatched the Q4 Performance Review evaluation cycle. Please complete and submit your self-appraisal form before the due date.',
-    targetRole: 'all',
-    targetUserId: null,
-    createdAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(), // 2h ago
-    actionUrl: '/performance',
-    readBy: [],
+    dismissedBy: [],
   },
   {
     id: 'notif-poll-1',
     type: 'poll',
-    title: '📊 New Office Pulse Poll: Workplace Schedule 2027',
-    message: 'People Operations has published a new poll regarding hybrid workplace flexibility. Review and cast your vote today!',
+    title: 'Poll: Workplace Schedule 2027',
+    message: 'People Operations published a new poll on hybrid workplace flexibility. Cast your vote today.',
     targetRole: 'all',
     targetUserId: null,
-    createdAt: new Date(Date.now() - 1000 * 60 * 240).toISOString(), // 4h ago
-    actionUrl: '/voting',
+    createdAt: new Date(Date.now() - 1000 * 60 * 240).toISOString(),
+    actionUrl: '/polls',
     readBy: [],
+    dismissedBy: [],
   },
   {
     id: 'notif-it-1',
     type: 'it_hardware',
-    title: '💻 IT Device Allocation Needed: New Joiner',
-    message: 'New joiner Rahul Desai (Full Stack Software Engineer, Software Engineering) was onboarded. Please allocate and handover available laptop, mouse, and keyboard.',
+    title: 'IT Hardware Needed: Rahul Desai',
+    message: 'New joiner Rahul Desai (Full Stack Software Engineer) was onboarded. Allocate and hand over laptop, mouse, and keyboard.',
     targetRole: ['it_admin', 'it_officer', 'super_admin', 'cto'],
     targetUserId: null,
-    createdAt: new Date(Date.now() - 1000 * 60 * 360).toISOString(), // 6h ago
-    actionUrl: '/it',
+    createdAt: new Date(Date.now() - 1000 * 60 * 360).toISOString(),
+    actionUrl: '/it?tab=inventory',
     readBy: [],
+    dismissedBy: [],
   },
   {
     id: 'notif-leave-1',
     type: 'leave_status',
-    title: '🏖️ Leave Request Approved by HR',
-    message: 'Your recent Paid Time Off application (2 Days) has been reviewed and approved by HR Administration.',
+    title: 'Leave Approved: Paid Time Off (2 Days)',
+    message: 'Your Paid Time Off application (2 Days) has been reviewed and approved by HR Administration.',
     targetRole: 'all',
     targetUserId: null,
-    createdAt: new Date(Date.now() - 1000 * 60 * 720).toISOString(), // 12h ago
+    createdAt: new Date(Date.now() - 1000 * 60 * 720).toISOString(),
     actionUrl: '/leaves',
     readBy: [],
+    dismissedBy: [],
   },
 ];
 
@@ -71,12 +113,11 @@ export function getStoredNotifications() {
     const raw = localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch (e) {
     console.error('Failed to load notifications from storage', e);
   }
-  // Initialize with seed notifications
   saveStoredNotifications(DEFAULT_NOTIFICATIONS);
   return DEFAULT_NOTIFICATIONS;
 }
@@ -90,37 +131,42 @@ export function saveStoredNotifications(notifications) {
   }
 }
 
-// Get notifications filtered for the currently logged-in user
-export function getUserNotifications(user) {
-  const allNotifs = getStoredNotifications();
-  if (!user) return [];
-
+function isNotificationVisibleToUser(notif, user) {
+  if (!user || !isActiveCurrentUser(user)) return false;
   const userEmail = (user.email || '').toLowerCase();
   const userRole = user.role || 'employee';
-  const userId = user.id || user.employee_id;
+  const candidateIds = [user.id, user.employee_id].filter((v) => v !== undefined && v !== null).map(String);
+
+  // Exclude notifications dismissed/seen-and-closed by this user
+  if (userEmail && Array.isArray(notif.dismissedBy) && notif.dismissedBy.includes(userEmail)) {
+    return false;
+  }
+
+  // Direct user targeting
+  if (notif.targetUserId) {
+    const targetStr = String(notif.targetUserId).toLowerCase();
+    return candidateIds.includes(String(notif.targetUserId)) || (userEmail && targetStr === userEmail);
+  }
+
+  // Role targeting
+  if (!notif.targetRole || notif.targetRole === 'all') {
+    return true;
+  }
+  if (Array.isArray(notif.targetRole)) {
+    return notif.targetRole.includes(userRole);
+  }
+  return notif.targetRole === userRole;
+}
+
+// Get active (non-dismissed) notifications filtered for the currently logged-in current employee
+export function getUserNotifications(user) {
+  if (!user || !isActiveCurrentUser(user)) return [];
+  const allNotifs = getStoredNotifications();
+
+  const userEmail = (user.email || '').toLowerCase();
 
   return allNotifs
-    .filter((notif) => {
-      // 1. Direct user targeting
-      if (notif.targetUserId) {
-        if (
-          String(notif.targetUserId) === String(userId) ||
-          String(notif.targetUserId).toLowerCase() === userEmail
-        ) {
-          return true;
-        }
-        return false;
-      }
-
-      // 2. Role targeting
-      if (!notif.targetRole || notif.targetRole === 'all') {
-        return true;
-      }
-      if (Array.isArray(notif.targetRole)) {
-        return notif.targetRole.includes(userRole);
-      }
-      return notif.targetRole === userRole;
-    })
+    .filter((notif) => isNotificationVisibleToUser(notif, user))
     .map((notif) => ({
       ...notif,
       isRead: Array.isArray(notif.readBy) && notif.readBy.includes(userEmail),
@@ -150,12 +196,12 @@ export function createNotification({
     metadata,
     createdAt: new Date().toISOString(),
     readBy: [],
+    dismissedBy: [],
   };
 
-  const updated = [newNotif, ...current].slice(0, 100); // keep recent 100
+  const updated = [newNotif, ...current].slice(0, 100);
   saveStoredNotifications(updated);
 
-  // Dispatch live browser event for instant UI reaction
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
       new CustomEvent('latitude_notification_update', { detail: newNotif })
@@ -173,10 +219,30 @@ export function markNotificationAsRead(notifId, userEmail) {
   const updated = current.map((n) => {
     if (n.id === notifId) {
       const readBy = Array.isArray(n.readBy) ? [...n.readBy] : [];
-      if (!readBy.includes(cleanEmail)) {
-        readBy.push(cleanEmail);
-      }
+      if (!readBy.includes(cleanEmail)) readBy.push(cleanEmail);
       return { ...n, readBy };
+    }
+    return n;
+  });
+
+  saveStoredNotifications(updated);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('latitude_notification_update'));
+  }
+}
+
+// Dismiss (remove from notification box) a single notification for this user (on click or X button)
+export function dismissNotification(notifId, userEmail) {
+  if (!userEmail) return;
+  const cleanEmail = userEmail.toLowerCase();
+  const current = getStoredNotifications();
+  const updated = current.map((n) => {
+    if (n.id === notifId) {
+      const readBy = Array.isArray(n.readBy) ? [...n.readBy] : [];
+      const dismissedBy = Array.isArray(n.dismissedBy) ? [...n.dismissedBy] : [];
+      if (!readBy.includes(cleanEmail)) readBy.push(cleanEmail);
+      if (!dismissedBy.includes(cleanEmail)) dismissedBy.push(cleanEmail);
+      return { ...n, readBy, dismissedBy };
     }
     return n;
   });
@@ -194,9 +260,7 @@ export function markAllNotificationsAsRead(userEmail) {
   const current = getStoredNotifications();
   const updated = current.map((n) => {
     const readBy = Array.isArray(n.readBy) ? [...n.readBy] : [];
-    if (!readBy.includes(cleanEmail)) {
-      readBy.push(cleanEmail);
-    }
+    if (!readBy.includes(cleanEmail)) readBy.push(cleanEmail);
     return { ...n, readBy };
   });
 
@@ -206,45 +270,73 @@ export function markAllNotificationsAsRead(userEmail) {
   }
 }
 
-// Automated Birthday Checker (runs on app load)
-// Checks if any employee has a birthday tomorrow and announces it to all employees!
+// Dismiss all visible notifications for user
+export function dismissAllNotifications(user) {
+  if (!user?.email) return;
+  const cleanEmail = user.email.toLowerCase();
+  const current = getStoredNotifications();
+  const updated = current.map((n) => {
+    if (!isNotificationVisibleToUser(n, user)) return n;
+    const readBy = Array.isArray(n.readBy) ? [...n.readBy] : [];
+    const dismissedBy = Array.isArray(n.dismissedBy) ? [...n.dismissedBy] : [];
+    if (!readBy.includes(cleanEmail)) readBy.push(cleanEmail);
+    if (!dismissedBy.includes(cleanEmail)) dismissedBy.push(cleanEmail);
+    return { ...n, readBy, dismissedBy };
+  });
+
+  saveStoredNotifications(updated);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('latitude_notification_update'));
+  }
+}
+
+// Automated Birthday Checker (runs once per day)
 export function checkUpcomingBirthdays(employees = []) {
   try {
     const today = new Date();
     const todayStr = today.toISOString().split('T')[0];
     const lastCheck = localStorage.getItem(BIRTHDAY_CHECK_KEY);
 
-    // Run check once per calendar day
     if (lastCheck === todayStr) return;
 
-    // Calculate tomorrow's month and day
     const tomorrow = new Date(today);
     tomorrow.setDate(tomorrow.getDate() + 1);
     const tomMonth = String(tomorrow.getMonth() + 1).padStart(2, '0');
     const tomDay = String(tomorrow.getDate()).padStart(2, '0');
     const tomorrowMMDD = `${tomMonth}-${tomDay}`;
 
-    // Sample birthday roster for enterprise employees
     const BIRTHDAY_ROSTER = {
-      'rohan.verma': tomorrowMMDD, // Rohan Verma always has a birthday tomorrow for live testing
+      'rohan.verma': tomorrowMMDD,
       'ananya.joshi': '11-28',
       'priya.sharma': '12-05',
       'hardik.shah': '12-14',
       'aryan.patel': '08-15',
     };
 
+    const existing = getStoredNotifications();
+
     (employees || []).forEach((emp) => {
+      // Skip past / offboarded / inactive employees so birthday reminders only cover active current staff
+      if (emp.status === 'Inactive' || emp.employmentStatus === 'past' || emp.active === false) {
+        return;
+      }
       const key = (emp.email || emp.name || '').split('@')[0].toLowerCase().replace(/\s+/g, '.');
       const bday = BIRTHDAY_ROSTER[key] || emp.birthday;
 
       if (bday && bday.endsWith(tomorrowMMDD)) {
-        createNotification({
-          title: `🎂 Tomorrow is ${emp.name}'s Birthday!`,
-          message: `Tomorrow (${tomorrow.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}) is ${emp.name}'s (${emp.job_title || 'Team Member'}) birthday! Let's wish them a wonderful celebration and great year ahead!`,
-          type: 'birthday',
-          targetRole: 'all',
-          actionUrl: '/directory',
-        });
+        const preciseTitle = `${emp.name}'s Birthday Tomorrow`;
+        const alreadyExists = existing.some(
+          (n) => n.type === 'birthday' && n.title === preciseTitle && (n.createdAt || '').startsWith(todayStr)
+        );
+        if (!alreadyExists) {
+          createNotification({
+            title: preciseTitle,
+            message: `Tomorrow (${tomorrow.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}) is ${emp.name}'s (${emp.job_title || 'Team Member'}) birthday. Wish them a great year ahead!`,
+            type: 'birthday',
+            targetRole: 'all',
+            actionUrl: '/overview',
+          });
+        }
       }
     });
 

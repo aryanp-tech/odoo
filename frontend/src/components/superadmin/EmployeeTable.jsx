@@ -26,13 +26,24 @@ export default function EmployeeTable({
   onRefresh,
 }) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [employmentView, setEmploymentView] = useState('current'); // 'current' | 'past' | 'all'
   const [selectedRole, setSelectedRole] = useState('all');
   const [selectedDept, setSelectedDept] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
 
+  const isPastEmp = (emp) => emp.status === 'Inactive' || emp.employmentStatus === 'past' || emp.active === false;
+
+  const currentCount = useMemo(() => employees.filter((e) => !isPastEmp(e)).length, [employees]);
+  const pastCount = useMemo(() => employees.filter(isPastEmp).length, [employees]);
+
   // Filtered list
   const filteredEmployees = useMemo(() => {
     return employees.filter((emp) => {
+      // 0. Current vs Past Company Employees Filter
+      const past = isPastEmp(emp);
+      if (employmentView === 'current' && past) return false;
+      if (employmentView === 'past' && !past) return false;
+
       // 1. Search filter
       const q = searchQuery.toLowerCase().trim();
       if (q) {
@@ -54,7 +65,7 @@ export default function EmployeeTable({
 
       return true;
     });
-  }, [employees, searchQuery, selectedRole, selectedDept, selectedStatus]);
+  }, [employees, employmentView, searchQuery, selectedRole, selectedDept, selectedStatus]);
 
   const handleDelete = (id, name) => {
     if (window.confirm(`Are you sure you want to permanently remove employee "${name}"?`)) {
@@ -90,37 +101,37 @@ export default function EmployeeTable({
     const badges = [];
 
     if (perms.admin_access === 'super_admin') {
-      badges.push({ label: 'Full Super Admin', bg: 'bg-indigo-50 text-indigo-700 border-indigo-200' });
+      badges.push({ label: 'Full Super Admin', bg: 'bg-orange-50 text-orange-700 border-orange-200' });
     } else if (perms.admin_access === 'settings') {
-      badges.push({ label: 'Settings Admin', bg: 'bg-purple-50 text-purple-700 border-purple-200' });
+      badges.push({ label: 'Settings Admin', bg: 'bg-orange-50 text-orange-700 border-orange-200' });
     }
 
     if (perms.employees === 'admin') {
-      badges.push({ label: 'HR Administrator', bg: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200' });
+      badges.push({ label: 'HR Administrator', bg: 'bg-orange-50 text-orange-700 border-orange-200' });
     } else if (perms.employees === 'officer') {
-      badges.push({ label: 'HR Officer', bg: 'bg-sky-50 text-sky-700 border-sky-200' });
+      badges.push({ label: 'HR Officer', bg: 'bg-orange-50 text-orange-700 border-orange-200' });
     }
 
     if (perms.time_off === 'admin' || perms.time_off === 'all_approver') {
-      badges.push({ label: 'Leave Approver', bg: 'bg-emerald-50 text-emerald-700 border-emerald-200' });
+      badges.push({ label: 'Leave Approver', bg: 'bg-orange-50 text-orange-700 border-orange-200' });
     }
 
     if (perms.it_tickets === 'admin') {
-      badges.push({ label: 'IT Admin', bg: 'bg-rose-50 text-rose-700 border-rose-200' });
+      badges.push({ label: 'IT Admin', bg: 'bg-orange-50 text-orange-700 border-orange-200' });
     } else if (perms.it_tickets === 'officer') {
-      badges.push({ label: 'IT Officer', bg: 'bg-teal-50 text-teal-700 border-teal-200' });
+      badges.push({ label: 'IT Officer', bg: 'bg-orange-50 text-orange-700 border-orange-200' });
     }
 
     if (perms.equipment === 'manager') {
-      badges.push({ label: 'Assets Manager', bg: 'bg-cyan-50 text-cyan-700 border-cyan-200' });
+      badges.push({ label: 'Assets Manager', bg: 'bg-orange-50 text-orange-700 border-orange-200' });
     }
 
     if (perms.projects === 'admin') {
-      badges.push({ label: 'Project Admin', bg: 'bg-blue-50 text-blue-700 border-blue-200' });
+      badges.push({ label: 'Project Admin', bg: 'bg-orange-50 text-orange-700 border-orange-200' });
     }
 
     if (perms.timesheets === 'approver' || perms.timesheets === 'admin') {
-      badges.push({ label: 'Timesheet Sign-off', bg: 'bg-amber-50 text-amber-700 border-amber-200' });
+      badges.push({ label: 'Timesheet Sign-off', bg: 'bg-orange-50 text-orange-700 border-orange-200' });
     }
 
     if (badges.length === 0) {
@@ -148,6 +159,49 @@ export default function EmployeeTable({
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col">
+      {/* 0. Current vs Past Company Employees Strip */}
+      <div className="px-4 sm:px-5 pt-4 pb-2 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 p-1 bg-white rounded-xl border border-slate-200 text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => setEmploymentView('current')}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              employmentView === 'current'
+                ? 'bg-orange-50 text-orange-800 border border-orange-200 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Current Employees ({currentCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setEmploymentView('past')}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              employmentView === 'past'
+                ? 'bg-slate-100 text-slate-800 border border-slate-200 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Past Employees ({pastCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setEmploymentView('all')}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              employmentView === 'all'
+                ? 'bg-orange-50 text-orange-700 border border-orange-200 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            All Records ({employees.length})
+          </button>
+        </div>
+
+        <span className="text-[11px] font-semibold text-slate-500">
+          Showing {filteredEmployees.length} {employmentView === 'past' ? 'former' : employmentView === 'current' ? 'current' : ''} staff by role
+        </span>
+      </div>
+
       {/* 1. Header Toolbar */}
       <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         {/* Search Input */}
@@ -158,7 +212,7 @@ export default function EmployeeTable({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by name, email, badge ID, title..."
-            className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all placeholder:text-slate-400"
+            className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all placeholder:text-slate-400"
           />
         </div>
 
@@ -168,7 +222,7 @@ export default function EmployeeTable({
           <select
             value={selectedRole}
             onChange={(e) => setSelectedRole(e.target.value)}
-            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-hidden focus:border-indigo-600 transition-all cursor-pointer"
+            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-hidden focus:border-orange-500 transition-all cursor-pointer"
           >
             <option value="all">All Roles</option>
             {SYSTEM_ROLES.map((r) => (
@@ -182,7 +236,7 @@ export default function EmployeeTable({
           <select
             value={selectedDept}
             onChange={(e) => setSelectedDept(e.target.value)}
-            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-hidden focus:border-indigo-600 transition-all cursor-pointer max-w-[160px] truncate"
+            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-hidden focus:border-orange-500 transition-all cursor-pointer max-w-[160px] truncate"
           >
             <option value="all">All Departments</option>
             {DEPARTMENTS.map((dept) => (
@@ -196,7 +250,7 @@ export default function EmployeeTable({
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-hidden focus:border-indigo-600 transition-all cursor-pointer"
+            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-hidden focus:border-orange-500 transition-all cursor-pointer"
           >
             <option value="all">All Status</option>
             <option value="Active">Active</option>
@@ -208,7 +262,7 @@ export default function EmployeeTable({
           <button
             type="button"
             onClick={onCreateNew}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-xl shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl shadow-sm shadow-orange-500/20 transition-all cursor-pointer"
           >
             <Plus size={14} />
             <span>Create Employee</span>
@@ -246,7 +300,7 @@ export default function EmployeeTable({
                   {/* Name + Email + Avatar */}
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center shrink-0 shadow-2xs overflow-hidden">
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-orange-500 to-orange-600 text-white font-bold flex items-center justify-center shrink-0 shadow-2xs overflow-hidden">
                         {emp.photo ? (
                           <img src={emp.photo} alt={emp.name} className="w-full h-full object-cover" />
                         ) : (
@@ -257,7 +311,7 @@ export default function EmployeeTable({
                         <div className="font-bold text-slate-900 truncate flex items-center gap-1.5">
                           <span>{emp.name}</span>
                           {emp.role === 'super_admin' && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-indigo-600" title="Super Admin"></span>
+                            <span className="w-1.5 h-1.5 rounded-full bg-orange-600" title="Super Admin"></span>
                           )}
                         </div>
                         <div className="text-[11px] text-slate-500 font-mono truncate">{emp.email}</div>
@@ -283,22 +337,35 @@ export default function EmployeeTable({
 
                   {/* Status */}
                   <td className="py-3 px-4 whitespace-nowrap">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                        emp.status === 'Active'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : emp.status === 'On Leave'
-                          ? 'bg-amber-50 text-amber-700 border-amber-200'
-                          : 'bg-slate-100 text-slate-600 border-slate-200'
-                      }`}
-                    >
+                    <div className="flex flex-col items-start gap-0.5">
                       <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          emp.status === 'Active' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                          isPastEmp(emp)
+                            ? 'bg-slate-100 text-slate-700 border-slate-200'
+                            : emp.status === 'Active'
+                            ? 'bg-orange-50 text-orange-700 border-orange-200'
+                            : emp.status === 'On Leave'
+                            ? 'bg-orange-50 text-orange-700 border-orange-200'
+                            : 'bg-slate-100 text-slate-600 border-slate-200'
                         }`}
-                      ></span>
-                      <span>{emp.status}</span>
-                    </span>
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            isPastEmp(emp)
+                              ? 'bg-slate-500'
+                              : emp.status === 'Active'
+                              ? 'bg-orange-500 animate-pulse'
+                              : 'bg-slate-400'
+                          }`}
+                        ></span>
+                        <span>{isPastEmp(emp) ? 'Past Employee' : emp.status}</span>
+                      </span>
+                      {isPastEmp(emp) && emp.leftDate && (
+                        <span className="text-[10px] text-slate-400 font-medium">
+                          Left: {emp.leftDate}
+                        </span>
+                      )}
+                    </div>
                   </td>
 
                   {/* Actions */}
@@ -309,7 +376,7 @@ export default function EmployeeTable({
                         type="button"
                         onClick={() => onEdit(emp)}
                         title="Edit Profile & Permissions Matrix"
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-orange-600 hover:bg-orange-50 transition-colors cursor-pointer"
                       >
                         <Edit2 size={14} />
                       </button>
@@ -319,7 +386,7 @@ export default function EmployeeTable({
                         type="button"
                         onClick={() => onChangePassword(emp)}
                         title="Change Login Password"
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-orange-600 hover:bg-orange-50 transition-colors cursor-pointer"
                       >
                         <KeyRound size={14} />
                       </button>
@@ -329,7 +396,7 @@ export default function EmployeeTable({
                         type="button"
                         onClick={() => handleDelete(emp.id, emp.name)}
                         title="Delete Employee"
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-orange-50 transition-colors cursor-pointer"
                       >
                         <Trash2 size={14} />
                       </button>

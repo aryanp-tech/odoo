@@ -46,10 +46,20 @@ export default function ApplyLeaveModal({ isOpen, onClose }) {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setFormData((prev) => {
+      const next = { ...prev, [name]: value };
+      if (name === 'startDate' && next.endDate < value) {
+        next.endDate = value;
+      }
+      if (name === 'startDate' || name === 'endDate') {
+        const sDt = new Date(`${next.startDate}T00:00:00`);
+        const eDt = new Date(`${next.endDate}T00:00:00`);
+        if (!isNaN(sDt) && !isNaN(eDt) && eDt >= sDt) {
+          next.days = Math.round((eDt - sDt) / 86400000) + 1;
+        }
+      }
+      return next;
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -80,16 +90,13 @@ export default function ApplyLeaveModal({ isOpen, onClose }) {
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold text-xs shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-orange-50 text-orange-600 border border-orange-100 flex items-center justify-center font-bold text-xs shrink-0">
               <Calendar size={16} />
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900">
                 Apply for Time Off / Leave
               </h3>
-              <p className="text-[11px] text-slate-400">
-                Submit time-off or remote work request
-              </p>
             </div>
           </div>
           <button
@@ -112,27 +119,19 @@ export default function ApplyLeaveModal({ isOpen, onClose }) {
               name="leaveType"
               value={formData.leaveType}
               onChange={handleChange}
-              className="w-full bg-[#f8fafc] text-xs font-semibold text-slate-800 rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-100 outline-none transition-all cursor-pointer"
+              className="w-full bg-[#f8fafc] text-xs font-semibold text-slate-800 rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none transition-all cursor-pointer"
             >
               {leaveTypes.length > 0 ? (
-                leaveTypes.map((type) => {
-                  const tname = type.name.toLowerCase();
-                  let quotaInfo = '';
-                  if (tname.includes('paid') || tname.includes('casual')) quotaInfo = ' (3 Days Allotted)';
-                  else if (tname.includes('sick')) quotaInfo = ' (3 Days Allotted)';
-                  else if (tname.includes('wfh') || tname.includes('work from home')) quotaInfo = ' (6 Days Allotted)';
-
-                  return (
-                    <option key={type.id} value={type.id}>
-                      {type.name}{quotaInfo}
-                    </option>
-                  );
-                })
+                leaveTypes.map((type) => (
+                  <option key={type.id} value={type.id}>
+                    {type.name}
+                  </option>
+                ))
               ) : (
                 <>
-                  <option value="1">Paid / Casual Time Off (3 Days Allotted)</option>
-                  <option value="2">Sick Time Off (3 Days Allotted)</option>
-                  <option value="5">Work From Home - WFH (6 Days Allotted)</option>
+                  <option value="1">Paid / Casual Time Off</option>
+                  <option value="2">Sick Time Off</option>
+                  <option value="5">Work From Home (WFH)</option>
                   <option value="3">Compensatory Days</option>
                 </>
               )}
@@ -151,7 +150,7 @@ export default function ApplyLeaveModal({ isOpen, onClose }) {
                 value={formData.startDate}
                 onChange={handleChange}
                 required
-                className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-100 outline-none"
+                className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none"
               />
             </div>
             <div>
@@ -164,7 +163,7 @@ export default function ApplyLeaveModal({ isOpen, onClose }) {
                 value={formData.endDate}
                 onChange={handleChange}
                 required
-                className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-100 outline-none"
+                className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none"
               />
             </div>
           </div>
@@ -182,7 +181,7 @@ export default function ApplyLeaveModal({ isOpen, onClose }) {
               value={formData.days}
               onChange={handleChange}
               required
-              className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-100 outline-none"
+              className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none"
             />
           </div>
 
@@ -197,7 +196,7 @@ export default function ApplyLeaveModal({ isOpen, onClose }) {
               value={formData.reason}
               onChange={handleChange}
               placeholder="Provide context for your leave request..."
-              className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 placeholder:text-slate-400 rounded-xl p-3 border border-slate-200 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-100 outline-none resize-none"
+              className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 placeholder:text-slate-400 rounded-xl p-3 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none resize-none"
             />
           </div>
 
@@ -213,7 +212,7 @@ export default function ApplyLeaveModal({ isOpen, onClose }) {
             <button
               type="submit"
               disabled={isLoading}
-              className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#4338ca] hover:bg-[#3730a3] shadow-xs shadow-indigo-100 transition-all cursor-pointer disabled:opacity-50"
+              className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 shadow-xs shadow-orange-500/20 transition-all cursor-pointer disabled:opacity-50"
             >
               {isLoading ? 'Submitting...' : 'Submit Application'}
             </button>

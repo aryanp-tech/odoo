@@ -18,7 +18,7 @@ export default function EditAttendanceModal({ modalData, onClose, onSave }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
-        <div className="p-5 bg-[#DDEBF7] text-slate-900 border-b border-[#D6EAF8] flex items-center justify-between">
+        <div className="p-5 bg-gradient-to-r from-[#FFF7ED] via-white to-white text-slate-900 border-b border-orange-100 flex items-center justify-between">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Edit Employee Attendance</h3>
             <p className="text-[11px] text-slate-700">{empName}</p>
@@ -66,7 +66,7 @@ export default function EditAttendanceModal({ modalData, onClose, onSave }) {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-[#D4E6F1] hover:bg-[#D6EAF8] text-slate-900 border border-[#D4E6F1] font-bold cursor-pointer transition-colors shadow-xs"
+              className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white border border-orange-600 font-bold cursor-pointer transition-colors shadow-xs"
             >
               Save Changes
             </button>

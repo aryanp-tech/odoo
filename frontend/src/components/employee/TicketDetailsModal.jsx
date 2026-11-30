@@ -17,6 +17,8 @@ import {
   File,
   Eye,
   Download,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -30,6 +32,7 @@ export default function TicketDetailsModal({
   const [replyText, setReplyText] = useState('');
   const [previewMedia, setPreviewMedia] = useState(null);
   const [localActivity, setLocalActivity] = useState(() => ticket?.activity || []);
+  const [isFullScreen, setIsFullScreen] = useState(false);
 
   if (!isOpen || !ticket) return null;
 
@@ -58,27 +61,27 @@ export default function TicketDetailsModal({
   const getDeptBadge = (dept) => {
     if (dept === 'HR') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
           <Users size={12} /> HR
         </span>
       );
     }
     if (dept === 'DevOps') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200">
           <Terminal size={12} /> DevOps
         </span>
       );
     }
     if (dept === 'General') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-orange-50 text-orange-800 border border-orange-200">
           <HelpCircle size={12} /> General Inquiry
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
         <Laptop size={12} /> IT Support
       </span>
     );
@@ -86,13 +89,13 @@ export default function TicketDetailsModal({
 
   const getPriorityBadge = (p) => {
     if (p === 'Urgent') {
-      return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-200">Urgent</span>;
+      return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">Urgent</span>;
     }
     if (p === 'High') {
-      return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">High</span>;
+      return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-200">High</span>;
     }
     if (p === 'Medium') {
-      return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700 border border-blue-200">Medium</span>;
+      return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700 border border-orange-200">Medium</span>;
     }
     return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">Low</span>;
   };
@@ -100,20 +103,20 @@ export default function TicketDetailsModal({
   const getStatusBadge = (s) => {
     if (s === 'Resolved') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200">
           <CheckCircle2 size={12} /> Resolved
         </span>
       );
     }
     if (s === 'In Progress') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200">
           <Clock size={12} /> In Progress
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200">
         <AlertTriangle size={12} /> Open
       </span>
     );
@@ -124,25 +127,45 @@ export default function TicketDetailsModal({
   const attachmentsList = Array.isArray(ticket.attachments) ? ticket.attachments : [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/90 w-full max-w-3xl overflow-hidden flex flex-col max-h-[92vh]">
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150 ${
+        isFullScreen ? 'p-0' : 'p-4'
+      }`}
+    >
+      <div
+        className={`bg-white shadow-2xl border border-slate-200/90 overflow-hidden flex flex-col transition-all duration-150 ${
+          isFullScreen
+            ? 'w-screen h-screen max-w-none max-h-none rounded-none'
+            : 'rounded-2xl w-full max-w-3xl max-h-[92vh]'
+        }`}
+      >
         {/* Header */}
-        <div className="px-6 py-4 bg-[#EADCF8] text-slate-900 border-b border-[#D7C0E0] flex items-center justify-between shrink-0">
+        <div className="px-6 py-4 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-white/80 text-slate-900 border border-[#D7C0E0]">
+            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-white/80 text-slate-900 border border-[#FED7AA]">
               #{ticket.id}
             </span>
             <div className="text-sm font-bold text-slate-900 truncate max-w-lg">
               {ticket.subject}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-white/60 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
-          >
-            <X size={18} />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setIsFullScreen((prev) => !prev)}
+              title={isFullScreen ? 'Exit Full Screen' : 'Open Full Screen View'}
+              className="w-8 h-8 rounded-lg hover:bg-white/60 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              {isFullScreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-lg hover:bg-white/60 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         {/* Content */}
@@ -150,7 +173,7 @@ export default function TicketDetailsModal({
           {/* Top Requester Box (From Profile) */}
           <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-blue-500 text-white font-black flex items-center justify-center shrink-0 shadow-xs">
+              <div className="w-8 h-8 rounded-full bg-orange-600 text-white font-black flex items-center justify-center shrink-0 shadow-xs">
                 {clientName.charAt(0)}
               </div>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
@@ -160,7 +183,7 @@ export default function TicketDetailsModal({
                 </div>
                 <div>
                   <span className="text-slate-400 font-medium">Email: </span>
-                  <span className="font-bold text-indigo-600">{clientEmail}</span>
+                  <span className="font-bold text-orange-600">{clientEmail}</span>
                 </div>
               </div>
             </div>
@@ -235,7 +258,7 @@ export default function TicketDetailsModal({
                           </button>
                         </div>
                       ) : (
-                        <div className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 border border-indigo-100">
+                        <div className="w-10 h-10 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 border border-orange-100">
                           {file.name?.endsWith('.pdf') ? (
                             <FileText size={18} />
                           ) : (
@@ -266,7 +289,7 @@ export default function TicketDetailsModal({
                 {ticket.attachment && attachmentsList.length === 0 && (
                   <div className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                      <div className="w-9 h-9 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center">
                         <FileText size={16} />
                       </div>
                       <div>
@@ -305,11 +328,11 @@ export default function TicketDetailsModal({
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
                 placeholder="Add a reply note or question to this ticket..."
-                className="flex-1 text-xs font-medium text-slate-900 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="flex-1 text-xs font-medium text-slate-900 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
               />
               <button
                 type="submit"
-                className="px-4 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
+                className="px-4 py-2.5 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
               >
                 <Send size={13} /> Reply
               </button>
@@ -324,8 +347,8 @@ export default function TicketDetailsModal({
             onClick={handleToggleResolved}
             className={`px-4 py-2 text-xs font-bold rounded-xl border transition-colors cursor-pointer flex items-center gap-1.5 ${
               ticket.status === 'Resolved'
-                ? 'bg-amber-50 text-amber-700 border-amber-300 hover:bg-amber-100'
-                : 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
+                ? 'bg-orange-50 text-orange-700 border-orange-300 hover:bg-orange-100'
+                : 'bg-orange-50 text-orange-700 border-orange-300 hover:bg-orange-100'
             }`}
           >
             <CheckCircle2 size={14} />
@@ -351,7 +374,7 @@ export default function TicketDetailsModal({
             onClick={(e) => e.stopPropagation()}
             className="bg-white rounded-2xl max-w-2xl max-h-[85vh] overflow-hidden flex flex-col shadow-2xl"
           >
-            <div className="p-3 bg-[#EADCF8] text-slate-900 border-b border-[#D7C0E0] flex items-center justify-between">
+            <div className="p-3 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex items-center justify-between">
               <span className="text-xs font-bold truncate max-w-sm">{previewMedia.name}</span>
               <button
                 type="button"

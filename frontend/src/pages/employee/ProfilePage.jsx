@@ -4,10 +4,11 @@
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
 import Sidebar from '../../components/layout/Sidebar';
 import TopNavbar from '../../components/layout/TopNavbar';
 import { getStoredSession, saveSession } from '../../services/authService';
-import { callOdooKw } from '../../services/api/apiSlice';
+import { callOdooKw, apiSlice } from '../../services/api/apiSlice';
 import {
   getOnboardingRecords,
   updateOnboardingRecord,
@@ -36,13 +37,13 @@ import {
 import toast from 'react-hot-toast';
 
 export default function ProfilePage() {
+  const dispatch = useDispatch();
   const sessionUser = getStoredSession() || {};
   const fileInputRef = useRef(null);
 
   // Active tab defaults to 'work' matching Odoo 14 employee form
   const [activeTab, setActiveTab] = useState('work');
   const [isEditing, setIsEditing] = useState(false);
-  const [badgesList, setBadgesList] = useState([]);
   const [previewDoc, setPreviewDoc] = useState(null);
 
   // Live profile data matching Odoo 14 employee form view
@@ -81,16 +82,31 @@ export default function ProfilePage() {
     privateAddress: 'Ahmedabad, Gujarat, India',
     privateEmail: sessionUser?.email || '',
     privatePhone: '',
+    bankAccountNumber: '',
     pfAccount: true,
     universalAccountNo: '',
+    bloodGroup: '',
+    dateOfFormFilling: '',
     identificationNo: '',
+    identificationId: '',
     panNo: '',
+    kmHomeWork: '0',
     passportNo: '',
+    nationality: '',
     gender: 'Male',
     dateOfBirth: '',
+    placeOfBirth: '',
+    countryOfBirth: '',
     maritalStatus: 'Single',
+    childrenCount: '0',
     emergencyName: '',
     emergencyPhone: '',
+    visaNo: '',
+    workPermitNo: '',
+    visaExpireDate: '',
+    certificateLevel: '',
+    studyField: '',
+    studySchool: '',
     employeeType: 'Regular Full-Time',
     badgeId: sessionUser?.badge_id || '6APX-77402',
     pinCode: '••••',
@@ -108,7 +124,7 @@ export default function ProfilePage() {
       category: 'Govt. Identity Proof',
       desc: 'UIDAI Issued Unique Identification Card (Front & Back)',
       icon: IdCard,
-      color: 'bg-blue-50 text-blue-700 border-blue-200',
+      color: 'bg-orange-50 text-orange-600 border-orange-200',
     },
     {
       key: 'pan_card',
@@ -116,7 +132,7 @@ export default function ProfilePage() {
       category: 'Tax Identification',
       desc: 'Permanent Account Number Card issued by Income Tax Dept.',
       icon: ShieldCheck,
-      color: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      color: 'bg-orange-50 text-orange-600 border-orange-200',
     },
     {
       key: 'marksheet_10',
@@ -124,7 +140,7 @@ export default function ProfilePage() {
       category: 'Secondary Education',
       desc: 'Class 10th / SSC Board Examination Certificate & Marksheet',
       icon: Award,
-      color: 'bg-purple-50 text-purple-700 border-purple-200',
+      color: 'bg-orange-50 text-orange-700 border-orange-200',
     },
     {
       key: 'marksheet_12',
@@ -132,7 +148,7 @@ export default function ProfilePage() {
       category: 'Higher Secondary',
       desc: 'Class 12th / HSC Board Examination Certificate & Marksheet',
       icon: Award,
-      color: 'bg-amber-50 text-amber-700 border-amber-200',
+      color: 'bg-orange-50 text-orange-600 border-orange-200',
     },
     {
       key: 'graduation_marksheet',
@@ -140,7 +156,7 @@ export default function ProfilePage() {
       category: 'University Degree',
       desc: 'Bachelor’s Degree Certificate or Consolidated Final Marksheet',
       icon: GraduationCap,
-      color: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      color: 'bg-orange-50 text-orange-600 border-orange-200',
     },
   ];
 
@@ -194,11 +210,32 @@ export default function ProfilePage() {
             'gender',
             'marital',
             'birthday',
+            'passport_id',
+            'country_id',
+            'place_of_birth',
+            'country_of_birth',
+            'children',
+            'visa_no',
+            'permit_no',
+            'visa_expire',
+            'certificate',
+            'study_field',
+            'study_school',
+            'km_home_work',
+            'bank_account_id',
           ],
         });
 
         if (Array.isArray(empRecords) && empRecords.length > 0) {
           const emp = empRecords[0];
+          let localSaved = {};
+          try {
+            const rawLocal = localStorage.getItem('portal_employee_profile_v2');
+            if (rawLocal) localSaved = JSON.parse(rawLocal) || {};
+          } catch {
+            // ignore
+          }
+
           const loaded = {
             photo: stored.photo || '',
             workMobile: emp.mobile_phone || '',
@@ -227,19 +264,34 @@ export default function ProfilePage() {
             workingSchedule: 'Standard 40 hours/week',
             timezone: 'Asia/Calcutta',
 
-            privateAddress: 'Ahmedabad, Gujarat, India',
-            privateEmail: emp.work_email || stored.email || '',
-            privatePhone: emp.mobile_phone || '',
-            pfAccount: Boolean(emp.pf_account),
-            universalAccountNo: emp.uan || '',
-            identificationNo: emp.identification_id || emp.aadhar_no || '',
-            panNo: emp.pan_no || '',
-            passportNo: '',
-            gender: emp.gender === 'male' ? 'Male' : emp.gender === 'female' ? 'Female' : 'Other',
-            dateOfBirth: emp.birthday || '',
-            maritalStatus: emp.marital || 'Single',
-            emergencyName: emp.emergency_contact || '',
-            emergencyPhone: emp.emergency_phone || '',
+            privateAddress: localSaved.privateAddress || 'Ahmedabad, Gujarat, India',
+            privateEmail: emp.work_email || localSaved.privateEmail || stored.email || '',
+            privatePhone: emp.mobile_phone || localSaved.privatePhone || '',
+            bankAccountNumber: Array.isArray(emp.bank_account_id) ? emp.bank_account_id[1] : (localSaved.bankAccountNumber || ''),
+            pfAccount: emp.pf_account !== undefined ? Boolean(emp.pf_account) : Boolean(localSaved.pfAccount),
+            universalAccountNo: emp.uan || localSaved.universalAccountNo || '',
+            bloodGroup: emp.blood_group || localSaved.bloodGroup || '',
+            dateOfFormFilling: localSaved.dateOfFormFilling || '',
+            identificationNo: emp.aadhar_no || localSaved.identificationNo || '',
+            identificationId: emp.identification_id || localSaved.identificationId || '',
+            panNo: emp.pan_no || localSaved.panNo || '',
+            kmHomeWork: emp.km_home_work !== undefined && emp.km_home_work !== false ? String(emp.km_home_work) : (localSaved.kmHomeWork || '0'),
+            passportNo: emp.passport_id || localSaved.passportNo || '',
+            nationality: Array.isArray(emp.country_id) ? emp.country_id[1] : (localSaved.nationality || ''),
+            gender: emp.gender === 'male' ? 'Male' : emp.gender === 'female' ? 'Female' : (localSaved.gender || 'Other'),
+            dateOfBirth: emp.birthday || localSaved.dateOfBirth || '',
+            placeOfBirth: emp.place_of_birth || localSaved.placeOfBirth || '',
+            countryOfBirth: Array.isArray(emp.country_of_birth) ? emp.country_of_birth[1] : (localSaved.countryOfBirth || ''),
+            maritalStatus: emp.marital ? (emp.marital.charAt(0).toUpperCase() + emp.marital.slice(1)) : (localSaved.maritalStatus || 'Single'),
+            childrenCount: emp.children !== undefined && emp.children !== false ? String(emp.children) : (localSaved.childrenCount || '0'),
+            emergencyName: emp.emergency_contact || localSaved.emergencyName || '',
+            emergencyPhone: emp.emergency_phone || localSaved.emergencyPhone || '',
+            visaNo: emp.visa_no || localSaved.visaNo || '',
+            workPermitNo: emp.permit_no || localSaved.workPermitNo || '',
+            visaExpireDate: emp.visa_expire || localSaved.visaExpireDate || '',
+            certificateLevel: emp.certificate ? (emp.certificate.charAt(0).toUpperCase() + emp.certificate.slice(1)) : (localSaved.certificateLevel || ''),
+            studyField: emp.study_field || localSaved.studyField || '',
+            studySchool: emp.study_school || localSaved.studySchool || '',
             employeeType: 'Regular Full-Time',
             badgeId: emp.barcode || stored.badge_id || `6APX-774${String(emp.id).padStart(2, '0')}`,
             pinCode: emp.pin || '••••',
@@ -259,24 +311,6 @@ export default function ProfilePage() {
         } catch {
           // ignore
         }
-
-        // 3. Fetch real gamification badges from Odoo
-        const badgeRecords = await callOdooKw('gamification.badge', 'search_read', [[]], {
-          fields: ['id', 'name', 'description'],
-        });
-        if (Array.isArray(badgeRecords) && badgeRecords.length > 0) {
-          const colors = ['from-amber-400 to-amber-600', 'from-blue-500 to-indigo-600', 'from-purple-500 to-violet-600', 'from-emerald-500 to-teal-600'];
-          setBadgesList(badgeRecords.map((b, idx) => ({
-            id: String(b.id),
-            name: b.name,
-            issuer: 'Latitude Management',
-            date: 'Awarded 2026',
-            desc: b.description || 'Recognized for excellent engineering contributions.',
-            color: colors[idx % colors.length],
-          })));
-        }
-
-        // 4. Fetch real equipment from equipment.details
       } catch (err) {
         console.warn('Live profile fetch warning:', err);
       }
@@ -358,15 +392,32 @@ export default function ProfilePage() {
     toast.success('Employee photo removed');
   };
 
-  const handleSaveProfile = () => {
+  const handleSaveProfile = async () => {
     setProfile(editForm);
+    const current = getStoredSession() || {};
+    const empId = current.employee_id || 3;
+
     try {
       localStorage.setItem('portal_employee_profile_v2', JSON.stringify(editForm));
+      // Persist birthday override keyed by employee_id for Upcoming Birthdays card
+      const bdayRaw = localStorage.getItem('latitude_employee_birthdays_v1');
+      const bdayMap = bdayRaw ? JSON.parse(bdayRaw) : {};
+      if (editForm.dateOfBirth) {
+        bdayMap[String(empId)] = {
+          id: empId,
+          name: current.name || sessionUser.name || 'Employee',
+          role: editForm.jobPosition || current.job_title || 'Team Member',
+          department: editForm.department || current.department || 'Latitude Techno Labs',
+          birthday: editForm.dateOfBirth,
+        };
+      } else {
+        delete bdayMap[String(empId)];
+      }
+      localStorage.setItem('latitude_employee_birthdays_v1', JSON.stringify(bdayMap));
     } catch {
       // ignore
     }
 
-    const current = getStoredSession();
     saveSession({
       ...current,
       photo: editForm.photo,
@@ -374,6 +425,49 @@ export default function ProfilePage() {
       job_title: editForm.jobPosition || current.job_title,
     });
 
+    // Best-effort sync of Private Information fields back to Odoo hr.employee
+    try {
+      const genderVal =
+        editForm.gender === 'Male' ? 'male' : editForm.gender === 'Female' ? 'female' : 'other';
+      const maritalVal = editForm.maritalStatus
+        ? editForm.maritalStatus.toLowerCase()
+        : false;
+      const certVal = editForm.certificateLevel
+        ? editForm.certificateLevel.toLowerCase()
+        : false;
+
+      await callOdooKw('hr.employee', 'write', [
+        [empId],
+        {
+          mobile_phone: editForm.privatePhone || false,
+          pf_account: Boolean(editForm.pfAccount),
+          uan: editForm.universalAccountNo || false,
+          blood_group: editForm.bloodGroup || false,
+          pan_no: editForm.panNo || false,
+          aadhar_no: editForm.identificationNo || false,
+          identification_id: editForm.identificationId || false,
+          km_home_work: Number(editForm.kmHomeWork) || 0,
+          passport_id: editForm.passportNo || false,
+          gender: genderVal,
+          birthday: editForm.dateOfBirth || false,
+          place_of_birth: editForm.placeOfBirth || false,
+          marital: maritalVal,
+          children: Number(editForm.childrenCount) || 0,
+          emergency_contact: editForm.emergencyName || false,
+          emergency_phone: editForm.emergencyPhone || false,
+          visa_no: editForm.visaNo || false,
+          permit_no: editForm.workPermitNo || false,
+          visa_expire: editForm.visaExpireDate || false,
+          certificate: certVal,
+          study_field: editForm.studyField || false,
+          study_school: editForm.studySchool || false,
+        },
+      ]);
+    } catch {
+      // Non-HR users may have read-only ACL on some hr.employee fields; local cache still persists
+    }
+
+    dispatch(apiSlice.util.invalidateTags(['Dashboard']));
     setIsEditing(false);
     toast.success('Employee profile updated successfully!');
 
@@ -497,7 +591,6 @@ export default function ProfilePage() {
   // Exact tabs matching Odoo 14 Employee Form + Personal Documents
   const TABS = [
     { id: 'work', label: 'Work Information' },
-    { id: 'badges', label: `Received Badges (${badgesList.length})` },
     { id: 'private', label: 'Private Information' },
     { id: 'documents', label: `Personal Documents (${Object.keys(uploadedDocs).length}/5)` },
     { id: 'hr', label: 'HR Settings' },
@@ -543,7 +636,7 @@ export default function ProfilePage() {
   }, [editForm, uploadedDocs]);
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] flex text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800 font-sans antialiased">
       {/* 1. Sidebar */}
       <Sidebar activeTab="profile" />
 
@@ -572,7 +665,7 @@ export default function ProfilePage() {
                   <button
                     type="button"
                     onClick={handleSaveProfile}
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                   >
                     <Save size={14} />
                     <span>Save Changes</span>
@@ -582,7 +675,7 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={handleStartEdit}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-indigo-600 hover:border-indigo-300 text-xs font-bold shadow-2xs transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-orange-600 hover:border-orange-300 text-xs font-bold shadow-2xs transition-colors cursor-pointer"
                 >
                   <Edit3 size={14} />
                   <span>Edit Profile</span>
@@ -593,7 +686,7 @@ export default function ProfilePage() {
 
           {/* ONBOARDING PROFILE COMPLETION BANNER */}
           {onboardingMetrics.percent < 100 && (
-            <div className="bg-gradient-to-r from-[#DDEBF7] via-[#D6EAF8] to-[#EAECEE] rounded-3xl p-6 border border-slate-200/90 shadow-2xs space-y-4">
+            <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-[#FFEDD5]/50 rounded-3xl p-6 border border-orange-200/80 shadow-2xs space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
                   <div className="w-11 h-11 rounded-2xl bg-white shadow-2xs flex items-center justify-center text-slate-800 shrink-0">
@@ -609,7 +702,7 @@ export default function ProfilePage() {
                         Profile Completion: {onboardingMetrics.percent}%
                       </span>
                       {onboardingRecord?.status === 'submitted' && (
-                        <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md">
+                        <span className="text-[10px] font-bold text-orange-800 bg-orange-100 px-2 py-0.5 rounded-md">
                           Submitted to HR
                         </span>
                       )}
@@ -637,7 +730,7 @@ export default function ProfilePage() {
                     <button
                       type="button"
                       onClick={handleSaveProfile}
-                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <Save size={14} />
                       <span>Save Profile Details</span>
@@ -648,7 +741,7 @@ export default function ProfilePage() {
                     <button
                       type="button"
                       onClick={handleSubmitOnboardingProfile}
-                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-black shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <CheckCircle2 size={14} />
                       <span>Submit to HR</span>
@@ -663,10 +756,10 @@ export default function ProfilePage() {
                   <div
                     className={`h-full transition-all duration-500 ${
                       onboardingMetrics.percent === 100
-                        ? 'bg-emerald-500'
+                        ? 'bg-orange-500'
                         : onboardingMetrics.percent >= 60
-                        ? 'bg-sky-600'
-                        : 'bg-amber-500'
+                        ? 'bg-orange-600'
+                        : 'bg-orange-500'
                     }`}
                     style={{ width: `${onboardingMetrics.percent}%` }}
                   />
@@ -675,7 +768,7 @@ export default function ProfilePage() {
                   {onboardingMetrics.steps.map((step) => (
                     <div key={step.id} className="flex items-center gap-1.5">
                       {step.completed ? (
-                        <CheckCircle2 size={13} className="text-emerald-700 shrink-0" />
+                        <CheckCircle2 size={13} className="text-orange-700 shrink-0" />
                       ) : (
                         <span className="w-3 h-3 rounded-full border border-slate-400 shrink-0" />
                       )}
@@ -696,7 +789,7 @@ export default function ProfilePage() {
               <div className="flex items-center gap-5">
                 {/* Avatar with Photo Upload */}
                 <div className="relative group">
-                  <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-purple-600 text-white flex items-center justify-center font-black text-2xl shadow-md overflow-hidden ring-4 ring-indigo-50">
+                  <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-orange-500 to-orange-600 text-white flex items-center justify-center font-black text-2xl shadow-md overflow-hidden ring-4 ring-orange-50">
                     {editForm.photo ? (
                       <img src={editForm.photo} alt={sessionUser.name} className="w-full h-full object-cover" />
                     ) : (
@@ -719,7 +812,7 @@ export default function ProfilePage() {
                         type="button"
                         onClick={handleRemovePhoto}
                         title="Remove Photo"
-                        className="p-1.5 rounded-lg bg-white/20 hover:bg-rose-600 text-white transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg bg-white/20 hover:bg-slate-600 text-white transition-colors cursor-pointer"
                       >
                         <Trash size={14} />
                       </button>
@@ -738,12 +831,12 @@ export default function ProfilePage() {
                   <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
                     {sessionUser.name || 'Aryan Patel'}
                   </h1>
-                  <p className="text-xs font-semibold text-indigo-600 mt-0.5">
+                  <p className="text-xs font-semibold text-orange-600 mt-0.5">
                     {profile.jobPosition} • {profile.department}
                   </p>
                   <div className="flex items-center gap-2 mt-2">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
+                      <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse"></span>
                       <span>Active Full-Time</span>
                     </span>
                     <span className="text-[11px] text-slate-400 font-mono">
@@ -766,7 +859,7 @@ export default function ProfilePage() {
                       onClick={() => setActiveTab(tab.id)}
                       className={`px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
                         isActive
-                          ? 'border-t border-l border-r border-[#D7C0E0] bg-[#EADCF8] text-slate-900 rounded-t font-bold shadow-2xs'
+                          ? 'border-t border-l border-r border-[#FED7AA] bg-[#FFF7ED] text-slate-900 rounded-t font-bold shadow-2xs'
                           : 'border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'
                       }`}
                     >
@@ -816,7 +909,7 @@ export default function ProfilePage() {
                             value={editForm.workLocation}
                             onChange={(e) => handleInputChange('workLocation', e.target.value)}
                             placeholder="e.g. LatitudeTechnoLabs HQ, Makarba"
-                            className="w-full max-w-md px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-900 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+                            className="w-full max-w-md px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-900 focus:outline-hidden focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
                           />
                         ) : (
                           <span className="text-slate-800 font-medium">
@@ -902,9 +995,9 @@ export default function ProfilePage() {
             {activeTab === 'documents' && (
               <div className="space-y-6 animate-in fade-in duration-150 text-xs py-2">
                 {/* Header Banner */}
-                <div className="p-4 rounded-xl bg-gradient-to-r from-indigo-50/80 to-purple-50/80 border border-indigo-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="p-4 rounded-xl bg-gradient-to-r from-[#FFF7ED] to-white border border-orange-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-orange-600 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
                       <FileCheck size={18} />
                     </div>
                     <div>
@@ -917,7 +1010,7 @@ export default function ProfilePage() {
                     </div>
                   </div>
 
-                  <span className="px-3 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 font-bold text-xs self-start sm:self-auto shadow-2xs">
+                  <span className="px-3 py-1 rounded-lg bg-white border border-orange-200 text-orange-700 font-bold text-xs self-start sm:self-auto shadow-2xs">
                     {Object.keys(uploadedDocs).length} of {DOCUMENT_SLOTS.length} Uploaded
                   </span>
                 </div>
@@ -934,8 +1027,8 @@ export default function ProfilePage() {
                         key={slot.key}
                         className={`p-5 rounded-2xl border transition-all flex flex-col justify-between ${
                           isUploaded
-                            ? 'bg-white border-emerald-200 shadow-xs ring-1 ring-emerald-400/20'
-                            : 'bg-slate-50/60 border-slate-200/90 hover:bg-white hover:border-indigo-300'
+                            ? 'bg-white border-orange-200 shadow-xs ring-1 ring-orange-400'
+                            : 'bg-slate-50/60 border-slate-200/90 hover:bg-white hover:border-orange-300'
                         }`}
                       >
                         <div>
@@ -945,12 +1038,12 @@ export default function ProfilePage() {
                               {slot.category}
                             </span>
                             {isUploaded ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
                                 <CheckCircle2 size={11} />
                                 <span>Uploaded</span>
                               </span>
                             ) : (
-                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
                                 Pending Upload
                               </span>
                             )}
@@ -975,7 +1068,7 @@ export default function ProfilePage() {
                           {isUploaded && (
                             <div className="mt-3.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2 min-w-0">
-                                <FileText size={15} className="text-indigo-600 shrink-0" />
+                                <FileText size={15} className="text-orange-600 shrink-0" />
                                 <div className="min-w-0">
                                   <div className="text-xs font-bold text-slate-800 truncate">
                                     {doc.fileName}
@@ -997,7 +1090,7 @@ export default function ProfilePage() {
                                 <button
                                   type="button"
                                   onClick={() => setPreviewDoc({ ...doc, title: slot.title })}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-xs transition-colors cursor-pointer"
                                 >
                                   <Eye size={13} />
                                   <span>View</span>
@@ -1027,14 +1120,14 @@ export default function ProfilePage() {
                                   type="button"
                                   onClick={() => handleDeleteDocument(slot.key)}
                                   title="Delete Document"
-                                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-orange-50 transition-colors cursor-pointer"
                                 >
                                   <Trash size={14} />
                                 </button>
                               </div>
                             </>
                           ) : (
-                            <label className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-colors cursor-pointer shadow-xs">
+                            <label className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs transition-colors cursor-pointer shadow-xs">
                               <FileUp size={14} />
                               <span>Upload {slot.title}</span>
                               <input
@@ -1054,53 +1147,14 @@ export default function ProfilePage() {
             )}
 
             {/* ============================================================== */}
-            {/* TAB 3: RECEIVED BADGES                                         */}
-            {/* ============================================================== */}
-            {activeTab === 'badges' && (
-              <div className="space-y-5 animate-in fade-in duration-150 text-xs py-2">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900">Recognitions &amp; Honors</h3>
-                    <p className="text-slate-500 text-[11px]">Peer recognition and leadership commendations</p>
-                  </div>
-                  <span className="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200">
-                    {badgesList.length} Badges Awarded
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {badgesList.map((b) => (
-                    <div
-                      key={b.id}
-                      className="p-4 rounded-xl border border-slate-200/90 bg-slate-50/50 hover:bg-white hover:border-indigo-300 hover:shadow-sm transition-all space-y-2"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-9 h-9 rounded-xl bg-gradient-to-tr ${b.color} text-white flex items-center justify-center shadow-xs shrink-0`}>
-                          <Award size={18} />
-                        </div>
-                        <div>
-                          <h4 className="font-bold text-slate-900 text-xs">{b.name}</h4>
-                          <span className="text-[10px] text-slate-400 font-medium">Issued by {b.issuer} • {b.date}</span>
-                        </div>
-                      </div>
-                      <p className="text-slate-600 text-[11px] leading-relaxed pt-1">
-                        {b.desc}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* ============================================================== */}
-            {/* TAB 4: PRIVATE INFORMATION                                     */}
+            {/* TAB: PRIVATE INFORMATION                                       */}
             {/* ============================================================== */}
             {activeTab === 'private' && (
               <div className="space-y-6 animate-in fade-in duration-150 text-xs py-2">
                 {/* Personal Information Progress & Quick Actions */}
-                <div className="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="p-3.5 rounded-xl bg-orange-50/60 border border-orange-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                    <div className="w-9 h-9 rounded-xl bg-orange-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
                       {personalInfoPercent}%
                     </div>
                     <div>
@@ -1116,7 +1170,7 @@ export default function ProfilePage() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('documents')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 font-bold text-xs hover:bg-indigo-50 transition-colors cursor-pointer self-start sm:self-auto shadow-2xs"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-orange-200 text-orange-700 font-bold text-xs hover:bg-orange-50 transition-colors cursor-pointer self-start sm:self-auto shadow-2xs"
                   >
                     <FileCheck size={13} />
                     <span>Upload Documents</span>
@@ -1124,116 +1178,167 @@ export default function ProfilePage() {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6">
-                  {/* Private Contact */}
-                  <div className="space-y-3">
-                    <h3 className="text-sm font-bold text-indigo-900 flex items-center gap-1.5">
-                      <User size={15} className="text-indigo-600" />
-                      <span>Contact Information</span>
-                    </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
+                  {[
+                    {
+                      title: 'Private Contact',
+                      icon: User,
+                      fields: [
+                        { key: 'privateAddress', label: 'Address', placeholder: 'City, State, Country' },
+                        { key: 'privateEmail', label: 'Email', type: 'email', placeholder: 'personal@domain.com' },
+                        { key: 'privatePhone', label: 'Phone', placeholder: '+91 98765 43210' },
+                        { key: 'bankAccountNumber', label: 'Bank Account Number', mono: true, placeholder: 'Account number' },
+                        { key: 'pfAccount', label: 'PF Account', type: 'checkbox' },
+                        { key: 'universalAccountNo', label: 'Universal Account No', mono: true, placeholder: '12-digit UAN' },
+                        { key: 'bloodGroup', label: 'Blood Group', placeholder: 'e.g. B+' },
+                        { key: 'dateOfFormFilling', label: 'Date of Form Filling', type: 'date' },
+                        { key: 'panNo', label: 'Pan Number', mono: true, placeholder: 'ABCDE1234F' },
+                        { key: 'identificationNo', label: 'Aadhar Number', mono: true, placeholder: 'XXXX-XXXX-XXXX' },
+                        { key: 'kmHomeWork', label: 'Home-Work Distance', type: 'number', suffix: ' Km', placeholder: '0' },
+                      ],
+                    },
+                    {
+                      title: 'Identification ID',
+                      icon: IdCard,
+                      fields: [
+                        { key: 'identificationId', label: 'Identification No', mono: true, placeholder: 'ID number' },
+                      ],
+                    },
+                    {
+                      title: 'Passport ID',
+                      icon: ShieldCheck,
+                      fields: [
+                        { key: 'passportNo', label: 'Passport No', mono: true, placeholder: 'Passport number' },
+                      ],
+                    },
+                    {
+                      title: 'Citizenship',
+                      icon: ShieldCheck,
+                      fields: [
+                        { key: 'nationality', label: 'Nationality (Country)', placeholder: 'India' },
+                        { key: 'gender', label: 'Gender', type: 'select', options: ['Male', 'Female', 'Other'] },
+                        { key: 'dateOfBirth', label: 'Date of Birth', type: 'date' },
+                        { key: 'placeOfBirth', label: 'Place of Birth', placeholder: 'City / Town' },
+                        { key: 'countryOfBirth', label: 'Country of Birth', placeholder: 'India' },
+                      ],
+                    },
+                    {
+                      title: 'Marital Status',
+                      icon: User,
+                      fields: [
+                        { key: 'maritalStatus', label: 'Marital Status', type: 'select', options: ['Single', 'Married', 'Cohabitant', 'Widower', 'Divorced'] },
+                      ],
+                    },
+                    {
+                      title: 'Dependant',
+                      icon: User,
+                      fields: [
+                        { key: 'childrenCount', label: 'Number of Children', type: 'number', placeholder: '0' },
+                      ],
+                    },
+                    {
+                      title: 'Emergency',
+                      icon: User,
+                      fields: [
+                        { key: 'emergencyName', label: 'Emergency Contact', placeholder: 'Contact person name' },
+                        { key: 'emergencyPhone', label: 'Emergency Phone', mono: true, placeholder: '+91 98765 43210' },
+                      ],
+                    },
+                    {
+                      title: 'Work Permit',
+                      icon: ShieldCheck,
+                      fields: [
+                        { key: 'visaNo', label: 'Visa No', mono: true, placeholder: 'Visa number' },
+                        { key: 'workPermitNo', label: 'Work Permit No', mono: true, placeholder: 'Work permit number' },
+                        { key: 'visaExpireDate', label: 'Visa Expire Date', type: 'date' },
+                      ],
+                    },
+                    {
+                      title: 'Education',
+                      icon: GraduationCap,
+                      fields: [
+                        { key: 'certificateLevel', label: 'Certificate Level', type: 'select', options: ['Graduate', 'Bachelor', 'Master', 'Doctor', 'Other'] },
+                        { key: 'studyField', label: 'Field of Study', placeholder: 'e.g. B Tech - IT' },
+                        { key: 'studySchool', label: 'School', placeholder: 'University / College name' },
+                      ],
+                    },
+                  ].map((section) => {
+                    const SectionIcon = section.icon;
+                    return (
+                      <div key={section.title} className="space-y-3">
+                        <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5 pb-1.5 border-b border-slate-100">
+                          <SectionIcon size={15} className="text-orange-600" />
+                          <span>{section.title}</span>
+                        </h3>
 
-                    <div className="space-y-3 pt-1">
-                      <div className="grid grid-cols-3 items-center">
-                        <span className="font-bold text-slate-700">Address</span>
-                        <div className="col-span-2">
-                          {isEditing ? (
-                            <input
-                              type="text"
-                              value={editForm.privateAddress}
-                              onChange={(e) => handleInputChange('privateAddress', e.target.value)}
-                              placeholder="City, State, Country"
-                              className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-900 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
-                            />
-                          ) : (
-                            <span className="text-slate-800 font-medium">{profile.privateAddress || '—'}</span>
-                          )}
+                        <div className="space-y-2.5 pt-0.5">
+                          {section.fields.map((field) => (
+                            <div key={field.key} className="grid grid-cols-3 items-center gap-2">
+                              <span className="font-bold text-slate-700">{field.label}</span>
+                              <div className="col-span-2">
+                                {isEditing ? (
+                                  field.type === 'checkbox' ? (
+                                    <label className="inline-flex items-center gap-2 cursor-pointer">
+                                      <input
+                                        type="checkbox"
+                                        checked={Boolean(editForm[field.key])}
+                                        onChange={(e) => handleInputChange(field.key, e.target.checked)}
+                                        className="w-4 h-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer"
+                                      />
+                                      <span className="text-xs font-medium text-slate-700">
+                                        {editForm[field.key] ? 'Active' : 'Inactive'}
+                                      </span>
+                                    </label>
+                                  ) : field.type === 'select' ? (
+                                    <select
+                                      value={editForm[field.key] || ''}
+                                      onChange={(e) => handleInputChange(field.key, e.target.value)}
+                                      className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-900 focus:outline-hidden focus:ring-1 focus:ring-orange-500"
+                                    >
+                                      <option value="">Select...</option>
+                                      {field.options.map((opt) => (
+                                        <option key={opt} value={opt}>{opt}</option>
+                                      ))}
+                                    </select>
+                                  ) : (
+                                    <input
+                                      type={field.type || 'text'}
+                                      value={editForm[field.key] ?? ''}
+                                      onChange={(e) => handleInputChange(field.key, e.target.value)}
+                                      placeholder={field.placeholder || ''}
+                                      className={`w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-900 focus:outline-hidden focus:ring-1 focus:ring-orange-500 ${
+                                        field.mono ? 'font-mono' : ''
+                                      }`}
+                                    />
+                                  )
+                                ) : field.type === 'checkbox' ? (
+                                  <span
+                                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                                      profile[field.key]
+                                        ? 'bg-orange-50 text-orange-700 border-orange-200'
+                                        : 'bg-slate-100 text-slate-600 border-slate-200'
+                                    }`}
+                                  >
+                                    {profile[field.key] ? 'Yes' : 'No'}
+                                  </span>
+                                ) : (
+                                  <span
+                                    className={`text-slate-800 ${
+                                      field.mono ? 'font-mono font-semibold' : 'font-medium'
+                                    }`}
+                                  >
+                                    {profile[field.key] !== undefined && profile[field.key] !== ''
+                                      ? `${profile[field.key]}${field.suffix || ''}`
+                                      : '—'}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          ))}
                         </div>
                       </div>
-
-                      <div className="grid grid-cols-3 items-center">
-                        <span className="font-bold text-slate-700">Email</span>
-                        <div className="col-span-2">
-                          {isEditing ? (
-                            <input
-                              type="email"
-                              value={editForm.privateEmail}
-                              onChange={(e) => handleInputChange('privateEmail', e.target.value)}
-                              placeholder="personal@domain.com"
-                              className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-900 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
-                            />
-                          ) : (
-                            <span className="text-slate-800 font-medium">{profile.privateEmail || '—'}</span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-3 items-center">
-                        <span className="font-bold text-slate-700">Phone</span>
-                        <div className="col-span-2">
-                          {isEditing ? (
-                            <input
-                              type="text"
-                              value={editForm.privatePhone}
-                              onChange={(e) => handleInputChange('privatePhone', e.target.value)}
-                              placeholder="+91 98765 43210"
-                              className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-900 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
-                            />
-                          ) : (
-                            <span className="text-slate-800 font-medium">{profile.privatePhone || '—'}</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Identification & Citizenship */}
-                  <div className="space-y-3">
-                    <h3 className="text-sm font-bold text-indigo-900 flex items-center gap-1.5">
-                      <ShieldCheck size={15} className="text-indigo-600" />
-                      <span>Citizenship &amp; Identification</span>
-                    </h3>
-
-                    <div className="space-y-3 pt-1">
-                      <div className="grid grid-cols-3 items-center">
-                        <span className="font-bold text-slate-700">Aadhaar No.</span>
-                        <div className="col-span-2">
-                          {isEditing ? (
-                            <input
-                              type="text"
-                              value={editForm.identificationNo}
-                              onChange={(e) => handleInputChange('identificationNo', e.target.value)}
-                              placeholder="XXXX-XXXX-XXXX"
-                              className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-medium text-slate-900 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
-                            />
-                          ) : (
-                            <span className="font-mono text-slate-800 font-semibold">{profile.identificationNo || '—'}</span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-3 items-center">
-                        <span className="font-bold text-slate-700">PAN Number</span>
-                        <div className="col-span-2">
-                          {isEditing ? (
-                            <input
-                              type="text"
-                              value={editForm.panNo}
-                              onChange={(e) => handleInputChange('panNo', e.target.value)}
-                              placeholder="ABCDE1234F"
-                              className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-medium text-slate-900 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
-                            />
-                          ) : (
-                            <span className="font-mono text-slate-800 font-semibold">{profile.panNo || '—'}</span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-3 items-center">
-                        <span className="font-bold text-slate-700">Gender</span>
-                        <span className="col-span-2 text-slate-800 font-medium">{profile.gender}</span>
-                      </div>
-                    </div>
-                  </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -1245,7 +1350,7 @@ export default function ProfilePage() {
               <div className="space-y-5 animate-in fade-in duration-150 text-xs py-2">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4">
                   <div className="space-y-3">
-                    <h3 className="text-sm font-bold text-indigo-900">Contract &amp; Status</h3>
+                    <h3 className="text-sm font-bold text-slate-900">Contract &amp; Status</h3>
                     <div className="space-y-2.5 pt-1">
                       <div className="grid grid-cols-3 items-center">
                         <span className="font-bold text-slate-700">Employee Type</span>
@@ -1263,7 +1368,7 @@ export default function ProfilePage() {
                   </div>
 
                   <div className="space-y-3">
-                    <h3 className="text-sm font-bold text-indigo-900">Position Details</h3>
+                    <h3 className="text-sm font-bold text-slate-900">Position Details</h3>
                     <div className="space-y-2.5 pt-1">
                       <div className="grid grid-cols-3 items-center">
                         <span className="font-bold text-slate-700">Job Position</span>
@@ -1293,7 +1398,7 @@ export default function ProfilePage() {
                       Required corporate governance, KYC documentation, and compliance steps
                     </p>
                   </div>
-                  <span className="text-xs font-bold px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  <span className="text-xs font-bold px-3 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200">
                     {checklistItems.filter((i) => i.completed).length} of {checklistItems.length} Verified
                   </span>
                 </div>
@@ -1307,7 +1412,7 @@ export default function ProfilePage() {
                       <div className="flex items-center gap-3">
                         <div className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition-colors ${
                           item.completed
-                            ? 'bg-emerald-600 border-emerald-600 text-white'
+                            ? 'bg-orange-600 border-orange-600 text-white'
                             : 'bg-white border-slate-300 text-transparent'
                         }`}>
                           <Check size={13} strokeWidth={3} />
@@ -1318,7 +1423,7 @@ export default function ProfilePage() {
                       </div>
 
                       {item.completed ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 shrink-0">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-orange-700 bg-orange-50 px-2.5 py-0.5 rounded-full border border-orange-200 shrink-0">
                           <CheckCircle2 size={12} />
                           <span>Verified</span>
                         </span>
@@ -1326,7 +1431,7 @@ export default function ProfilePage() {
                         <button
                           type="button"
                           onClick={() => setActiveTab('documents')}
-                          className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline cursor-pointer shrink-0"
+                          className="text-[11px] font-bold text-orange-600 hover:text-orange-800 hover:underline cursor-pointer shrink-0"
                         >
                           Complete in Documents &rarr;
                         </button>
@@ -1345,7 +1450,7 @@ export default function ProfilePage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
             {/* Modal Header */}
-            <div className="px-6 py-4 bg-[#EADCF8] text-slate-900 border-b border-[#D7C0E0] flex items-center justify-between">
+            <div className="px-6 py-4 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 tracking-tight">{previewDoc.title}</h3>
                 <p className="text-[11px] text-slate-600">{previewDoc.fileName} • {previewDoc.fileSize}</p>
@@ -1354,7 +1459,7 @@ export default function ProfilePage() {
                 <a
                   href={previewDoc.dataUrl}
                   download={previewDoc.fileName}
-                  className="px-3 py-1.5 rounded-lg bg-[#D7C0E0] hover:bg-[#EADCF8] text-xs font-bold text-slate-900 border border-[#D7C0E0] transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-[#FED7AA] hover:bg-[#FFF7ED] text-xs font-bold text-slate-900 border border-[#FED7AA] transition-colors"
                 >
                   Download
                 </a>

@@ -1,6 +1,6 @@
 // src/components/hr/tabs/HrPollsTab.jsx
 import React from 'react';
-import { Vote, Plus, Calendar, CheckCircle2, Clock, BarChart3 } from 'lucide-react';
+import { Vote, Plus, Calendar, CheckCircle2, Clock, BarChart3, Edit3, Trash2 } from 'lucide-react';
 
 export default function HrPollsTab({
   announcements,
@@ -9,6 +9,8 @@ export default function HrPollsTab({
   setPollFilter,
   getPollStats,
   onCreateClick,
+  onEditPost,
+  onDeletePost,
   onInspectVoters,
 }) {
   const pollsCount = announcements.filter(
@@ -22,30 +24,25 @@ export default function HrPollsTab({
   return (
     <div className="space-y-5 animate-in fade-in duration-150">
       {/* Header & Filter Controls Strip (No 'All' option) */}
-      <div className="bg-[#DDEBF7] rounded-2xl border border-[#BDD7EE] p-4 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#DDEBF7] text-slate-900 border border-[#D4E6F1] flex items-center justify-center font-bold">
+          <div className="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 border border-orange-200 flex items-center justify-center font-bold">
             <Vote size={18} />
           </div>
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">
-              Company Office Polls &amp; Announcements
-            </h3>
-            <p className="text-[11px] text-slate-600">
-              Real-time voting telemetry, employee turnout graphs &amp; official announcements
-            </p>
-          </div>
+          <h3 className="text-sm font-bold text-slate-900">
+            Office Polls &amp; Announcements
+          </h3>
         </div>
 
         <div className="flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end flex-wrap">
-          {/* Filter Pills: Office Polls vs Announcements only */}
+          {/* Filter Pills */}
           <div className="flex items-center gap-1 p-1 bg-white/80 rounded-xl text-xs font-bold text-slate-600 border border-slate-200/60">
             <button
               type="button"
               onClick={() => setPollFilter('polls')}
               className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                 pollFilter === 'polls'
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-orange-600 text-white shadow-xs'
                   : 'hover:text-slate-900'
               }`}
             >
@@ -56,7 +53,7 @@ export default function HrPollsTab({
               onClick={() => setPollFilter('announcements')}
               className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                 pollFilter === 'announcements'
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-orange-600 text-white shadow-xs'
                   : 'hover:text-slate-900'
               }`}
             >
@@ -67,7 +64,7 @@ export default function HrPollsTab({
           <button
             type="button"
             onClick={onCreateClick}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#D4E6F1] hover:bg-[#D6EAF8] text-slate-900 border border-[#D4E6F1] text-xs font-bold shadow-xs transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer shrink-0"
           >
             <Plus size={14} />
             <span>+ Create New</span>
@@ -99,30 +96,52 @@ export default function HrPollsTab({
               return (
                 <div
                   key={ann.id}
-                  className="bg-[#E8DAEF]/25 rounded-3xl border border-[#D2B4DE] p-6 shadow-xs hover:shadow-md transition-all space-y-6"
+                  className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-xs hover:shadow-md transition-all space-y-6"
                 >
                   {/* Top Row: Ref, Status, Deadline */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
                     <div className="flex items-center gap-2.5">
-                      <span className="w-8 h-8 rounded-xl bg-[#DDEBF7] text-slate-900 border border-[#D4E6F1] flex items-center justify-center font-bold text-xs shrink-0">
+                      <span className="w-8 h-8 rounded-xl bg-orange-50 text-orange-700 border border-orange-200 flex items-center justify-center font-bold text-xs shrink-0">
                         <Vote size={16} />
                       </span>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono font-bold text-xs text-slate-900 bg-[#DDEBF7] px-2.5 py-0.5 rounded-md border border-[#D4E6F1]">
+                        <span className="font-mono font-bold text-xs text-orange-700 bg-orange-50 px-2.5 py-0.5 rounded-md border border-orange-200">
                           {ann.name || `POLL-${ann.id}`}
                         </span>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
+                          <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse" />
                           <span>Live Workplace Poll</span>
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
+                    <div className="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
                       <Calendar size={13} className="text-slate-400" />
                       <span>
-                        Valid until: <strong className="text-slate-800">{ann.date_end || '2026-12-31'}</strong>
+                        Valid until: <strong className="text-slate-800">{ann.date_end || '1 Day'}</strong>
                       </span>
+                      {onEditPost && (
+                        <button
+                          type="button"
+                          onClick={() => onEditPost(ann)}
+                          title="Edit poll"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 text-[11px] font-bold transition-colors cursor-pointer"
+                        >
+                          <Edit3 size={12} />
+                          <span>Edit</span>
+                        </button>
+                      )}
+                      {onDeletePost && (
+                        <button
+                          type="button"
+                          onClick={() => onDeletePost(ann)}
+                          title="Remove poll"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-50 text-slate-700 border border-slate-200 text-[11px] font-bold transition-colors cursor-pointer"
+                        >
+                          <Trash2 size={12} />
+                          <span>Remove</span>
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -143,10 +162,7 @@ export default function HrPollsTab({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-black text-slate-700 uppercase tracking-wider text-[11px]">
-                        Participation Telemetry
-                      </span>
-                      <span className="text-[11px] text-slate-400 font-medium">
-                        (Click cards to view full employee lists)
+                        Participation
                       </span>
                     </div>
 
@@ -163,35 +179,35 @@ export default function HrPollsTab({
                             stats,
                           })
                         }
-                        className="group bg-gradient-to-br from-emerald-50/80 to-teal-50/40 hover:from-emerald-100/90 hover:to-teal-100/50 border border-emerald-200 rounded-2xl p-4 transition-all cursor-pointer shadow-2xs hover:shadow-sm"
+                        className="group bg-gradient-to-br from-orange-50 to-orange-50 hover:from-orange-100 hover:to-orange-100 border border-orange-200 rounded-2xl p-4 transition-all cursor-pointer shadow-2xs hover:shadow-sm"
                       >
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-lg bg-emerald-500 text-white flex items-center justify-center font-bold text-xs shadow-2xs">
+                            <div className="w-7 h-7 rounded-lg bg-orange-500 text-white flex items-center justify-center font-bold text-xs shadow-2xs">
                               <CheckCircle2 size={15} />
                             </div>
-                            <span className="text-xs font-bold text-emerald-950 uppercase tracking-wide">
+                            <span className="text-xs font-bold text-orange-900 uppercase tracking-wide">
                               Employees Voted
                             </span>
                           </div>
-                          <span className="text-[10px] font-bold text-emerald-800 bg-white/90 px-2 py-0.5 rounded-full border border-emerald-200 shadow-2xs group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                          <span className="text-[10px] font-bold text-orange-800 bg-white/90 px-2 py-0.5 rounded-full border border-orange-200 shadow-2xs group-hover:bg-orange-600 group-hover:text-white transition-colors">
                             View Names &rarr;
                           </span>
                         </div>
 
                         <div className="flex items-baseline gap-2">
-                          <span className="text-2xl font-black text-emerald-950">
+                          <span className="text-2xl font-black text-orange-900">
                             {stats.votedCount}
                           </span>
-                          <span className="text-xs font-semibold text-emerald-700">
+                          <span className="text-xs font-semibold text-orange-700">
                             / {stats.totalHeadcount} employees ({stats.votedPercentage}%)
                           </span>
                         </div>
 
                         {/* Progress Bar */}
-                        <div className="w-full bg-emerald-200/60 h-2 rounded-full overflow-hidden mt-3">
+                        <div className="w-full bg-orange-200 h-2 rounded-full overflow-hidden mt-3">
                           <div
-                            className="bg-emerald-600 h-full rounded-full transition-all duration-500"
+                            className="bg-orange-600 h-full rounded-full transition-all duration-500"
                             style={{ width: `${stats.votedPercentage}%` }}
                           />
                         </div>
@@ -209,35 +225,35 @@ export default function HrPollsTab({
                             stats,
                           })
                         }
-                        className="group bg-gradient-to-br from-amber-50/80 to-orange-50/40 hover:from-amber-100/90 hover:to-orange-100/50 border border-amber-200 rounded-2xl p-4 transition-all cursor-pointer shadow-2xs hover:shadow-sm"
+                        className="group bg-gradient-to-br from-orange-50 to-orange-50/40 hover:from-orange-100 hover:to-orange-100/50 border border-orange-200 rounded-2xl p-4 transition-all cursor-pointer shadow-2xs hover:shadow-sm"
                       >
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center font-bold text-xs shadow-2xs">
+                            <div className="w-7 h-7 rounded-lg bg-orange-500 text-white flex items-center justify-center font-bold text-xs shadow-2xs">
                               <Clock size={15} />
                             </div>
-                            <span className="text-xs font-bold text-amber-950 uppercase tracking-wide">
+                            <span className="text-xs font-bold text-orange-900 uppercase tracking-wide">
                               Not Voted Yet
                             </span>
                           </div>
-                          <span className="text-[10px] font-bold text-amber-800 bg-white/90 px-2 py-0.5 rounded-full border border-amber-200 shadow-2xs group-hover:bg-amber-600 group-hover:text-white transition-colors">
+                          <span className="text-[10px] font-bold text-orange-800 bg-white/90 px-2 py-0.5 rounded-full border border-orange-200 shadow-2xs group-hover:bg-orange-600 group-hover:text-white transition-colors">
                             View Names &rarr;
                           </span>
                         </div>
 
                         <div className="flex items-baseline gap-2">
-                          <span className="text-2xl font-black text-amber-950">
+                          <span className="text-2xl font-black text-orange-900">
                             {stats.notVotedCount}
                           </span>
-                          <span className="text-xs font-semibold text-amber-700">
+                          <span className="text-xs font-semibold text-orange-700">
                             / {stats.totalHeadcount} employees ({stats.notVotedPercentage}%)
                           </span>
                         </div>
 
                         {/* Progress Bar */}
-                        <div className="w-full bg-amber-200/60 h-2 rounded-full overflow-hidden mt-3">
+                        <div className="w-full bg-orange-200 h-2 rounded-full overflow-hidden mt-3">
                           <div
-                            className="bg-amber-500 h-full rounded-full transition-all duration-500"
+                            className="bg-orange-500 h-full rounded-full transition-all duration-500"
                             style={{ width: `${stats.notVotedPercentage}%` }}
                           />
                         </div>
@@ -251,10 +267,10 @@ export default function HrPollsTab({
                       <div className="flex items-center gap-2">
                         <BarChart3 size={16} className="text-slate-900" />
                         <span className="text-xs font-black text-slate-800 uppercase tracking-wider">
-                          Option Comparison (Bar Height by Votes)
+                          Option Votes
                         </span>
                       </div>
-                      <span className="text-[11px] font-bold text-slate-900 bg-[#DDEBF7] px-2.5 py-0.5 rounded-lg border border-[#D4E6F1] shadow-2xs">
+                      <span className="text-[11px] font-bold text-orange-700 bg-orange-50 px-2.5 py-0.5 rounded-lg border border-orange-200 shadow-2xs">
                         {stats.votedCount} Total Cast
                       </span>
                     </div>
@@ -274,20 +290,20 @@ export default function HrPollsTab({
 
                         const colorSchemes = [
                           {
-                            barGradient: 'from-slate-700 via-sky-600 to-[#DDEBF7]',
-                            badgeBg: 'bg-[#DDEBF7] text-slate-900 border-[#D4E6F1]',
+                            barGradient: 'from-slate-700 to-slate-800',
+                            badgeBg: 'bg-slate-100 text-slate-700 border-slate-200',
                           },
                           {
-                            barGradient: 'from-indigo-700 via-indigo-600 to-sky-500',
-                            badgeBg: 'bg-indigo-100 text-indigo-900 border-indigo-200',
+                            barGradient: 'from-orange-500 to-orange-600',
+                            badgeBg: 'bg-orange-50 text-orange-700 border-orange-200',
                           },
                           {
-                            barGradient: 'from-emerald-700 via-emerald-600 to-teal-500',
-                            badgeBg: 'bg-emerald-100 text-emerald-900 border-emerald-200',
+                            barGradient: 'from-orange-700 via-orange-600 to-orange-500',
+                            badgeBg: 'bg-orange-100 text-orange-900 border-orange-200',
                           },
                           {
-                            barGradient: 'from-amber-600 via-amber-500 to-orange-400',
-                            badgeBg: 'bg-amber-100 text-amber-900 border-amber-200',
+                            barGradient: 'from-orange-600 via-orange-500 to-orange-400',
+                            badgeBg: 'bg-orange-100 text-orange-900 border-orange-200',
                           },
                         ];
                         const scheme = colorSchemes[optIdx % colorSchemes.length];
@@ -331,7 +347,7 @@ export default function HrPollsTab({
                               >
                                 <div className="absolute inset-x-0 top-0 h-1/2 bg-white/15 rounded-t-2xl pointer-events-none" />
                                 {isMax && opt.votes > 0 && (
-                                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-amber-400 text-amber-950 flex items-center justify-center font-bold text-[10px] shadow-sm border border-white">
+                                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-orange-400 text-orange-900 flex items-center justify-center font-bold text-[10px] shadow-sm border border-white">
                                     ★
                                   </div>
                                 )}
@@ -363,14 +379,14 @@ export default function HrPollsTab({
                           className="flex-1 max-w-[150px] text-center cursor-pointer group"
                         >
                           <div className="inline-flex items-center gap-1.5 justify-center mb-1">
-                            <span className="w-6 h-6 rounded-lg bg-slate-900 text-white font-black text-xs flex items-center justify-center group-hover:bg-[#DDEBF7] group-hover:text-slate-900 transition-colors shadow-2xs">
+                            <span className="w-6 h-6 rounded-lg bg-slate-800 text-white font-black text-xs flex items-center justify-center group-hover:bg-orange-600 group-hover:text-white transition-colors shadow-2xs">
                               {opt.letter}
                             </span>
                             <span className="text-xs font-bold text-slate-800 group-hover:text-black transition-colors truncate max-w-[100px]">
                               {opt.label}
                             </span>
                           </div>
-                          <p className="text-[10px] text-slate-400 font-semibold group-hover:text-purple-700 transition-colors">
+                          <p className="text-[10px] text-slate-400 font-semibold group-hover:text-orange-600 transition-colors">
                             {opt.votes} {opt.votes === 1 ? 'voter' : 'voters'} • View list &rarr;
                           </p>
                         </div>
@@ -385,16 +401,40 @@ export default function HrPollsTab({
             return (
               <div
                 key={ann.id}
-                className="bg-[#D6EAF8]/25 rounded-2xl border border-[#AED6F1] p-5 shadow-2xs hover:shadow-sm transition-shadow flex flex-col justify-between"
+                className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-sm transition-shadow flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border text-indigo-700 bg-indigo-50 border-indigo-200">
-                      {ann.name || `ANN-${ann.id}`}
-                    </span>
-                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border text-sky-700 bg-sky-50 border-sky-200">
-                      Announcement
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border text-orange-700 bg-orange-50 border-orange-200">
+                        {ann.name || `ANN-${ann.id}`}
+                      </span>
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border text-slate-700 bg-slate-100 border-slate-200">
+                        Announcement
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {onEditPost && (
+                        <button
+                          type="button"
+                          onClick={() => onEditPost(ann)}
+                          title="Edit announcement"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 text-[10px] font-bold cursor-pointer"
+                        >
+                          <Edit3 size={11} /> Edit
+                        </button>
+                      )}
+                      {onDeletePost && (
+                        <button
+                          type="button"
+                          onClick={() => onDeletePost(ann)}
+                          title="Remove announcement"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-orange-50 text-slate-700 border border-slate-200 text-[10px] font-bold cursor-pointer"
+                        >
+                          <Trash2 size={11} /> Remove
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <h4 className="text-sm font-black text-slate-900 leading-snug">
@@ -409,7 +449,7 @@ export default function HrPollsTab({
 
                 <div className="pt-3 border-t border-slate-100 mt-4 flex items-center justify-between text-[11px] text-slate-400">
                   <span>Valid until: {ann.date_end || '2026-12-31'}</span>
-                  <span className="font-semibold text-indigo-600">
+                  <span className="font-semibold text-orange-600">
                     Broadcasted to All Staff
                   </span>
                 </div>

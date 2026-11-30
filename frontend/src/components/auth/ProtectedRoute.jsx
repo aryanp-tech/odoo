@@ -46,9 +46,10 @@ export default function ProtectedRoute({ children, allowedRoles }) {
   if (!isRoleAllowed) {
     // Safe role-based fallback destination
     let fallbackPath = '/';
-    if (userRole === 'super_admin') fallbackPath = '/admin';
-    else if (userRole === 'hr_admin') fallbackPath = '/hr';
-    else if (userRole === 'it_admin') fallbackPath = '/it';
+    if (userRole === 'super_admin' || userRole === 'cto') fallbackPath = '/admin';
+    else if (userRole === 'hr_admin' || userRole === 'hr_officer') fallbackPath = '/overview';
+    else if (userRole === 'it_admin' || userRole === 'it_officer') fallbackPath = '/overview';
+    else if (userRole === 'devops') fallbackPath = '/overview';
 
     return <Navigate to={fallbackPath} replace />;
   }

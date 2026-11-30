@@ -28,16 +28,16 @@ export default function VoterInspectorModal({ data, onClose, onRecordVote, onCle
 
   let title = 'Voter Directory';
   let badgeText = `${filteredEmployees.length} Employees`;
-  let badgeColor = 'bg-[#DDEBF7] text-slate-900 border-[#D4E6F1]';
+  let badgeColor = 'bg-orange-50 text-orange-700 border-orange-200';
 
   if (filterType === 'option') {
     title = `Voters for Option ${optionLetter}: "${optionLabel}"`;
     badgeText = `${filteredEmployees.length} of ${stats.votedCount || 0} votes`;
-    badgeColor = 'bg-[#EADCF8] text-slate-900 border-[#D7C0E0]';
+    badgeColor = 'bg-[#FFF7ED] text-slate-900 border-[#FED7AA]';
   } else if (filterType === 'voted') {
     title = 'All Employees Who Voted';
     badgeText = `${filteredEmployees.length} of ${stats.totalHeadcount || 0} employees`;
-    badgeColor = 'bg-[#D5F5E3] text-slate-900 border-[#BFD8D2]';
+    badgeColor = 'bg-[#FFEDD5] text-slate-900 border-[#FDBA74]';
   } else if (filterType === 'not_voted') {
     title = 'Employees Pending Vote (Not Voted Yet)';
     badgeText = `${filteredEmployees.length} Pending`;
@@ -48,9 +48,9 @@ export default function VoterInspectorModal({ data, onClose, onRecordVote, onCle
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col">
         {/* Modal Header */}
-        <div className="p-5 bg-[#EADCF8] text-slate-900 border-b border-[#D7C0E0] flex items-center justify-between shrink-0">
+        <div className="p-5 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/80 text-slate-900 border border-[#D7C0E0] flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-xl bg-white/80 text-slate-900 border border-[#FED7AA] flex items-center justify-center font-bold">
               <Users size={18} />
             </div>
             <div>
@@ -83,7 +83,7 @@ export default function VoterInspectorModal({ data, onClose, onRecordVote, onCle
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search voter by employee name or department..."
-              className="w-full pl-9 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-xs placeholder:text-slate-400 focus:border-[#D7C0E0] transition-all"
+              className="w-full pl-9 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-xs placeholder:text-slate-400 focus:border-[#FED7AA] transition-all"
             />
             {searchQuery && (
               <button
@@ -127,7 +127,7 @@ export default function VoterInspectorModal({ data, onClose, onRecordVote, onCle
                   className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group hover:bg-slate-50/80 p-2.5 rounded-xl transition-colors"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#D7C0E0] text-slate-900 border border-[#D7C0E0] font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                    <div className="w-10 h-10 rounded-xl bg-[#FED7AA] text-slate-900 border border-[#FED7AA] font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
                       {emp.name.slice(0, 2).toUpperCase()}
                     </div>
                     <div>
@@ -151,23 +151,23 @@ export default function VoterInspectorModal({ data, onClose, onRecordVote, onCle
                   <div className="flex items-center gap-2 sm:self-center">
                     {isVoted && votedOption ? (
                       <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                          <CheckCircle2 size={13} className="text-emerald-600" />
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-orange-50 text-orange-800 border border-orange-200">
+                          <CheckCircle2 size={13} className="text-orange-600" />
                           <span>Voted Option {votedOption.letter}</span>
                         </span>
                         <button
                           type="button"
                           onClick={() => onClearVote(emp.id)}
                           title="Reset employee vote"
-                          className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                          className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-orange-50 transition-colors"
                         >
                           <Trash2 size={13} />
                         </button>
                       </div>
                     ) : (
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                          <Clock size={12} className="text-amber-600" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-orange-50 text-orange-800 border border-orange-200">
+                          <Clock size={12} className="text-orange-600" />
                           <span>Pending Vote</span>
                         </span>
                         {/* Quick Action buttons for HR */}
@@ -178,7 +178,7 @@ export default function VoterInspectorModal({ data, onClose, onRecordVote, onCle
                               key={opt.id}
                               type="button"
                               onClick={() => onRecordVote(emp.id, opt.id)}
-                              className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#DDEBF7] text-slate-900 hover:bg-[#D7C0E0] border border-[#D4E6F1] transition-colors cursor-pointer"
+                              className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-orange-50 text-orange-700 hover:bg-orange-100 border border-orange-200 transition-colors cursor-pointer"
                               title={`Vote Option ${opt.letter}: ${opt.label} for ${emp.name}`}
                             >
                               {opt.letter}

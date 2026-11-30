@@ -1,6 +1,6 @@
 // src/components/hr/tabs/HrPmsTab.jsx
 // Enterprise Performance Management System (PMS) Hub for HR Operations
-// Clean, modern, high-contrast typography with pastel palette accents (#D7C0E0).
+// Clean, modern, high-contrast typography with pastel palette accents (#FED7AA).
 // Manageable by Quarter and Year.
 
 import React, { useState, useMemo } from 'react';
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { callOdooKw } from '../../../services/api/apiSlice';
+import { extractPmsPeriod } from '../../../services/employeeService';
 
 export default function HrPmsTab({
   reviews = [],
@@ -25,53 +26,45 @@ export default function HrPmsTab({
 }) {
   const [selectedYear, setSelectedYear] = useState('all'); // 'all' | '2026' | '2025' ...
   const [selectedQuarter, setSelectedQuarter] = useState('all'); // 'all' | '1' | '2' | '3' | '4'
-  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'draft' | 'sent' | 'submit' | 'submit_manager' | 'done'
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' (received by HR) | 'submit_manager' | 'done'
   const [searchQuery, setSearchQuery] = useState('');
 
   // Helper to extract Quarter and Year from a review
-  const getReviewPeriod = (rev) => {
-    let year = '2026';
-    if (rev.quarter_start_date) {
-      year = rev.quarter_start_date.split('-')[0];
-    } else if (rev.create_quarter_date) {
-      year = rev.create_quarter_date.split('-')[0];
-    }
+  const getReviewPeriod = (rev) => extractPmsPeriod(rev);
 
-    let qNumber = '4';
-    if (rev.quarter_name) {
-      const qStr = String(rev.quarter_name).trim();
-      if (['1', '2', '3', '4'].includes(qStr)) qNumber = qStr;
-      else if (qStr.toUpperCase() === 'Q1') qNumber = '1';
-      else if (qStr.toUpperCase() === 'Q2') qNumber = '2';
-      else if (qStr.toUpperCase() === 'Q3') qNumber = '3';
-      else if (qStr.toUpperCase() === 'Q4') qNumber = '4';
-    } else if (rev.quarter_start_date) {
-      const month = parseInt(rev.quarter_start_date.split('-')[1], 10);
-      if (month >= 1 && month <= 3) qNumber = '1';
-      else if (month >= 4 && month <= 6) qNumber = '2';
-      else if (month >= 7 && month <= 9) qNumber = '3';
-      else if (month >= 10 && month <= 12) qNumber = '4';
-    } else if (rev.create_quarter_date) {
-      const month = parseInt(rev.create_quarter_date.split('-')[1], 10);
-      if (month >= 1 && month <= 3) qNumber = '1';
-      else if (month >= 4 && month <= 6) qNumber = '2';
-      else if (month >= 7 && month <= 9) qNumber = '3';
-      else if (month >= 10 && month <= 12) qNumber = '4';
-    }
-
-    return {
-      year,
-      qNumber,
-      quarterLabel: `Q${qNumber}`,
-      fullLabel: `Q${qNumber} ${year}`,
-    };
-  };
+  // Saved Historical & Active PMS Quarter Cycles grouped by (Year, Quarter)
+  const savedQuarterArchives = useMemo(() => {
+    const groups = new Map();
+    reviews.forEach((rev) => {
+      const p = extractPmsPeriod(rev);
+      const key = `${p.year}-Q${p.qNumber}`;
+      if (!groups.has(key)) {
+        groups.set(key, {
+          key,
+          year: p.year,
+          qNumber: p.qNumber,
+          label: `Q${p.qNumber} ${p.year}`,
+          total: 0,
+          received: 0,
+          done: 0,
+        });
+      }
+      const g = groups.get(key);
+      g.total++;
+      if (rev.state === 'submit_manager' || rev.state === 'done') g.received++;
+      if (rev.state === 'done') g.done++;
+    });
+    return Array.from(groups.values()).sort((a, b) => {
+      if (a.year !== b.year) return Number(b.year) - Number(a.year);
+      return Number(b.qNumber) - Number(a.qNumber);
+    });
+  }, [reviews]);
 
   // Available Years dynamically derived from records
   const availableYears = useMemo(() => {
-    const yrs = new Set(['2026', '2025']);
+    const yrs = new Set(['2026', '2025', '2024']);
     reviews.forEach((r) => {
-      const p = getReviewPeriod(r);
+      const p = extractPmsPeriod(r);
       if (p.year) yrs.add(p.year);
     });
     return Array.from(yrs).sort().reverse();
@@ -86,19 +79,32 @@ export default function HrPmsTab({
       return true;
     });
 
-    const total = matchingPeriod.length;
+    const sentTotal = matchingPeriod.length;
     const draft = matchingPeriod.filter((r) => r.state === 'draft').length;
     const sent = matchingPeriod.filter((r) => r.state === 'sent').length;
     const submit = matchingPeriod.filter((r) => r.state === 'submit').length;
+    const awaitingSubmissions = draft + sent + submit;
     const submitManager = matchingPeriod.filter((r) => r.state === 'submit_manager').length;
     const done = matchingPeriod.filter((r) => r.state === 'done').length;
+    const receivedByHr = submitManager + done;
 
-    return { total, draft, sent, submit, submitManager, done };
+    return {
+      sentTotal,
+      draft,
+      sent,
+      submit,
+      awaitingSubmissions,
+      submitManager,
+      done,
+      receivedByHr,
+    };
   }, [reviews, selectedYear, selectedQuarter]);
 
-  // 2. Filter reviews by Year, Quarter, Status & Search
+  // 2. HR Inbox ONLY displays forms submitted by BOTH Employee & Manager ('submit_manager' | 'done')
   const filteredReviews = useMemo(() => {
     return reviews.filter((rev) => {
+      if (rev.state !== 'submit_manager' && rev.state !== 'done') return false;
+
       const period = getReviewPeriod(rev);
 
       // Year Filter
@@ -123,18 +129,6 @@ export default function HrPmsTab({
     });
   }, [reviews, selectedYear, selectedQuarter, statusFilter, searchQuery]);
 
-  // Quick Action: Send to Employee
-  const handleQuickSend = async (reviewId) => {
-    try {
-      await callOdooKw('quarterly.review', 'send_employee', [[reviewId]]);
-      toast.success('Review sent to employee!');
-      if (onRefresh) onRefresh();
-    } catch (err) {
-      console.error(err);
-      toast.error('Failed to send review to employee');
-    }
-  };
-
   // Quick Action: Mark as Done
   const handleQuickSetDone = async (reviewId) => {
     try {
@@ -150,7 +144,7 @@ export default function HrPmsTab({
   return (
     <div className="space-y-5 animate-in fade-in duration-150 text-slate-900">
       {/* YEAR & QUARTER MANAGEMENT RIBBON & ACTIONS */}
-      <div className="bg-[#EDF4F9] rounded-2xl p-4 shadow-2xs border border-[#D6EAF8] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl p-4 shadow-2xs border border-slate-200/90 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         {/* Quarter & Year Selector Controls */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 flex-wrap">
           {/* Quarter Selector */}
@@ -174,8 +168,8 @@ export default function HrPmsTab({
                   onClick={() => setSelectedQuarter(q.id)}
                   className={`px-3 py-1.5 rounded-xl text-xs transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-slate-900 text-white font-bold shadow-xs'
-                      : 'bg-white/80 hover:bg-white text-slate-700 font-semibold border border-slate-200/60'
+                      ? 'bg-orange-600 text-white font-bold shadow-xs'
+                      : 'bg-white/80 hover:bg-orange-50 text-slate-700 font-semibold border border-slate-200/60'
                   }`}
                 >
                   {q.label}
@@ -195,8 +189,8 @@ export default function HrPmsTab({
                 onClick={() => setSelectedYear('all')}
                 className={`px-3 py-1.5 rounded-xl text-xs transition-all cursor-pointer ${
                   selectedYear === 'all'
-                    ? 'bg-slate-900 text-white font-bold shadow-xs'
-                    : 'bg-white/80 hover:bg-white text-slate-700 font-semibold border border-slate-200/60'
+                    ? 'bg-orange-600 text-white font-bold shadow-xs'
+                    : 'bg-white/80 hover:bg-orange-50 text-slate-700 font-semibold border border-slate-200/60'
                 }`}
               >
                 All Years
@@ -210,8 +204,8 @@ export default function HrPmsTab({
                     onClick={() => setSelectedYear(yr)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer ${
                       isActive
-                        ? 'bg-slate-900 text-white font-bold shadow-xs'
-                        : 'bg-white/80 hover:bg-white text-slate-700 font-semibold border border-slate-200/60'
+                        ? 'bg-orange-600 text-white font-bold shadow-xs'
+                        : 'bg-white/80 hover:bg-orange-50 text-slate-700 font-semibold border border-slate-200/60'
                     }`}
                   >
                     {yr}
@@ -227,7 +221,7 @@ export default function HrPmsTab({
           <button
             type="button"
             onClick={onOpenDispatchModal}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
           >
             <Plus size={15} />
             <span>+ New PMS Review Cycle</span>
@@ -235,48 +229,126 @@ export default function HrPmsTab({
         </div>
       </div>
 
-      {/* KPI RIBBON: 6 STAGE TELEMETRY with Distinct, Meaningful Pastel Background Colors */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {[
-          { key: 'all', label: 'Total Reviews', count: stats.total, bg: 'bg-[#D6EAF8]', border: 'border-[#AED6F1]', ring: 'ring-2 ring-sky-600', text: 'text-sky-950' },
-          { key: 'draft', label: 'Draft State', count: stats.draft, bg: 'bg-[#DDEBF7]', border: 'border-[#BDD7EE]', ring: 'ring-2 ring-slate-700', text: 'text-slate-900' },
-          { key: 'sent', label: 'Sent to Employee', count: stats.sent, bg: 'bg-[#D5F5E3]', border: 'border-[#A9DFBF]', ring: 'ring-2 ring-emerald-600', text: 'text-emerald-950' },
-          { key: 'submit', label: 'With Team Leader', count: stats.submit, bg: 'bg-[#FCF3CF]', border: 'border-[#F9E79F]', ring: 'ring-2 ring-amber-600', text: 'text-amber-950' },
-          { key: 'submit_manager', label: 'Awaiting HR Sign-off', count: stats.submitManager, bg: 'bg-[#E8DAEF]', border: 'border-[#D2B4DE]', ring: 'ring-2 ring-purple-600', text: 'text-purple-950' },
-          { key: 'done', label: 'Marked as Done', count: stats.done, bg: 'bg-[#D1F2EB]', border: 'border-[#A3E4D7]', ring: 'ring-2 ring-teal-600', text: 'text-teal-950' },
-        ].map((item) => {
-          const isActive = statusFilter === item.key;
-          return (
-            <div
-              key={item.key}
-              onClick={() => setStatusFilter(item.key)}
-              className={`p-3.5 rounded-2xl border transition-all cursor-pointer ${item.bg} ${item.border} ${
-                isActive
-                  ? `${item.ring} shadow-sm font-black`
-                  : 'hover:shadow-xs'
-              }`}
-            >
-              <span className={`text-[10px] uppercase tracking-wider block font-black ${item.text}`}>
-                {item.label}
-              </span>
-              <div className="text-2xl mt-0.5 font-black text-slate-950">
-                {item.count}
-              </div>
-            </div>
-          );
-        })}
+      {/* SAVED QUARTERLY PMS ARCHIVES */}
+      {savedQuarterArchives.length > 0 && (
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-2xs flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 mr-1">
+            Quarters:
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedYear('all');
+              setSelectedQuarter('all');
+            }}
+            className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer border ${
+              selectedYear === 'all' && selectedQuarter === 'all'
+                ? 'bg-orange-50 text-orange-700 border-orange-200'
+                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            All ({reviews.length})
+          </button>
+          {savedQuarterArchives.map((arch) => {
+            const isSelected = selectedYear === arch.year && selectedQuarter === arch.qNumber;
+            return (
+              <button
+                key={arch.key}
+                type="button"
+                onClick={() => {
+                  setSelectedYear(arch.year);
+                  setSelectedQuarter(arch.qNumber);
+                }}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer border flex items-center gap-1.5 ${
+                  isSelected
+                    ? 'bg-orange-50 text-orange-700 border-orange-300 shadow-2xs'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-white'
+                }`}
+              >
+                <span>{arch.label}</span>
+                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white border border-slate-200 text-slate-700">
+                  {arch.received}/{arch.total}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* KPI RIBBON */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="p-4 rounded-2xl border bg-white border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] uppercase tracking-wider block font-black text-orange-700">
+            Sent to Employees
+          </span>
+          <div className="text-2xl mt-1 font-black text-slate-900">{stats.sentTotal}</div>
+        </div>
+
+        <div className="p-4 rounded-2xl border bg-white border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] uppercase tracking-wider block font-black text-orange-700">
+            Pending Emp &amp; Manager
+          </span>
+          <div className="text-2xl mt-1 font-black text-slate-900">{stats.awaitingSubmissions}</div>
+          <span className="text-[11px] text-slate-500 font-medium block mt-0.5">
+            {stats.sent} Emp • {stats.submit} Mgr
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('submit_manager')}
+          className={`p-4 rounded-2xl border bg-white text-left transition-all cursor-pointer shadow-2xs ${
+            statusFilter === 'submit_manager'
+              ? 'border-orange-500 ring-2 ring-orange-200'
+              : 'border-slate-200/90 hover:border-orange-300'
+          }`}
+        >
+          <span className="text-[10px] uppercase tracking-wider block font-black text-orange-700">
+            Received by HR
+          </span>
+          <div className="text-2xl mt-1 font-black text-slate-900">{stats.submitManager}</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('done')}
+          className={`p-4 rounded-2xl border bg-white text-left transition-all cursor-pointer shadow-2xs ${
+            statusFilter === 'done'
+              ? 'border-orange-500 ring-2 ring-orange-200'
+              : 'border-slate-200/90 hover:border-orange-300'
+          }`}
+        >
+          <span className="text-[10px] uppercase tracking-wider block font-black text-orange-700">
+            Completed
+          </span>
+          <div className="text-2xl mt-1 font-black text-slate-900">{stats.done}</div>
+        </button>
       </div>
 
+      {/* Dispatched Count Banner */}
+      {stats.sentTotal > 0 && (
+        <div className="p-3.5 rounded-2xl bg-orange-50/70 border border-orange-200 flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-xl bg-white border border-orange-200 text-orange-600 flex items-center justify-center shrink-0">
+              <Send size={13} />
+            </div>
+            <span className="font-bold text-slate-900">
+              PMS sent to {stats.sentTotal} {stats.sentTotal === 1 ? 'employee' : 'employees'}
+            </span>
+          </div>
+          <span className="text-[11px] font-bold text-orange-700 bg-white px-3 py-1 rounded-full border border-orange-200 shrink-0">
+            {stats.receivedByHr} / {stats.sentTotal} received
+          </span>
+        </div>
+      )}
+
       {/* STATUS FILTER BAR & SEARCH */}
-      <div className="bg-[#DDEBF7] rounded-2xl p-3 shadow-2xs border border-[#BDD7EE] flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl p-3 shadow-2xs border border-slate-200/90 flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
-            { key: 'all', label: 'All Reviews' },
-            { key: 'draft', label: 'Draft' },
-            { key: 'sent', label: 'Sent to Employee' },
-            { key: 'submit', label: 'Submitted By Employee' },
-            { key: 'submit_manager', label: 'Submitted By Manager' },
-            { key: 'done', label: 'Completed (Done)' },
+            { key: 'all', label: `All Received by HR (${stats.receivedByHr})` },
+            { key: 'submit_manager', label: `Awaiting HR Sign-off (${stats.submitManager})` },
+            { key: 'done', label: `Completed (${stats.done})` },
           ].map((pill) => {
             const isSelected = statusFilter === pill.key;
             return (
@@ -286,8 +358,8 @@ export default function HrPmsTab({
                 onClick={() => setStatusFilter(pill.key)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-slate-900 text-white font-bold shadow-xs'
-                    : 'bg-white/85 hover:bg-white text-slate-800 font-semibold border border-slate-200/80'
+                    ? 'bg-orange-600 text-white font-bold shadow-xs'
+                    : 'bg-slate-50 hover:bg-orange-50 text-slate-700 hover:text-orange-700 font-semibold border border-slate-200/80'
                 }`}
               >
                 {pill.label}
@@ -302,8 +374,8 @@ export default function HrPmsTab({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search employee or department..."
-            className="w-full pl-9 pr-3 py-2 bg-white rounded-xl text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden border border-slate-200 focus:border-[#AED6F1]"
+            placeholder="Search received reviews..."
+            className="w-full pl-9 pr-3 py-2 bg-slate-50 rounded-xl text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden border border-slate-200 focus:border-orange-400"
           />
         </div>
       </div>
@@ -325,11 +397,12 @@ export default function HrPmsTab({
               {filteredReviews.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-5 py-12 text-center text-slate-500 bg-white">
-                    <div className="max-w-xs mx-auto space-y-2">
-                      <Award size={32} className="mx-auto text-slate-400" />
-                      <p className="font-bold text-slate-800">No PMS Reviews Found</p>
-                      <p className="text-[11px] text-slate-500 font-medium">
-                        Try adjusting the quarter, year, or stage filters, or dispatch a new review cycle.
+                    <div className="max-w-md mx-auto space-y-1.5">
+                      <Award size={32} className="mx-auto text-orange-400" />
+                      <p className="font-bold text-slate-800">
+                        {stats.awaitingSubmissions > 0
+                          ? `Sent to ${stats.sentTotal} ${stats.sentTotal === 1 ? 'employee' : 'employees'} — ${stats.awaitingSubmissions} pending submission`
+                          : 'No PMS Forms Received'}
                       </p>
                     </div>
                   </td>
@@ -340,63 +413,25 @@ export default function HrPmsTab({
                   const dept = Array.isArray(rev.department) ? rev.department[1] : 'Technology';
                   const period = getReviewPeriod(rev);
 
-                  // Lifecycle badge styling
+                  // Lifecycle badge styling (only submit_manager & done appear in HR inbox)
                   let statusBadge = (
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                      Draft
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
+                      <UserCheck size={11} className="text-orange-600" />
+                      <span>Submitted By Manager</span>
                     </span>
                   );
 
-                  if (rev.state === 'sent') {
+                  if (rev.state === 'done') {
                     statusBadge = (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200">
-                        <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse" />
-                        <span>Sent to Employee</span>
-                      </span>
-                    );
-                  } else if (rev.state === 'submit') {
-                    statusBadge = (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                        <span>Submitted By Employee</span>
-                      </span>
-                    );
-                  } else if (rev.state === 'submit_manager') {
-                    statusBadge = (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-800 border border-purple-200">
-                        <UserCheck size={11} className="text-purple-700" />
-                        <span>Submitted By Manager</span>
-                      </span>
-                    );
-                  } else if (rev.state === 'done') {
-                    statusBadge = (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                        <CheckCircle2 size={11} className="text-emerald-700" />
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-800 border border-orange-200">
+                        <CheckCircle2 size={11} className="text-orange-700" />
                         <span>Done (Completed)</span>
                       </span>
                     );
                   }
 
-                  // Distinct, meaningful stage styling for review row
-                  let rowBg = 'bg-white hover:bg-slate-50/80';
-                  let avatarBg = 'bg-[#D6EAF8] text-sky-950 border-[#AED6F1]';
-
-                  if (rev.state === 'sent') {
-                    rowBg = 'bg-[#D5F5E3]/35 hover:bg-[#D5F5E3]/60';
-                    avatarBg = 'bg-[#D5F5E3] text-emerald-950 border-[#A9DFBF]';
-                  } else if (rev.state === 'submit') {
-                    rowBg = 'bg-[#FCF3CF]/35 hover:bg-[#FCF3CF]/60';
-                    avatarBg = 'bg-[#FCF3CF] text-amber-950 border-[#F9E79F]';
-                  } else if (rev.state === 'submit_manager') {
-                    rowBg = 'bg-[#E8DAEF]/35 hover:bg-[#E8DAEF]/60';
-                    avatarBg = 'bg-[#E8DAEF] text-purple-950 border-[#D2B4DE]';
-                  } else if (rev.state === 'done') {
-                    rowBg = 'bg-[#D1F2EB]/35 hover:bg-[#D1F2EB]/60';
-                    avatarBg = 'bg-[#D1F2EB] text-teal-950 border-[#A3E4D7]';
-                  } else if (rev.state === 'draft') {
-                    rowBg = 'bg-[#DDEBF7]/35 hover:bg-[#DDEBF7]/60';
-                    avatarBg = 'bg-[#DDEBF7] text-slate-900 border-[#BDD7EE]';
-                  }
+                  const rowBg = 'bg-white hover:bg-orange-50/40';
+                  const avatarBg = 'bg-orange-50 text-orange-700 border-orange-200';
 
                   return (
                     <tr key={rev.id} className={`${rowBg} transition-colors border-b border-slate-100/80`}>
@@ -434,7 +469,7 @@ export default function HrPmsTab({
                       {/* 4. Key Timestamps */}
                       <td className="px-4 py-4 text-[11px] text-slate-600 font-mono">
                         {rev.complete_date ? (
-                          <div className="text-emerald-700 font-semibold">
+                          <div className="text-orange-700 font-semibold">
                             Completed: {rev.complete_date}
                           </div>
                         ) : rev.mail_send_date ? (
@@ -449,24 +484,12 @@ export default function HrPmsTab({
                       {/* 5. Actions */}
                       <td className="px-5 py-4 text-right">
                         <div className="inline-flex items-center gap-2 justify-end">
-                          {/* Direct Quick Action: Send to Employee */}
-                          {rev.state === 'draft' && (
-                            <button
-                              type="button"
-                              onClick={() => handleQuickSend(rev.id)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#DDEBF7] hover:bg-[#D6EAF8] text-slate-900 font-bold text-xs transition-colors cursor-pointer"
-                            >
-                              <Send size={12} />
-                              <span>Send</span>
-                            </button>
-                          )}
-
                           {/* Direct Quick Action: Complete / Mark as Done */}
-                          {(rev.state === 'submit' || rev.state === 'submit_manager') && (
+                          {rev.state === 'submit_manager' && (
                             <button
                               type="button"
                               onClick={() => handleQuickSetDone(rev.id)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 font-bold text-xs transition-colors cursor-pointer"
                             >
                               <CheckCircle2 size={12} />
                               <span>Approve</span>

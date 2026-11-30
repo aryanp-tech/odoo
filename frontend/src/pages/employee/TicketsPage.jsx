@@ -7,6 +7,11 @@ import Sidebar from '../../components/layout/Sidebar';
 import TopNavbar from '../../components/layout/TopNavbar';
 import { getStoredSession } from '../../services/authService';
 import { callOdooKw } from '../../services/api/apiSlice';
+import { useTicketSync } from '../../hooks/useTicketSync';
+import {
+  upsertStoredTicket,
+  normalizeTicketDepartment,
+} from '../../services/employeeService';
 import RaiseTicketForm from '../../components/employee/RaiseTicketForm';
 import TicketDetailsModal from '../../components/employee/TicketDetailsModal';
 import {
@@ -22,6 +27,7 @@ import {
   AlertTriangle,
   ChevronRight,
   Paperclip,
+  RefreshCw,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -29,9 +35,34 @@ export default function TicketsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const user = getStoredSession();
   const userName = user?.name || 'Employee';
+  const userRole = user?.role || 'employee';
 
-  // Live tickets from Odoo backend
-  const [tickets, setTickets] = useState([]);
+  // Personal ticket portal: everyone can raise tickets for ANY department (HR, DevOps, IT, General)
+  // and track the tickets they submitted. Department queues (/hr, /it, /devops) isolate incoming tickets per department.
+  const { tickets: allSyncedTickets, isLoading, reloadTickets } = useTicketSync({
+    department: null,
+    defaultRequester: userName,
+  });
+
+  const tickets = useMemo(() => {
+    if (userRole === 'super_admin' || userRole === 'cto') return allSyncedTickets;
+    const myOdooUid = user?.odooSession?.uid || user?.id;
+    const myEmail = (user?.email || '').toLowerCase().trim();
+    const myName = (userName || '').toLowerCase().trim();
+    const myUsername = (user?.username || '').toLowerCase().trim();
+
+    return allSyncedTickets.filter((t) => {
+      if (t.userId && myOdooUid && Number(t.userId) === Number(myOdooUid)) return true;
+      if (t.creatorId && user?.id && Number(t.creatorId) === Number(user.id)) return true;
+      if (myEmail && (t.email || '').toLowerCase().trim() === myEmail) return true;
+      const reqLower = (t.requester || '').toLowerCase().trim();
+      if (reqLower && myName) {
+        if (reqLower === myName || (myName !== 'employee' && reqLower.includes(myName))) return true;
+      }
+      if (myUsername && myUsername !== 'employee' && reqLower.includes(myUsername)) return true;
+      return false;
+    });
+  }, [allSyncedTickets, userRole, user?.odooSession?.uid, user?.id, user?.email, user?.username, userName]);
 
   // View state: 'list' (normal table view) or 'create' (full page Raise Ticket form)
   const isNewParam = searchParams.get('tab') === 'new' || searchParams.get('action') === 'create';
@@ -54,88 +85,6 @@ export default function TicketsPage() {
   const [priorityFilter, setPriorityFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Fetch real tickets from Odoo employee.ticket
-  const loadTickets = async () => {
-    setIsLoading(true);
-    try {
-      const rawTickets = await callOdooKw('employee.ticket', 'search_read', [[]], {
-        fields: ['id', 'topic', 'user_id', 'issue', 'state', 'create_date', 'solve_date'],
-        order: 'create_date desc',
-      });
-
-      if (Array.isArray(rawTickets)) {
-        const formatted = rawTickets.map((t) => {
-          const rawIssue = t.issue || '';
-          let subject = 'Support Ticket';
-          let dept = 'General';
-          let category = 'General Inquiry';
-          let priority = 'Medium';
-
-          // Extract subject from <h3> if available
-          const h3Match = rawIssue.match(/<h3>(.*?)<\/h3>/i);
-          if (h3Match && h3Match[1]) {
-            subject = h3Match[1].replace(/<[^>]*>/g, '').trim();
-          } else {
-            subject = rawIssue.replace(/<[^>]*>/g, '').trim().slice(0, 60) || 'Support Ticket';
-          }
-
-          // Extract category & priority from metadata if available
-          const catMatch = rawIssue.match(/Category:<\/strong>\s*([^|<]+)/i);
-          if (catMatch && catMatch[1]) category = catMatch[1].trim();
-
-          const priMatch = rawIssue.match(/Priority:<\/strong>\s*([^|<]+)/i);
-          if (priMatch && priMatch[1]) priority = priMatch[1].trim();
-
-          const deptMatch = rawIssue.match(/Department:<\/strong>\s*([^|<]+)/i);
-          if (deptMatch && deptMatch[1]) {
-            dept = deptMatch[1].trim();
-          } else {
-            if (t.topic === 'it_related') dept = 'IT';
-            else if (t.topic === 'hr_related') dept = 'HR';
-            else if (t.topic === 'access_issue') dept = 'DevOps';
-            else dept = 'General';
-          }
-
-          const status = (t.state === 'done' || t.state === 'solve')
-            ? 'Resolved'
-            : 'Open';
-
-          const uName = Array.isArray(t.user_id) ? t.user_id[1] : (user?.name || 'Employee');
-          const dt = t.create_date ? new Date(t.create_date.replace(' ', 'T') + 'Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Today';
-
-          return {
-            id: `TICK-${String(t.id).padStart(4, '0')}`,
-            rawId: t.id,
-            department: dept,
-            category: category || t.topic || 'General Inquiry',
-            priority,
-            subject,
-            description: t.issue || '<p>No description provided</p>',
-            requester: uName,
-            email: user?.email || '',
-            date: dt,
-            status,
-            attachments: [],
-            activity: [
-              {
-                author: uName,
-                date: dt,
-                message: 'Ticket recorded in Odoo 14 helpdesk queue.',
-              },
-            ],
-          };
-        });
-        setTickets(formatted);
-      }
-    } catch (err) {
-      console.warn('Odoo employee.ticket fetch warning:', err);
-    }
-  };
-
-  useEffect(() => {
-    loadTickets();
-  }, []);
-
   // Handle switching to Raise Ticket Page Component
   const handleOpenCreate = (dept = 'DevOps') => {
     setCreateDept(dept);
@@ -149,53 +98,82 @@ export default function TicketsPage() {
   };
 
   const handleCreateTicket = async (ticketData) => {
+    const normDept = normalizeTicketDepartment(ticketData.department);
+    let odooTopic = 'general';
+    const deptLower = normDept.toLowerCase();
+    const cat = (ticketData.category || '').toLowerCase();
+    if (deptLower === 'it' || cat.includes('hardware') || cat.includes('laptop') || cat.includes('monitor')) {
+      odooTopic = 'it_related';
+    } else if (deptLower === 'hr' || cat.includes('payroll') || cat.includes('leave') || cat.includes('salary')) {
+      odooTopic = 'hr_related';
+    } else if (deptLower === 'devops' || cat.includes('access') || cat.includes('server') || cat.includes('ssh') || cat.includes('vpn')) {
+      odooTopic = 'access_issue';
+    }
+
+    const fullIssue = `<h3>${ticketData.subject}</h3><p><strong>Department:</strong> ${normDept} | <strong>Category:</strong> ${ticketData.category} | <strong>Priority:</strong> ${ticketData.priority}</p><div>${ticketData.description}</div>`;
+
+    let createdRawId = Date.now();
     try {
-      // Map department/category to Odoo's exact Selection field values
-      let odooTopic = 'general';
-      const dept = (ticketData.department || '').toLowerCase();
-      const cat = (ticketData.category || '').toLowerCase();
-      if (dept === 'it' || cat.includes('hardware') || cat.includes('laptop') || cat.includes('monitor')) {
-        odooTopic = 'it_related';
-      } else if (dept === 'hr' || cat.includes('payroll') || cat.includes('leave') || cat.includes('salary')) {
-        odooTopic = 'hr_related';
-      } else if (dept === 'devops' || cat.includes('access') || cat.includes('server') || cat.includes('ssh') || cat.includes('vpn')) {
-        odooTopic = 'access_issue';
-      }
-
-      // Store subject & metadata cleanly in issue HTML
-      const fullIssue = `<h3>${ticketData.subject}</h3><p><strong>Department:</strong> ${ticketData.department} | <strong>Category:</strong> ${ticketData.category} | <strong>Priority:</strong> ${ticketData.priority}</p><div>${ticketData.description}</div>`;
-
       const resId = await callOdooKw('employee.ticket', 'create', [{
         topic: odooTopic,
         issue: fullIssue,
         state: 'submit',
       }]);
-
-      toast.success(`Support Ticket #${resId} recorded in Odoo!`);
-      await loadTickets();
+      if (resId) createdRawId = resId;
     } catch (err) {
-      console.error('Failed to create ticket in Odoo:', err);
-      toast.error(err?.data?.message || err?.message || 'Failed to submit ticket');
+      console.warn('Odoo ticket creation warning, saving to persistent ticket store:', err);
     }
+
+    const todayStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const prefix = normDept === 'IT' ? 'IT' : 'TICK';
+    const newTicket = {
+      id: `${prefix}-${String(createdRawId).slice(-4).padStart(4, '0')}`,
+      rawId: createdRawId,
+      topic: odooTopic,
+      department: normDept,
+      category: ticketData.category,
+      priority: ticketData.priority,
+      subject: ticketData.subject,
+      description: fullIssue,
+      requester: userName,
+      userId: user?.odooSession?.uid || user?.id || null,
+      creatorId: user?.id || null,
+      email: user?.email || '',
+      date: todayStr,
+      createdDate: todayStr,
+      status: 'Open',
+      attachments: [],
+      activity: [
+        {
+          author: userName,
+          date: todayStr,
+          message: `Raised for ${normDept} department.`,
+        },
+      ],
+    };
+
+    upsertStoredTicket(newTicket);
+    toast.success(`Support Ticket ${newTicket.id} maintained for ${normDept}!`);
     setViewMode('list');
     setSearchParams({});
   };
 
-  // Handle Status Change
+  // Handle Status Change (Retaining Open / In Progress / Resolved / Closed)
   const handleStatusChange = async (ticketId, nextStatus) => {
-    setTickets((prev) =>
-      prev.map((t) => (t.id === ticketId ? { ...t, status: nextStatus } : t))
-    );
-    if (selectedTicket && selectedTicket.id === ticketId) {
-      setSelectedTicket((prev) => ({ ...prev, status: nextStatus }));
-    }
     const matched = tickets.find((t) => t.id === ticketId);
-    if (matched && matched.rawId) {
-      try {
-        const odooState = nextStatus === 'Resolved' ? 'solve' : 'submit';
-        await callOdooKw('employee.ticket', 'write', [[matched.rawId], { state: odooState }]);
-      } catch (e) {
-        console.warn('Odoo ticket state update warning:', e);
+    if (matched) {
+      const updatedTicket = { ...matched, status: nextStatus };
+      upsertStoredTicket(updatedTicket);
+      if (selectedTicket && selectedTicket.id === ticketId) {
+        setSelectedTicket((prev) => ({ ...prev, status: nextStatus }));
+      }
+      if (matched.rawId) {
+        try {
+          const odooState = nextStatus === 'Resolved' || nextStatus === 'Closed' ? 'solve' : 'submit';
+          await callOdooKw('employee.ticket', 'write', [[matched.rawId], { state: odooState }]);
+        } catch (e) {
+          console.warn('Odoo ticket state update warning:', e);
+        }
       }
     }
   };
@@ -235,41 +213,42 @@ export default function TicketsPage() {
   // Metrics
   const metrics = useMemo(() => {
     const total = tickets.length;
-    const hrCount = tickets.filter((t) => t.department === 'HR').length;
-    const devopsCount = tickets.filter((t) => t.department === 'DevOps').length;
-    const itCount = tickets.filter((t) => t.department === 'IT').length;
-    const generalCount = tickets.filter((t) => t.department === 'General').length;
+    const hrCount = tickets.filter((t) => normalizeTicketDepartment(t.department, t.topic) === 'HR').length;
+    const devopsCount = tickets.filter((t) => normalizeTicketDepartment(t.department, t.topic) === 'DevOps').length;
+    const itCount = tickets.filter((t) => normalizeTicketDepartment(t.department, t.topic) === 'IT').length;
+    const generalCount = tickets.filter((t) => normalizeTicketDepartment(t.department, t.topic) === 'General').length;
     const openCount = tickets.filter((t) => t.status === 'Open').length;
     const inProgressCount = tickets.filter((t) => t.status === 'In Progress').length;
     const resolvedCount = tickets.filter((t) => t.status === 'Resolved').length;
+    const closedCount = tickets.filter((t) => t.status === 'Closed').length;
 
-    return { total, hrCount, devopsCount, itCount, generalCount, openCount, inProgressCount, resolvedCount };
+    return { total, hrCount, devopsCount, itCount, generalCount, openCount, inProgressCount, resolvedCount, closedCount };
   }, [tickets]);
 
   const renderDeptPill = (dept) => {
     if (dept === 'HR') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
           <Users size={12} /> HR
         </span>
       );
     }
     if (dept === 'DevOps') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200 whitespace-nowrap">
           <Terminal size={12} /> DevOps
         </span>
       );
     }
     if (dept === 'General') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-50 text-orange-800 border border-orange-200 whitespace-nowrap">
           <HelpCircle size={12} /> General
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200 whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
         <Laptop size={12} /> IT Support
       </span>
     );
@@ -277,41 +256,48 @@ export default function TicketsPage() {
 
   const renderPriorityBadge = (p) => {
     if (p === 'Urgent') {
-      return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">Urgent</span>;
+      return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">Urgent</span>;
     }
     if (p === 'High') {
-      return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">High</span>;
+      return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-200">High</span>;
     }
     if (p === 'Medium') {
-      return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 border border-blue-200">Medium</span>;
+      return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700 border border-orange-200">Medium</span>;
     }
     return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">Low</span>;
   };
 
   const renderStatusBadge = (s) => {
+    if (s === 'Closed') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
+          <CheckCircle2 size={12} /> Closed
+        </span>
+      );
+    }
     if (s === 'Resolved') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200 whitespace-nowrap">
           <CheckCircle2 size={12} /> Resolved
         </span>
       );
     }
     if (s === 'In Progress') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200 whitespace-nowrap">
           <Clock size={12} /> In Progress
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200 whitespace-nowrap">
         <AlertTriangle size={12} /> Open
       </span>
     );
   };
 
   return (
-    <div className="flex h-screen bg-[#f4f7fb] overflow-hidden font-sans antialiased text-slate-800">
+    <div className="flex h-screen bg-[#f8fafc] overflow-hidden font-sans antialiased text-slate-800">
       {/* 1. Sidebar */}
       <Sidebar activeTab="tickets" />
 
@@ -333,24 +319,25 @@ export default function TicketsPage() {
             <>
               {/* Header */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80">
-                <div>
-                  <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                    Helpdesk &amp; Support
-                  </div>
-                  <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-                    <LifeBuoy className="text-indigo-600" size={26} />
-                    Support Ticket Portal
-                  </h1>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Generate and track service requests for HR, DevOps, IT, and General Inquiry
-                  </p>
-                </div>
+                <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
+                  <LifeBuoy className="text-orange-600" size={26} />
+                  Support Ticket Portal
+                </h1>
 
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
+                    onClick={() => reloadTickets({ silent: false, toastMessage: 'Tickets reloaded' })}
+                    disabled={isLoading}
+                    className="px-3.5 py-2.5 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
+                    <span>Refresh</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => handleOpenCreate('DevOps')}
-                    className="px-5 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-700 hover:from-indigo-700 hover:to-blue-700 rounded-xl shadow-md shadow-indigo-500/20 transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0"
+                    className="px-5 py-2.5 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl shadow-sm shadow-orange-500/20 transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0"
                   >
                     <Plus size={16} strokeWidth={2.5} />
                     <span>Raise Ticket</span>
@@ -358,15 +345,15 @@ export default function TicketsPage() {
                 </div>
               </div>
 
-              {/* Quick Department Cards (4-Column Layout) */}
+              {/* Quick Department Cards (4-Column Layout — everyone can raise tickets to any department) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 {/* HR Card */}
-                <div className="bg-gradient-to-br from-rose-50/60 via-white to-rose-50/30 border border-rose-200/90 rounded-2xl p-4.5 shadow-xs flex flex-col justify-between gap-3">
+                <div className="bg-white border border-slate-200/90 hover:border-orange-300 rounded-2xl p-4.5 shadow-xs flex flex-col justify-between gap-3 transition-colors">
                   <div className="flex items-start justify-between">
-                    <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 border border-orange-100 flex items-center justify-center shrink-0">
                       <Users size={18} />
                     </div>
-                    <span className="text-[11px] font-bold text-rose-700 bg-rose-100/70 px-2 py-0.5 rounded-full">
+                    <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
                       {metrics.hrCount}
                     </span>
                   </div>
@@ -379,19 +366,19 @@ export default function TicketsPage() {
                   <button
                     type="button"
                     onClick={() => handleOpenCreate('HR')}
-                    className="w-full py-1.5 text-xs font-bold text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-1.5 text-xs font-bold text-slate-700 hover:text-orange-700 bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <Plus size={13} /> Raise HR Ticket
                   </button>
                 </div>
 
                 {/* DevOps Card */}
-                <div className="bg-gradient-to-br from-indigo-50/60 via-white to-indigo-50/30 border border-indigo-200/90 rounded-2xl p-4.5 shadow-xs flex flex-col justify-between gap-3">
+                <div className="bg-white border border-slate-200/90 hover:border-orange-300 rounded-2xl p-4.5 shadow-xs flex flex-col justify-between gap-3 transition-colors">
                   <div className="flex items-start justify-between">
-                    <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 border border-orange-100 flex items-center justify-center shrink-0">
                       <Terminal size={18} />
                     </div>
-                    <span className="text-[11px] font-bold text-indigo-700 bg-indigo-100/70 px-2 py-0.5 rounded-full">
+                    <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
                       {metrics.devopsCount}
                     </span>
                   </div>
@@ -404,19 +391,19 @@ export default function TicketsPage() {
                   <button
                     type="button"
                     onClick={() => handleOpenCreate('DevOps')}
-                    className="w-full py-1.5 text-xs font-bold text-indigo-700 bg-white hover:bg-indigo-50 border border-indigo-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-1.5 text-xs font-bold text-slate-700 hover:text-orange-700 bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <Plus size={13} /> Raise DevOps Ticket
                   </button>
                 </div>
 
                 {/* IT Support Card */}
-                <div className="bg-gradient-to-br from-sky-50/60 via-white to-sky-50/30 border border-sky-200/90 rounded-2xl p-4.5 shadow-xs flex flex-col justify-between gap-3">
+                <div className="bg-white border border-slate-200/90 hover:border-orange-300 rounded-2xl p-4.5 shadow-xs flex flex-col justify-between gap-3 transition-colors">
                   <div className="flex items-start justify-between">
-                    <div className="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 border border-orange-100 flex items-center justify-center shrink-0">
                       <Laptop size={18} />
                     </div>
-                    <span className="text-[11px] font-bold text-sky-700 bg-sky-100/70 px-2 py-0.5 rounded-full">
+                    <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
                       {metrics.itCount}
                     </span>
                   </div>
@@ -429,19 +416,19 @@ export default function TicketsPage() {
                   <button
                     type="button"
                     onClick={() => handleOpenCreate('IT')}
-                    className="w-full py-1.5 text-xs font-bold text-sky-700 bg-white hover:bg-sky-50 border border-sky-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-1.5 text-xs font-bold text-slate-700 hover:text-orange-700 bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <Plus size={13} /> Raise IT Ticket
                   </button>
                 </div>
 
                 {/* General Inquiry Card */}
-                <div className="bg-gradient-to-br from-amber-50/60 via-white to-amber-50/30 border border-amber-200/90 rounded-2xl p-4.5 shadow-xs flex flex-col justify-between gap-3">
+                <div className="bg-white border border-slate-200/90 hover:border-orange-300 rounded-2xl p-4.5 shadow-xs flex flex-col justify-between gap-3 transition-colors">
                   <div className="flex items-start justify-between">
-                    <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 border border-orange-100 flex items-center justify-center shrink-0">
                       <HelpCircle size={18} />
                     </div>
-                    <span className="text-[11px] font-bold text-amber-800 bg-amber-100/70 px-2 py-0.5 rounded-full">
+                    <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
                       {metrics.generalCount}
                     </span>
                   </div>
@@ -454,7 +441,7 @@ export default function TicketsPage() {
                   <button
                     type="button"
                     onClick={() => handleOpenCreate('General')}
-                    className="w-full py-1.5 text-xs font-bold text-amber-800 bg-white hover:bg-amber-50 border border-amber-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-1.5 text-xs font-bold text-slate-700 hover:text-orange-700 bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <Plus size={13} /> Raise General Ticket
                   </button>
@@ -482,7 +469,7 @@ export default function TicketsPage() {
                   onClick={() => setActiveDeptTab('HR')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                     activeDeptTab === 'HR'
-                      ? 'bg-rose-50 text-rose-700 border border-rose-200 shadow-xs'
+                      ? 'bg-orange-50 text-orange-700 border border-orange-200 shadow-xs'
                       : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
@@ -493,7 +480,7 @@ export default function TicketsPage() {
                   onClick={() => setActiveDeptTab('DevOps')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                     activeDeptTab === 'DevOps'
-                      ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-xs'
+                      ? 'bg-orange-50 text-orange-700 border border-orange-200 shadow-xs'
                       : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
@@ -504,7 +491,7 @@ export default function TicketsPage() {
                   onClick={() => setActiveDeptTab('IT')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                     activeDeptTab === 'IT'
-                      ? 'bg-sky-50 text-sky-700 border border-sky-200 shadow-xs'
+                      ? 'bg-orange-50 text-orange-700 border border-orange-200 shadow-xs'
                       : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
@@ -515,7 +502,7 @@ export default function TicketsPage() {
                   onClick={() => setActiveDeptTab('General')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                     activeDeptTab === 'General'
-                      ? 'bg-amber-50 text-amber-800 border border-amber-200 shadow-xs'
+                      ? 'bg-orange-50 text-orange-700 border border-orange-200 shadow-xs'
                       : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
@@ -535,6 +522,7 @@ export default function TicketsPage() {
                   <option value="Open">Open ({metrics.openCount})</option>
                   <option value="In Progress">In Progress ({metrics.inProgressCount})</option>
                   <option value="Resolved">Resolved ({metrics.resolvedCount})</option>
+                  <option value="Closed">Closed ({metrics.closedCount})</option>
                 </select>
 
                 {/* Priority Dropdown */}
@@ -558,7 +546,7 @@ export default function TicketsPage() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search tickets..."
-                    className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                   />
                 </div>
               </div>
@@ -580,10 +568,17 @@ export default function TicketsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 bg-white">
-                  {filteredTickets.length === 0 ? (
+                  {isLoading && tickets.length === 0 ? (
                     <tr>
                       <td colSpan={8} className="py-12 text-center text-slate-400">
-                        <LifeBuoy size={32} className="mx-auto mb-2 opacity-40 text-indigo-500" />
+                        <div className="w-7 h-7 border-3 border-orange-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                        <p className="font-semibold text-slate-600">Loading support tickets...</p>
+                      </td>
+                    </tr>
+                  ) : filteredTickets.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="py-12 text-center text-slate-400">
+                        <LifeBuoy size={32} className="mx-auto mb-2 opacity-40 text-orange-500" />
                         <p className="font-semibold text-slate-600">No tickets match your filters</p>
                         <p className="text-[11px] text-slate-400 mt-1">Try resetting search or change department tab</p>
                       </td>
@@ -598,7 +593,7 @@ export default function TicketsPage() {
                           className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
                         >
                           {/* ID */}
-                          <td className="py-3.5 px-4 font-mono font-bold text-indigo-600">
+                          <td className="py-3.5 px-4 font-mono font-bold text-orange-600">
                             #{ticket.id}
                           </td>
 
@@ -620,11 +615,11 @@ export default function TicketsPage() {
                           {/* Subject & Category */}
                           <td className="py-3.5 px-4 max-w-sm">
                             <div className="flex items-center gap-1.5">
-                              <span className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors truncate">
+                              <span className="font-bold text-slate-900 group-hover:text-orange-600 transition-colors truncate">
                                 {ticket.subject}
                               </span>
                               {attachCount > 0 && (
-                                <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded shrink-0">
+                                <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-orange-700 bg-orange-50 px-1.5 py-0.5 rounded shrink-0">
                                   <Paperclip size={10} /> {attachCount}
                                 </span>
                               )}
@@ -657,7 +652,7 @@ export default function TicketsPage() {
                                 e.stopPropagation();
                                 setSelectedTicket(ticket);
                               }}
-                              className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-indigo-600 bg-slate-50 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
+                              className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-orange-700 bg-slate-50 hover:bg-orange-50 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
                             >
                               <span>Details</span>
                               <ChevronRight size={13} />
@@ -673,8 +668,7 @@ export default function TicketsPage() {
 
             {/* Table Footer */}
             <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-              <span>Showing {filteredTickets.length} of {tickets.length} total tickets</span>
-              <span className="font-medium text-slate-600">Latitude Support SLA: HR 24h • DevOps 4h • IT 8h • General 12h</span>
+              <span>Showing {filteredTickets.length} of {tickets.length} tickets</span>
             </div>
           </div>
             </>

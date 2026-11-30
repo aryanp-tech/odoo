@@ -29,14 +29,14 @@ export default function HrOnboardingEmailPreviewModal({
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-150">
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full my-6 flex flex-col max-h-[92vh] overflow-hidden text-slate-900 font-sans">
         {/* Modal Header */}
-        <div className="bg-gradient-to-r from-[#DDEBF7] via-[#D6EAF8] to-[#EAECEE] p-5 sm:p-6 flex items-center justify-between border-b border-slate-200">
+        <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-white p-5 sm:p-6 flex items-center justify-between border-b border-orange-100">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-white shadow-2xs flex items-center justify-center text-slate-800">
               <Mail size={20} className="text-slate-800" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md uppercase tracking-wider">
+                <span className="text-[10px] font-bold text-orange-800 bg-orange-100 px-2 py-0.5 rounded-md uppercase tracking-wider">
                   Email Dispatched
                 </span>
                 <span className="text-xs text-slate-500 font-mono">
@@ -67,7 +67,7 @@ export default function HrOnboardingEmailPreviewModal({
             </div>
             <div className="flex items-center justify-between text-slate-500 border-b border-slate-100 pb-2">
               <span className="font-bold text-slate-700">To:</span>
-              <span className="font-mono font-bold text-indigo-700">{record.employeeName} &lt;{record.email}&gt;</span>
+              <span className="font-mono font-bold text-orange-700">{record.employeeName} &lt;{record.email}&gt;</span>
             </div>
             <div className="flex items-center justify-between text-slate-500">
               <span className="font-bold text-slate-700">Subject:</span>
@@ -121,7 +121,7 @@ export default function HrOnboardingEmailPreviewModal({
                     href={loginUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-mono text-indigo-700 font-bold hover:underline truncate block"
+                    className="font-mono text-orange-600 font-bold hover:underline truncate block"
                   >
                     {loginUrl}
                   </a>

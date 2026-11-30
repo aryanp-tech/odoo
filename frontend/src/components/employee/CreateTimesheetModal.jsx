@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Clock, Folder, Send, Paperclip } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getStoredSession } from '../../services/authService';
 
 export default function CreateTimesheetModal({
   isOpen,
@@ -49,10 +50,11 @@ export default function CreateTimesheetModal({
       return;
     }
 
+    const sessionUser = getStoredSession();
     const newRecord = {
       id: `ts-${Date.now()}`,
       date: formData.date.split('-').reverse().join('/'),
-      employee: 'Aryan Patel',
+      employee: sessionUser?.name || 'Employee',
       project: formData.project,
       task: formData.task,
       description: formData.description,
@@ -74,7 +76,7 @@ export default function CreateTimesheetModal({
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#D7C0E0] text-slate-900 border border-[#D7C0E0] flex items-center justify-center font-bold text-xs shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-[#FED7AA] text-slate-900 border border-[#FED7AA] flex items-center justify-center font-bold text-xs shrink-0">
               <Clock size={16} />
             </div>
             <div>
@@ -108,7 +110,7 @@ export default function CreateTimesheetModal({
                 value={formData.project}
                 onChange={handleChange}
                 required
-                className="w-full bg-[#f8fafc] text-xs font-semibold text-slate-800 rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-purple-500 focus:ring-3 focus:ring-purple-100 outline-none transition-all cursor-pointer appearance-none"
+                className="w-full bg-[#f8fafc] text-xs font-semibold text-slate-800 rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none transition-all cursor-pointer appearance-none"
               >
                 {projects.length === 0 ? (
                   <option value="">No projects found (Create one in Projects page)</option>
@@ -142,7 +144,7 @@ export default function CreateTimesheetModal({
                 onChange={handleChange}
                 placeholder="e.g. Worked on Jira Tickets, UI Bugfixes"
                 required
-                className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:border-purple-500 focus:ring-3 focus:ring-purple-100 outline-none"
+                className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none"
               />
             </div>
 
@@ -157,7 +159,7 @@ export default function CreateTimesheetModal({
                 onChange={handleChange}
                 placeholder="e.g. 08:00 or 04:00"
                 required
-                className="w-full bg-[#f8fafc] text-xs font-mono font-medium text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:border-purple-500 focus:ring-3 focus:ring-purple-100 outline-none"
+                className="w-full bg-[#f8fafc] text-xs font-mono font-medium text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none"
               />
             </div>
           </div>
@@ -174,7 +176,7 @@ export default function CreateTimesheetModal({
                 value={formData.date}
                 onChange={handleChange}
                 required
-                className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:border-purple-500 focus:ring-3 focus:ring-purple-100 outline-none"
+                className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none"
               />
             </div>
           </div>
@@ -191,7 +193,7 @@ export default function CreateTimesheetModal({
               onChange={handleChange}
               placeholder="Detail what you accomplished today (e.g. Responded to Jira tickets and provided updates. Tested push notifications and deployed builds to staging...)"
               required
-              className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 rounded-xl p-3 border border-slate-200 focus:border-purple-500 focus:ring-3 focus:ring-purple-100 outline-none resize-none leading-relaxed"
+              className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 rounded-xl p-3 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none resize-none leading-relaxed"
             />
           </div>
 
@@ -201,7 +203,7 @@ export default function CreateTimesheetModal({
               <Paperclip size={14} />
               <span>Attach daily proof or PR link (optional)</span>
             </div>
-            <span className="text-[10px] font-bold text-purple-700 cursor-pointer hover:underline">
+            <span className="text-[10px] font-bold text-orange-600 cursor-pointer hover:underline">
               Browse file
             </span>
           </div>
@@ -217,7 +219,7 @@ export default function CreateTimesheetModal({
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4.5 py-2.5 rounded-xl text-xs font-bold text-slate-900 bg-[#D7C0E0] hover:bg-[#EADCF8] border border-[#D7C0E0] shadow-xs transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4.5 py-2.5 rounded-xl text-xs font-bold text-slate-900 bg-[#FED7AA] hover:bg-[#FFF7ED] border border-[#FED7AA] shadow-xs transition-all cursor-pointer"
             >
               <Send size={13} />
               <span>Submit &amp; Send to Manager</span>

@@ -125,42 +125,138 @@ export function clearBreakState() {
   } catch {}
 }
 
-export async function getEffectiveEmployeeId() {
+let _verifiedEmpCache = { key: null, empId: null };
+
+export function resetVerifiedEmployeeCache() {
+  _verifiedEmpCache = { key: null, empId: null };
+}
+
+export async function getEffectiveEmployeeId(forceRefresh = false) {
   const session = getStoredSession() || {};
-  if (session.employee_id && session.employee_id !== 7) {
-    return session.employee_id;
+  const cacheKey = `${session.id || ''}:${session.employee_id || ''}:${session.email || ''}`;
+  if (!forceRefresh && _verifiedEmpCache.empId && _verifiedEmpCache.key === cacheKey) {
+    return _verifiedEmpCache.empId;
   }
-  if (session.id) {
+
+  let liveUid = session.odooSession?.uid || null;
+  try {
+    const infoRes = await fetch('/web/session/get_session_info', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ jsonrpc: '2.0', params: {} }),
+    });
+    if (infoRes.ok) {
+      const infoJson = await infoRes.json();
+      if (infoJson?.result?.uid) {
+        liveUid = infoJson.result.uid;
+      }
+    }
+  } catch {
+    // ignore session info check failure
+  }
+
+  const lookupUid = liveUid || session.id || null;
+  let resolvedId = null;
+
+  // 1. Authoritative lookup in Odoo by live res.users uid
+  if (lookupUid) {
     try {
-      const emps = await callOdooKw('hr.employee', 'search_read', [[['user_id', '=', session.id]]], {
+      const emps = await callOdooKw('hr.employee', 'search_read', [[['user_id', '=', lookupUid]]], {
         fields: ['id'],
         limit: 1,
       });
-      if (emps && emps.length > 0) {
-        session.employee_id = emps[0].id;
-        saveSession(session);
-        return emps[0].id;
+      if (Array.isArray(emps) && emps.length > 0) {
+        resolvedId = emps[0].id;
       }
     } catch (e) {
       console.warn('Failed to resolve employee by user_id:', e);
     }
   }
-  if (session.email) {
+
+  // 2. Fallback lookup in Odoo by work_email
+  if (!resolvedId && session.email) {
     try {
-      const emps = await callOdooKw('hr.employee', 'search_read', [[['work_email', '=', session.email]]], {
+      const emps = await callOdooKw('hr.employee', 'search_read', [[['work_email', 'ilike', session.email]]], {
         fields: ['id'],
         limit: 1,
       });
-      if (emps && emps.length > 0) {
-        session.employee_id = emps[0].id;
-        saveSession(session);
-        return emps[0].id;
+      if (Array.isArray(emps) && emps.length > 0) {
+        resolvedId = emps[0].id;
       }
     } catch (e) {
       console.warn('Failed to resolve employee by work_email:', e);
     }
   }
-  return 3;
+
+  // 3. Verify any stored session.employee_id actually exists in Odoo (never return deleted IDs like 10)
+  if (!resolvedId && session.employee_id) {
+    try {
+      const existing = await callOdooKw('hr.employee', 'search_read', [[['id', '=', Number(session.employee_id)]]], {
+        fields: ['id'],
+        limit: 1,
+      });
+      if (Array.isArray(existing) && existing.length > 0) {
+        resolvedId = existing[0].id;
+      }
+    } catch {
+      // ignore invalid stored employee_id
+    }
+  }
+
+  // 4. Auto-provision hr.employee if user exists in Odoo without an employee link yet
+  if (!resolvedId && liveUid && session.name) {
+    try {
+      const createdId = await callOdooKw('hr.employee', 'create', [
+        {
+          name: session.name,
+          work_email: session.email || '',
+          user_id: liveUid,
+        },
+      ]);
+      if (createdId) resolvedId = createdId;
+    } catch {
+      // user may lack hr.employee create permissions; continue to fallback
+    }
+  }
+
+  if (resolvedId) {
+    const updatedSession = {
+      ...session,
+      employee_id: resolvedId,
+      ...(liveUid
+        ? { odooSession: { ...(session.odooSession || {}), uid: liveUid } }
+        : {}),
+    };
+    saveSession(updatedSession);
+    _verifiedEmpCache = {
+      key: `${updatedSession.id || ''}:${resolvedId}:${updatedSession.email || ''}`,
+      empId: resolvedId,
+    };
+    return resolvedId;
+  }
+
+  return session.employee_id || 3;
+}
+
+export function countLeaveDaysInMonth(lv, targetYear, targetMonth) {
+  const fromStr = (lv.request_date_from || lv.date_from || '').split(' ')[0];
+  const toStr = (lv.request_date_to || lv.date_to || fromStr).split(' ')[0];
+  const rawDays = Number(lv.number_of_days) || 0;
+  const monthNum = String(targetMonth + 1).padStart(2, '0');
+  const daysInMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+  const monthStart = `${targetYear}-${monthNum}-01`;
+  const monthEnd = `${targetYear}-${monthNum}-${String(daysInMonth).padStart(2, '0')}`;
+
+  if (!fromStr || !toStr) return 0;
+  if (toStr < monthStart || fromStr > monthEnd) return 0;
+  if (fromStr >= monthStart && toStr <= monthEnd) return rawDays || 1;
+
+  const overlapStart = fromStr > monthStart ? fromStr : monthStart;
+  const overlapEnd = toStr < monthEnd ? toStr : monthEnd;
+  const startDt = new Date(`${overlapStart}T00:00:00Z`);
+  const endDt = new Date(`${overlapEnd}T00:00:00Z`);
+  return Math.max(0, Math.round((endDt - startDt) / 86400000) + 1);
 }
 
 export const apiSlice = createApi({
@@ -220,29 +316,42 @@ export const apiSlice = createApi({
             clockInTime = formatTime(attendances[0].check_in);
           }
 
+          const nowDate = new Date();
+          const dayOfWeek = nowDate.getDay();
+          const mondayStart = new Date(nowDate);
+          mondayStart.setHours(0, 0, 0, 0);
+          mondayStart.setDate(nowDate.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
+
+          const weekAttendances = attendances.filter((att) => {
+            if (!att.check_in) return false;
+            const cin = new Date(att.check_in.replace(' ', 'T') + 'Z');
+            return cin >= mondayStart || !att.check_out;
+          });
+
           let totalWeeklyHours = 0;
           const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-          const telemetryRows = attendances.slice(0, 5).reverse().map((att, idx) => {
+          const telemetryRows = weekAttendances.slice(0, 5).reverse().map((att) => {
             const cin = new Date(att.check_in.replace(' ', 'T') + 'Z');
             const dayName = daysOfWeek[cin.getDay()];
             const monthName = cin.toLocaleString('en-US', { month: 'short' });
             const dayNum = cin.getDate();
-            const isToday = att.check_out === false || idx === attendances.slice(0, 5).length - 1;
+            const isToday = cin.toDateString() === nowDate.toDateString();
+            const isActiveShift = !att.check_out;
 
-            const worked = att.worked_hours || (shiftSeconds / 3600);
+            const worked = isActiveShift
+              ? shiftSeconds / 3600
+              : (Number(att.worked_hours) || 0);
             totalWeeklyHours += worked;
-
-            const tags = ['On-Time', 'Secure', 'Normal', 'On-Time'];
-            const tag = isToday ? 'Active Shift' : tags[idx % tags.length];
 
             return {
               id: att.id,
               dateLabel: isToday ? `${dayName}, ${monthName} ${dayNum} (Today)` : `${dayName}, ${monthName} ${dayNum}`,
               punchIn: formatTime(att.check_in),
-              punchOut: att.check_out ? formatTime(att.check_out) : 'In progress...',
+              punchOut: att.check_out ? formatTime(att.check_out) : null,
               netTime: formatDuration(worked),
-              statusTag: tag,
+              statusTag: isActiveShift ? 'Active Shift' : 'Logged',
               isToday,
+              isActiveShift,
             };
           });
 
@@ -274,21 +383,41 @@ export const apiSlice = createApi({
           const leaves = await callOdooKw('hr.leave', 'search_read', [[['employee_id', '=', empId]]], {
             fields: ['id', 'name', 'holiday_status_id', 'request_date_from', 'request_date_to', 'number_of_days', 'state'],
             order: 'create_date desc',
-            limit: 10,
+            limit: 100,
           }) || [];
+
+          const curNow = new Date();
+          const curYear = curNow.getFullYear();
+          const curMonth = curNow.getMonth();
+          const monthLabel = curNow.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 
           let casualTaken = 0;
           let sickTaken = 0;
           let wfhTaken = 0;
+          let monthlyCasualTaken = 0;
+          let monthlySickTaken = 0;
+          let monthlyWfhTaken = 0;
+          let monthlyPendingCount = 0;
+
           leaves.forEach((lv) => {
-            if (lv.state === 'validate' || lv.state === 'confirm') {
+            if (lv.state === 'validate' || lv.state === 'validate1' || lv.state === 'confirm') {
               const name = (lv.holiday_status_id?.[1] || lv.name || '').toLowerCase();
-              if (name.includes('wfh') || name.includes('work from home') || name.includes('remote')) {
-                wfhTaken += Number(lv.number_of_days) || 0;
-              } else if (name.includes('sick')) {
-                sickTaken += Number(lv.number_of_days) || 0;
+              const days = Number(lv.number_of_days) || 0;
+              const monthDays = countLeaveDaysInMonth(lv, curYear, curMonth);
+              const isWfh = name.includes('wfh') || name.includes('work from home') || name.includes('remote');
+              const isSick = name.includes('sick');
+
+              if (isWfh) {
+                wfhTaken += days;
+                monthlyWfhTaken += monthDays;
+              } else if (isSick) {
+                sickTaken += days;
+                monthlySickTaken += monthDays;
+                if (monthDays > 0 && lv.state === 'confirm') monthlyPendingCount++;
               } else {
-                casualTaken += Number(lv.number_of_days) || 0;
+                casualTaken += days;
+                monthlyCasualTaken += monthDays;
+                if (monthDays > 0 && lv.state === 'confirm') monthlyPendingCount++;
               }
             }
           });
@@ -318,31 +447,112 @@ export const apiSlice = createApi({
             };
           });
 
-          // 6. Fetch Real Team Members from hr.employee
-          const colleagues = await callOdooKw('hr.employee', 'search_read', [[]], {
-            fields: ['id', 'name', 'job_title', 'department_id', 'work_email'],
-            limit: 8,
-          }) || [];
+          // 6. Fetch Upcoming Birthdays from hr.employee + local profile birthday cache
+          let colleagues = [];
+          try {
+            colleagues = await callOdooKw('hr.employee', 'search_read', [[['active', '=', true]]], {
+              fields: ['id', 'name', 'job_title', 'department_id', 'birthday'],
+            }) || [];
+          } catch {
+            // Fallback: non-HR users may only be allowed to read their own birthday
+            try {
+              colleagues = await callOdooKw('hr.employee', 'search_read', [[['id', '=', empId]]], {
+                fields: ['id', 'name', 'job_title', 'department_id', 'birthday'],
+              }) || [];
+            } catch {
+              colleagues = [];
+            }
+          }
 
-          const teamMembers = colleagues
-            .filter((c) => c.id !== empId)
-            .map((c) => ({
-              id: `emp-colleague-${c.id}`,
-              name: c.name,
-              role: c.job_title || 'Software Engineer',
-              department: Array.isArray(c.department_id) ? c.department_id[1] : 'Engineering & Cloud Systems',
-              dateLabel: 'Active',
-              countdown: 'Team Member',
-              avatarInitials: c.name
-                .split(' ')
-                .filter(Boolean)
-                .map((w) => w[0])
-                .join('')
-                .toUpperCase()
-                .slice(0, 2) || 'TM',
-              avatarBg: 'bg-indigo-600',
-              accentColor: 'border-slate-200 bg-white',
-            }));
+          // Merge locally saved birthdays (from ProfilePage)
+          const colleagueMap = new Map(colleagues.map((c) => [String(c.id), { ...c }]));
+          try {
+            const bdayRaw = localStorage.getItem('latitude_employee_birthdays_v1');
+            if (bdayRaw) {
+              const bdayMap = JSON.parse(bdayRaw) || {};
+              Object.entries(bdayMap).forEach(([idKey, entry]) => {
+                if (!entry?.birthday) return;
+                const existing = colleagueMap.get(String(idKey));
+                if (existing) {
+                  existing.birthday = entry.birthday;
+                } else {
+                  colleagueMap.set(String(idKey), {
+                    id: entry.id || idKey,
+                    name: entry.name || 'Team Member',
+                    job_title: entry.role || 'Team Member',
+                    department_id: [0, entry.department || 'Latitude Techno Labs'],
+                    birthday: entry.birthday,
+                  });
+                }
+              });
+            }
+
+            // Also check current user's portal_employee_profile_v2 dateOfBirth
+            const profRaw = localStorage.getItem('portal_employee_profile_v2');
+            if (profRaw) {
+              const prof = JSON.parse(profRaw) || {};
+              if (prof.dateOfBirth) {
+                const existingMe = colleagueMap.get(String(empId));
+                if (existingMe) {
+                  if (!existingMe.birthday) existingMe.birthday = prof.dateOfBirth;
+                } else {
+                  colleagueMap.set(String(empId), {
+                    id: empId,
+                    name: stored.name || 'Team Member',
+                    job_title: prof.jobPosition || stored.job_title || 'Team Member',
+                    department_id: [0, prof.department || stored.department || 'Latitude Techno Labs'],
+                    birthday: prof.dateOfBirth,
+                  });
+                }
+              }
+            }
+          } catch {
+            // ignore
+          }
+
+          const todayMidnight = new Date(curYear, curMonth, curNow.getDate());
+          const upcomingBirthdays = Array.from(colleagueMap.values())
+            .filter((c) => Boolean(c.birthday))
+            .map((c) => {
+              const raw = String(c.birthday).trim();
+              let m, d;
+              if (/^\d{4}-\d{1,2}-\d{1,2}/.test(raw)) {
+                const parts = raw.split('-');
+                m = parseInt(parts[1], 10) - 1;
+                d = parseInt(parts[2], 10);
+              } else if (/^\d{1,2}\/\d{1,2}\/\d{4}/.test(raw)) {
+                const parts = raw.split('/');
+                d = parseInt(parts[0], 10);
+                m = parseInt(parts[1], 10) - 1;
+              } else {
+                return null;
+              }
+              if (isNaN(m) || isNaN(d)) return null;
+              let nextBday = new Date(curYear, m, d);
+              if (nextBday < todayMidnight) nextBday = new Date(curYear + 1, m, d);
+              const diffDays = Math.round((nextBday - todayMidnight) / 86400000);
+              if (diffDays > 60) return null;
+              const dateLabel = nextBday.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
+              const countdown = diffDays === 0 ? 'Today 🎂' : diffDays === 1 ? 'Tomorrow 🎉' : `In ${diffDays}d`;
+              return {
+                id: `bday-${c.id}`,
+                diffDays,
+                name: c.name,
+                role: c.job_title || 'Team Member',
+                department: Array.isArray(c.department_id) ? c.department_id[1] : 'Latitude Techno Labs',
+                dateLabel,
+                countdown,
+                avatarInitials: (c.name || 'TM')
+                  .split(' ')
+                  .filter(Boolean)
+                  .map((w) => w[0])
+                  .join('')
+                  .toUpperCase()
+                  .slice(0, 2),
+              };
+            })
+            .filter(Boolean)
+            .sort((a, b) => a.diffDays - b.diffDays);
 
           // 7. Live active poll from hr.announcement (synced with HR office polls)
           let livePoll = null;
@@ -509,16 +719,30 @@ export const apiSlice = createApi({
               totalAllotted: casualAllotted + sickAllotted + wfhAllotted,
               totalUsed: casualTaken + sickTaken + wfhTaken,
               totalLeft: Math.max(0, (casualAllotted + sickAllotted + wfhAllotted) - (casualTaken + sickTaken + wfhTaken)),
+              monthly: {
+                monthLabel,
+                leavesTaken: monthlyCasualTaken + monthlySickTaken,
+                casualTaken: monthlyCasualTaken,
+                sickTaken: monthlySickTaken,
+                wfhTaken: monthlyWfhTaken,
+                pendingCount: monthlyPendingCount,
+              },
               activeRequest: activeLeave ? {
                 title: activeLeave.name,
                 subtext: activeLeave.subtext,
                 approver: activeLeave.approver,
-                status: activeLeave.state === 'confirm' ? 'Pending Review' : (activeLeave.state === 'validate' ? 'Approved' : 'Pending Review'),
+                status: activeLeave.state === 'confirm'
+                  ? 'Pending Review'
+                  : (activeLeave.state === 'validate' || activeLeave.state === 'validate1')
+                  ? 'Approved'
+                  : activeLeave.state === 'refuse'
+                  ? 'Rejected'
+                  : 'Pending Review',
               } : null,
             },
             assets: assetsList,
             poll: livePoll,
-            birthdays: teamMembers,
+            birthdays: upcomingBirthdays,
             timesheetsCount,
             timesheetsHours: Number(timesheetsHours.toFixed(1)),
             projectsCount,
@@ -564,13 +788,30 @@ export const apiSlice = createApi({
     togglePunch: builder.mutation({
       queryFn: async () => {
         try {
-          const empId = await getEffectiveEmployeeId();
-          const result = await callOdooKw(
-            'hr.employee',
-            'attendance_manual',
-            [[empId], 'hr_attendance.manual_attendance'],
-            {}
-          );
+          let empId = await getEffectiveEmployeeId();
+          let result;
+          try {
+            result = await callOdooKw(
+              'hr.employee',
+              'attendance_manual',
+              [[empId], 'hr_attendance.manual_attendance'],
+              {}
+            );
+          } catch (punchErr) {
+            const msg = String(punchErr?.message || '').toLowerCase();
+            if (msg.includes('does not exist') || msg.includes('deleted') || msg.includes('missingerror')) {
+              resetVerifiedEmployeeCache();
+              empId = await getEffectiveEmployeeId(true);
+              result = await callOdooKw(
+                'hr.employee',
+                'attendance_manual',
+                [[empId], 'hr_attendance.manual_attendance'],
+                {}
+              );
+            } else {
+              throw punchErr;
+            }
+          }
 
           const att = result?.action?.attendance || {};
           const isClockedIn = Boolean(att.id && !att.check_out);
@@ -819,10 +1060,30 @@ export const apiSlice = createApi({
           }
 
           // Process metrics dynamically
+          const nowDt = new Date();
+          const curMonthPrefix = `${nowDt.getFullYear()}-${String(nowDt.getMonth() + 1).padStart(2, '0')}`;
           const myAttendances = rawAttendances.filter((a) => a.employee_id && a.employee_id[0] === empId);
           const activePunch = myAttendances.find((a) => !a.check_out);
-          const isPresentToday = Boolean(activePunch) || (myAttendances.length > 0 && myAttendances[0].check_in && new Date(myAttendances[0].check_in).toDateString() === new Date().toDateString());
-          const attendancePercent = rawAttendances.length > 0 ? 100 : 0;
+          const isPresentToday =
+            Boolean(activePunch) ||
+            (myAttendances.length > 0 &&
+              myAttendances[0].check_in &&
+              new Date(myAttendances[0].check_in.replace(' ', 'T') + 'Z').toDateString() === nowDt.toDateString());
+
+          const myPresentDaysThisMonth = new Set(
+            myAttendances
+              .filter((a) => a.check_in && a.check_in.startsWith(curMonthPrefix))
+              .map((a) => a.check_in.split(' ')[0])
+          ).size;
+          let elapsedWorkdaysThisMonth = 0;
+          for (let d = 1; d <= nowDt.getDate(); d++) {
+            const dow = new Date(nowDt.getFullYear(), nowDt.getMonth(), d).getDay();
+            if (dow !== 0 && dow !== 6) elapsedWorkdaysThisMonth++;
+          }
+          const attendancePercent =
+            elapsedWorkdaysThisMonth > 0
+              ? Math.min(100, Math.round((myPresentDaysThisMonth / elapsedWorkdaysThisMonth) * 100))
+              : 0;
 
           let totalAllocatedDays = 0;
           rawAllocations.forEach((alloc) => {
@@ -830,54 +1091,61 @@ export const apiSlice = createApi({
           });
           let myTakenDays = 0;
           rawLeaves
-            .filter((l) => l.employee_id && l.employee_id[0] === empId && (l.state === 'validate' || l.state === 'confirm'))
+            .filter(
+              (l) =>
+                l.employee_id &&
+                l.employee_id[0] === empId &&
+                (l.state === 'validate' || l.state === 'validate1' || l.state === 'confirm')
+            )
             .forEach((l) => {
               myTakenDays += Number(l.number_of_days) || 0;
             });
           const leaveBalanceDays = Math.max(0, totalAllocatedDays - myTakenDays);
 
-          const todayIso = new Date().toISOString().split('T')[0];
+          const todayIso = nowDt.toISOString().split('T')[0];
           const overdueTasksCount = rawTasks.filter((t) => t.date_deadline && t.date_deadline < todayIso).length;
 
-          // Upcoming Leaves
-          const upcomingLeaves = rawLeaves.map((l) => {
-            const empName = l.employee_id ? l.employee_id[1] : 'Employee';
-            const initials = empName
-              .split(' ')
-              .map((n) => n[0])
-              .join('')
-              .toUpperCase()
-              .slice(0, 2);
-            const leaveType = l.holiday_status_id ? l.holiday_status_id[1] : 'Leave';
-            const dateStr = l.request_date_from && l.request_date_to
-              ? `${l.request_date_from} • ${l.request_date_to}`
-              : (l.request_date_from || 'Scheduled');
-            let statusLabel = 'Applied';
-            let statusColor = 'bg-slate-100 text-slate-700 border-slate-200';
-            if (l.state === 'validate') {
-              statusLabel = 'Approved';
-              statusColor = 'bg-blue-50 text-blue-700 border-blue-200';
-            } else if (l.state === 'confirm') {
-              statusLabel = 'Pending';
-              statusColor = 'bg-amber-50 text-amber-700 border-amber-200';
-            }
-            return {
-              id: l.id,
-              name: empName,
-              initials,
-              leaveType,
-              dateStr,
-              statusLabel,
-              statusColor,
-            };
-          });
+          // Upcoming / Active Leaves (exclude refused)
+          const upcomingLeaves = rawLeaves
+            .filter((l) => l.state !== 'refuse')
+            .map((l) => {
+              const empName = l.employee_id ? l.employee_id[1] : 'Employee';
+              const initials = empName
+                .split(' ')
+                .map((n) => n[0])
+                .join('')
+                .toUpperCase()
+                .slice(0, 2);
+              const leaveType = l.holiday_status_id ? l.holiday_status_id[1] : 'Leave';
+              const dateStr = l.request_date_from && l.request_date_to
+                ? `${l.request_date_from} • ${l.request_date_to}`
+                : (l.request_date_from || 'Scheduled');
+              let statusLabel = 'Applied';
+              let statusColor = 'bg-slate-100 text-slate-700 border-slate-200';
+              if (l.state === 'validate' || l.state === 'validate1') {
+                statusLabel = 'Approved';
+                statusColor = 'bg-orange-50 text-orange-700 border-orange-200';
+              } else if (l.state === 'confirm') {
+                statusLabel = 'Pending';
+                statusColor = 'bg-orange-50 text-orange-700 border-orange-200';
+              }
+              return {
+                id: l.id,
+                name: empName,
+                initials,
+                leaveType,
+                dateStr,
+                statusLabel,
+                statusColor,
+              };
+            });
 
           // Calculate dynamic Mon - Fri attendance rates from live hr.attendance records
-          const now = new Date();
-          const currentDayOfWeek = now.getDay();
-          const mondayDate = new Date(now);
-          mondayDate.setDate(now.getDate() - (currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1));
-          
+          const currentDayOfWeek = nowDt.getDay();
+          const mondayDate = new Date(nowDt);
+          mondayDate.setDate(nowDt.getDate() - (currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1));
+          const mondayIso = mondayDate.toISOString().split('T')[0];
+
           const weeklyRates = [0, 0, 0, 0, 0];
           for (let i = 0; i < 5; i++) {
             const d = new Date(mondayDate);
@@ -901,11 +1169,13 @@ export const apiSlice = createApi({
             };
           });
 
-          // Timesheets from live account.analytic.line
+          // Timesheets from live account.analytic.line scoped to signed-in user for this week
           let loggedHours = 0;
-          rawTimesheets.forEach((t) => {
-            loggedHours += Number(t.unit_amount) || 0;
-          });
+          rawTimesheets
+            .filter((t) => (!t.employee_id || t.employee_id[0] === empId) && (!t.date || t.date >= mondayIso))
+            .forEach((t) => {
+              loggedHours += Number(t.unit_amount) || 0;
+            });
           loggedHours = Math.round(loggedHours * 10) / 10;
           const requiredHours = 40;
           const timesheetPercent = Math.min(100, Math.round((loggedHours / (requiredHours || 1)) * 100));
@@ -917,7 +1187,7 @@ export const apiSlice = createApi({
               id: 'act-ts-1',
               title: `Logged timesheet for ${rawTimesheets[0].name || 'Project Work'}`,
               time: rawTimesheets[0].date || 'Recent',
-              color: 'bg-purple-500',
+              color: 'bg-orange-500',
             });
           }
           if (rawLeaves.length > 0) {
@@ -925,7 +1195,7 @@ export const apiSlice = createApi({
               id: 'act-lv-1',
               title: `Leave request "${rawLeaves[0].holiday_status_id?.[1] || 'Leave'}" is ${rawLeaves[0].state === 'validate' ? 'approved' : 'pending review'}`,
               time: rawLeaves[0].request_date_from || 'Recent',
-              color: 'bg-amber-500',
+              color: 'bg-orange-500',
             });
           }
           if (rawProjects.length > 0) {
@@ -933,7 +1203,7 @@ export const apiSlice = createApi({
               id: 'act-pr-1',
               title: `Active project: "${rawProjects[0].name}"`,
               time: 'Recent',
-              color: 'bg-emerald-500',
+              color: 'bg-orange-500',
             });
           }
           if (rawAttendances.length > 0) {
@@ -941,7 +1211,7 @@ export const apiSlice = createApi({
               id: 'act-att-1',
               title: `Attendance logged for ${rawAttendances[0].employee_id?.[1] || 'Employee'}`,
               time: 'Today',
-              color: 'bg-blue-500',
+              color: 'bg-orange-500',
             });
           }
 

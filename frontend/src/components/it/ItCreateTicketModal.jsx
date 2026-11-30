@@ -25,9 +25,9 @@ const IT_CATEGORIES = [
 
 const PRIORITIES = [
   { id: 'Low', label: 'Low', color: 'border-slate-300 text-slate-700 bg-slate-50' },
-  { id: 'Medium', label: 'Medium', color: 'border-blue-300 text-blue-700 bg-blue-50' },
-  { id: 'High', label: 'High', color: 'border-amber-300 text-amber-800 bg-amber-50' },
-  { id: 'Urgent', label: 'Urgent', color: 'border-rose-300 text-rose-700 bg-rose-50' },
+  { id: 'Medium', label: 'Medium', color: 'border-orange-300 text-orange-700 bg-orange-50' },
+  { id: 'High', label: 'High', color: 'border-orange-300 text-orange-800 bg-orange-50' },
+  { id: 'Urgent', label: 'Urgent', color: 'border-slate-300 text-slate-700 bg-slate-100' },
 ];
 
 export default function ItCreateTicketModal({
@@ -95,7 +95,7 @@ export default function ItCreateTicketModal({
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-150">
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full my-6 flex flex-col max-h-[92vh] overflow-hidden text-slate-900 font-sans">
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#DDEBF7] via-[#D6EAF8] to-[#EAECEE] text-slate-900 p-5 sm:p-6 flex items-center justify-between border-b border-slate-100">
+        <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-white text-slate-900 p-5 sm:p-6 flex items-center justify-between border-b border-orange-100">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-white shadow-2xs flex items-center justify-center text-slate-900">
               <Laptop size={20} className="text-slate-800" />
@@ -167,7 +167,7 @@ export default function ItCreateTicketModal({
           {/* Category */}
           <div>
             <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
-              IT Category <span className="text-rose-500">*</span>
+              IT Category <span className="text-slate-500">*</span>
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               {IT_CATEGORIES.map((cat) => {
@@ -180,7 +180,7 @@ export default function ItCreateTicketModal({
                     onClick={() => setCategory(cat.id)}
                     className={`p-3 rounded-xl border text-left cursor-pointer transition-all flex items-center gap-2.5 ${
                       isSelected
-                        ? 'border-slate-800 bg-[#D4E6F1] text-slate-900 font-bold shadow-xs'
+                        ? 'border-slate-800 bg-[#FED7AA] text-slate-900 font-bold shadow-xs'
                         : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
                     }`}
                   >
@@ -195,7 +195,7 @@ export default function ItCreateTicketModal({
           {/* Priority */}
           <div>
             <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
-              Priority <span className="text-rose-500">*</span>
+              Priority <span className="text-slate-500">*</span>
             </label>
             <div className="grid grid-cols-4 gap-2">
               {PRIORITIES.map((p) => {
@@ -221,7 +221,7 @@ export default function ItCreateTicketModal({
           {/* Subject */}
           <div>
             <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
-              Subject <span className="text-rose-500">*</span>
+              Subject <span className="text-slate-500">*</span>
             </label>
             <input
               type="text"
@@ -236,7 +236,7 @@ export default function ItCreateTicketModal({
           {/* Description */}
           <div>
             <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
-              Issue Description &amp; Technical Symptoms <span className="text-rose-500">*</span>
+              Issue Description &amp; Technical Symptoms <span className="text-slate-500">*</span>
             </label>
             <textarea
               rows={4}
@@ -260,7 +260,7 @@ export default function ItCreateTicketModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-[#D4E6F1] hover:bg-[#D6EAF8] text-slate-900 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50"
             >
               <Send size={14} />
               <span>{isSubmitting ? 'Recording Ticket...' : 'Create Ticket in Odoo'}</span>

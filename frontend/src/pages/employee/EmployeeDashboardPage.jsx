@@ -20,6 +20,7 @@ export default function EmployeeDashboardPage() {
   const fallbackUser = getStoredSession();
   const { data: dashboardData } = useGetEmployeeDashboardQuery(undefined, {
     pollingInterval: 30000,
+    refetchOnMountOrArgChange: true,
   });
 
   const user = dashboardData?.user || fallbackUser;
@@ -31,7 +32,7 @@ export default function EmployeeDashboardPage() {
   const timesheetsHours = dashboardData?.timesheetsHours || 0;
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] flex text-slate-800">
+    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800">
       {/* 1. Left Sidebar Navigation */}
       <Sidebar activeTab="overview" />
 

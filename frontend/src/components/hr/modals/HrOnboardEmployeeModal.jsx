@@ -175,16 +175,22 @@ export default function HrOnboardEmployeeModal({
       });
 
       // 4. IT Hardware Notification Engine:
-      // If HR delegated to IT department OR did not pre-select devices, notify IT immediately!
+      // Notify IT immediately with a direct one-click link to allocate available stock to this new employee
+      const newEmpId = createRes.employee?.employee_id || createRes.employee?.id || '';
+      const cleanEmail = email.trim().toLowerCase();
+      const assignActionUrl = `/it?tab=employees&assignEmpName=${encodeURIComponent(name.trim())}&assignEmpEmail=${encodeURIComponent(cleanEmail)}${newEmpId ? `&assignEmpId=${encodeURIComponent(newEmpId)}` : ''}&action=assign`;
+
       if (delegateToIt || assignedHardware.length === 0) {
         createNotification({
-          title: `💻 IT Hardware Allocation Needed: ${name.trim()}`,
-          message: `New employee ${name.trim()} (${jobTitle.trim()} in ${department}) was onboarded. Please allocate and handover available Laptop, Mouse, Keyboard, and screen.`,
+          title: `IT Hardware Needed: ${name.trim()}`,
+          message: `New employee ${name.trim()} (${jobTitle.trim()} in ${department}) was onboarded. Click to assign available company equipment.`,
           type: 'it_hardware',
           targetRole: ['it_admin', 'it_officer', 'super_admin', 'cto'],
-          actionUrl: '/it',
+          actionUrl: assignActionUrl,
           metadata: {
+            employeeId: newEmpId,
             employeeName: name.trim(),
+            email: cleanEmail,
             department,
             jobTitle: jobTitle.trim(),
             joiningDate,
@@ -193,11 +199,19 @@ export default function HrOnboardEmployeeModal({
         toast.success(`Employee ${name.trim()} onboarded! IT Department notified to handover hardware.`);
       } else {
         createNotification({
-          title: `💻 IT Devices Pre-Selected: ${name.trim()}`,
-          message: `HR pre-selected ${assignedHardware.length} devices for new joiner ${name.trim()} (${jobTitle.trim()}). Please prepare devices for handover.`,
+          title: `IT Devices Pre-Selected: ${name.trim()}`,
+          message: `HR pre-selected ${assignedHardware.length} devices for new joiner ${name.trim()} (${jobTitle.trim()}). Click to manage custody.`,
           type: 'it_hardware',
           targetRole: ['it_admin', 'it_officer', 'super_admin', 'cto'],
-          actionUrl: '/it',
+          actionUrl: assignActionUrl,
+          metadata: {
+            employeeId: newEmpId,
+            employeeName: name.trim(),
+            email: cleanEmail,
+            department,
+            jobTitle: jobTitle.trim(),
+            joiningDate,
+          },
         });
         toast.success(`Employee ${name.trim()} onboarded! Hardware allocated & email sent.`);
       }
@@ -218,7 +232,7 @@ export default function HrOnboardEmployeeModal({
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-150">
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full my-6 flex flex-col max-h-[92vh] overflow-hidden text-slate-900 font-sans">
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#DDEBF7] via-[#D6EAF8] to-[#EAECEE] p-5 sm:p-6 flex items-center justify-between border-b border-slate-200">
+        <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-white p-5 sm:p-6 flex items-center justify-between border-b border-orange-100">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-white shadow-2xs flex items-center justify-center text-slate-800">
               <UserPlus size={20} className="text-slate-800" />
@@ -244,7 +258,7 @@ export default function HrOnboardEmployeeModal({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
           {/* Note Banner */}
-          <div className="p-3.5 rounded-2xl bg-[#DDEBF7]/60 border border-[#D6EAF8] text-xs text-slate-700 leading-relaxed">
+          <div className="p-3.5 rounded-2xl bg-orange-50/70 border border-orange-200/80 text-xs text-slate-700 leading-relaxed">
             <span className="font-bold text-slate-900">HR Provisioning Workflow:</span> Fill basic employment details below. The employee will receive an onboarding invitation email with login credentials to edit and complete their full profile (personal info, family, bank details, and document uploads).
           </div>
 
@@ -252,7 +266,7 @@ export default function HrOnboardEmployeeModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
-                Full Name <span className="text-rose-500">*</span>
+                Full Name <span className="text-slate-500">*</span>
               </label>
               <input
                 type="text"
@@ -266,7 +280,7 @@ export default function HrOnboardEmployeeModal({
 
             <div>
               <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
-                Work Email Address <span className="text-rose-500">*</span>
+                Work Email Address <span className="text-slate-500">*</span>
               </label>
               <input
                 type="email"
@@ -283,7 +297,7 @@ export default function HrOnboardEmployeeModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
-                Job Title / Designation <span className="text-rose-500">*</span>
+                Job Title / Designation <span className="text-slate-500">*</span>
               </label>
               <input
                 type="text"
@@ -297,7 +311,7 @@ export default function HrOnboardEmployeeModal({
 
             <div>
               <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
-                Department <span className="text-rose-500">*</span>
+                Department <span className="text-slate-500">*</span>
               </label>
               <select
                 value={department}
@@ -329,7 +343,7 @@ export default function HrOnboardEmployeeModal({
 
             <div>
               <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
-                System Access Role <span className="text-rose-500">*</span>
+                System Access Role <span className="text-slate-500">*</span>
               </label>
               <select
                 value={role}
@@ -362,7 +376,7 @@ export default function HrOnboardEmployeeModal({
 
             <div>
               <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
-                Joining Date <span className="text-rose-500">*</span>
+                Joining Date <span className="text-slate-500">*</span>
               </label>
               <input
                 type="date"
@@ -394,12 +408,12 @@ export default function HrOnboardEmployeeModal({
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                Initial Temporary Password <span className="text-rose-500">*</span>
+                Initial Temporary Password <span className="text-slate-500">*</span>
               </label>
               <button
                 type="button"
                 onClick={handleGeneratePassword}
-                className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1 cursor-pointer"
               >
                 <Sparkles size={12} />
                 <span>Auto Generate</span>
@@ -451,7 +465,7 @@ export default function HrOnboardEmployeeModal({
               <label htmlFor="delegateToItCheckbox" className="min-w-0 flex-1 cursor-pointer">
                 <div className="text-xs font-bold text-slate-900 flex items-center gap-2">
                   <span>Handover Device Selection & Allocation to IT Support</span>
-                  <span className="text-[10px] px-2 py-0.2 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold">
+                  <span className="text-[10px] px-2 py-0.2 rounded-full bg-orange-50 text-orange-700 border border-orange-200 font-bold">
                     Recommended for HR
                   </span>
                 </div>
@@ -472,7 +486,7 @@ export default function HrOnboardEmployeeModal({
                     <button
                       type="button"
                       onClick={() => setSelectedHardwareIds([])}
-                      className="text-[10px] text-rose-600 font-bold hover:underline cursor-pointer"
+                      className="text-[10px] text-slate-600 font-bold hover:underline cursor-pointer"
                     >
                       Clear Selection
                     </button>
@@ -509,7 +523,7 @@ export default function HrOnboardEmployeeModal({
                             isActive
                               ? 'bg-white/20 text-white'
                               : selectedInCat > 0
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-orange-100 text-orange-800'
                               : 'bg-slate-200 text-slate-600'
                           }`}
                         >
@@ -545,7 +559,7 @@ export default function HrOnboardEmployeeModal({
                             onClick={() => toggleHardware(item.id)}
                             className={`p-2.5 rounded-xl border text-xs cursor-pointer transition-all flex items-start gap-2.5 ${
                               isChecked
-                                ? 'bg-[#D4E6F1] border-sky-400 text-slate-900 font-bold'
+                                ? 'bg-orange-50 border-orange-400 text-slate-900 font-bold'
                                 : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
                             }`}
                           >
@@ -582,7 +596,7 @@ export default function HrOnboardEmployeeModal({
                 type="checkbox"
                 checked={sendEmail}
                 onChange={(e) => setSendEmail(e.target.checked)}
-                className="w-4 h-4 rounded-md border-slate-300 text-indigo-600 focus:ring-0 cursor-pointer"
+                className="w-4 h-4 rounded-md border-slate-300 text-orange-600 focus:ring-0 cursor-pointer"
               />
               <span className="text-xs font-bold text-slate-800">
                 Send Onboarding Process Email immediately to employee's email ID
@@ -615,7 +629,7 @@ export default function HrOnboardEmployeeModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-black bg-[#D4E6F1] hover:bg-[#D6EAF8] text-slate-900 shadow-xs transition-all cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-black bg-orange-600 hover:bg-orange-700 text-white shadow-xs transition-all cursor-pointer disabled:opacity-50"
             >
               <Send size={14} />
               <span>{isSubmitting ? 'Provisioning...' : 'Create Employee & Send Onboarding Email'}</span>

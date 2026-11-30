@@ -49,9 +49,9 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/90 w-full max-w-lg overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="px-6 py-4.5 bg-[#EADCF8] text-slate-900 border-b border-[#D7C0E0] flex items-center justify-between">
+        <div className="px-6 py-4.5 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#D7C0E0]">
+            <div className="w-9 h-9 rounded-xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#FED7AA]">
               <FolderPlus size={18} />
             </div>
             <div>
@@ -73,7 +73,7 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
           {/* Project Name */}
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-              Project Name <span className="text-rose-500">*</span>
+              Project Name <span className="text-slate-500">*</span>
             </label>
             <input
               type="text"
@@ -82,7 +82,7 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Mobile Application Redesign"
-              className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600 transition-all placeholder:text-slate-400"
+              className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all placeholder:text-slate-400"
             />
           </div>
 
@@ -97,7 +97,7 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
                 onClick={() => setPrivacy('employees')}
                 className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all flex flex-col justify-between ${
                   privacy === 'employees'
-                    ? 'border-purple-600 bg-purple-50 text-purple-900 ring-2 ring-purple-400/30'
+                    ? 'border-orange-500 bg-orange-50 text-orange-800 ring-2 ring-orange-400/30'
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
@@ -110,7 +110,7 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
                 onClick={() => setPrivacy('followers')}
                 className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all flex flex-col justify-between ${
                   privacy === 'followers'
-                    ? 'border-purple-600 bg-purple-50 text-purple-900 ring-2 ring-purple-400/30'
+                    ? 'border-orange-500 bg-orange-50 text-orange-800 ring-2 ring-orange-400/30'
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
@@ -123,7 +123,7 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
                 onClick={() => setPrivacy('portal')}
                 className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all flex flex-col justify-between ${
                   privacy === 'portal'
-                    ? 'border-purple-600 bg-purple-50 text-purple-900 ring-2 ring-purple-400/30'
+                    ? 'border-orange-500 bg-orange-50 text-orange-800 ring-2 ring-orange-400/30'
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
@@ -143,7 +143,7 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Outline project deliverables, milestones, or client objectives..."
-              className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl p-3 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600 transition-all placeholder:text-slate-400 resize-none"
+              className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl p-3 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all placeholder:text-slate-400 resize-none"
             />
           </div>
 
@@ -160,7 +160,7 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 text-xs font-bold text-slate-900 bg-[#D7C0E0] hover:bg-[#EADCF8] border border-[#D7C0E0] rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+              className="px-5 py-2 text-xs font-bold text-slate-900 bg-[#FED7AA] hover:bg-[#FFF7ED] border border-[#FED7AA] rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
             >
               <FolderPlus size={14} />
               <span>{isSubmitting ? 'Creating in Odoo...' : 'Create Project'}</span>
