@@ -7,7 +7,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Sidebar from '../../components/layout/Sidebar';
 import TopNavbar from '../../components/layout/TopNavbar';
-import { callOdooKw } from '../../services/api/apiSlice';
+import { callOdooKw, fetchHrAttendances } from '../../services/api/apiSlice';
 import { getStoredSession } from '../../services/authService';
 import { useTicketSync } from '../../hooks/useTicketSync';
 import {
@@ -17,10 +17,8 @@ import {
   getStoredPmsReviews,
   mergePmsReviewsWithArchive,
 } from '../../services/employeeService';
-import {
-  RefreshCw,
-} from 'lucide-react';
 import toast from 'react-hot-toast';
+import HrHeroShell from '../../components/hr/HrHeroShell';
 import { createNotification } from '../../services/notificationService';
 
 // Tab Components
@@ -33,6 +31,7 @@ import HrPmsTab from '../../components/hr/tabs/HrPmsTab';
 import HrOnboardingTab from '../../components/hr/tabs/HrOnboardingTab';
 import HrTicketsTab from '../../components/hr/tabs/HrTicketsTab';
 import HrEmployeesRosterTab from '../../components/hr/tabs/HrEmployeesRosterTab';
+import HrEmployeeProfilesTab from '../../components/hr/tabs/HrEmployeeProfilesTab';
 
 // Modals
 import EditAttendanceModal from '../../components/hr/modals/EditAttendanceModal';
@@ -47,7 +46,7 @@ import HrOnboardingEmailPreviewModal from '../../components/hr/modals/HrOnboardi
 export default function HrAdminPage() {
   const sessionUser = getStoredSession() || {};
   const [searchParams, setSearchParams] = useSearchParams();
-  const validTabs = ['dashboard', 'attendance', 'analytics', 'leaves', 'polls', 'pms', 'employees', 'tickets', 'onboarding'];
+  const validTabs = ['dashboard', 'attendance', 'analytics', 'leaves', 'polls', 'pms', 'employees', 'profiles', 'tickets', 'onboarding'];
   const initialTab = validTabs.includes(searchParams.get('tab')) ? searchParams.get('tab') : 'dashboard';
 
   // Active top-level HR workspace tab
@@ -76,6 +75,7 @@ export default function HrAdminPage() {
   const [employees, setEmployees] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [attendances, setAttendances] = useState([]);
+  const [attendanceMonth, setAttendanceMonth] = useState('ALL');
   const [leaves, setLeaves] = useState([]);
   const [allocations, setAllocations] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
@@ -179,13 +179,15 @@ export default function HrAdminPage() {
       });
       if (Array.isArray(deptsRes)) setDepartments(deptsRes);
 
-      // 3. Fetch all employees' attendance
-      const attsRes = await callOdooKw('hr.attendance', 'search_read', [[]], {
-        fields: ['id', 'employee_id', 'department_id', 'check_in', 'check_out', 'worked_hours'],
-        order: 'check_in desc',
-        limit: 1000,
-      });
-      if (Array.isArray(attsRes)) setAttendances(attsRes);
+      // 3. Fetch all employees' attendance (search + read, exclude auto-absent/leave placeholders)
+      const attsRes = await fetchHrAttendances(
+        [],
+        ['id', 'employee_id', 'department_id', 'check_in', 'check_out', 'worked_hours', 'is_leave', 'is_auto_absent'],
+        { order: 'check_in desc', limit: 1000 }
+      );
+      if (Array.isArray(attsRes)) {
+        setAttendances(attsRes);
+      }
 
       // 4. Fetch leave & WFH requests
       const leavesRes = await callOdooKw('hr.leave', 'search_read', [[]], {
@@ -473,26 +475,73 @@ export default function HrAdminPage() {
     }
   };
 
+  // Available attendance months (current + past months from records)
+  const availableAttendanceMonths = useMemo(() => {
+    const monthSet = new Set();
+    const nowDt = new Date();
+    monthSet.add(`${nowDt.getFullYear()}-${String(nowDt.getMonth() + 1).padStart(2, '0')}`);
+    attendances.forEach((a) => {
+      if (!a.check_in) return;
+      const d = new Date(a.check_in.replace(' ', 'T') + 'Z');
+      if (!Number.isNaN(d.getTime())) {
+        monthSet.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+      }
+    });
+    return Array.from(monthSet)
+      .sort((a, b) => b.localeCompare(a))
+      .map((ym) => {
+        const [y, m] = ym.split('-').map(Number);
+        const label = new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        return { value: ym, label };
+      });
+  }, [attendances]);
+
   // -------------------------------------------------------------------------
   // Helper: Employee Stats Calculation
   // -------------------------------------------------------------------------
   const getEmployeeStats = useCallback((empId) => {
     const targetId = Number(empId);
-    const empAtts = attendances.filter((a) => {
+    const allEmpAtts = attendances.filter((a) => {
       const attEmpId = Number(Array.isArray(a.employee_id) ? a.employee_id[0] : a.employee_id);
       return attEmpId === targetId;
     });
 
+    const empAtts = attendanceMonth === 'ALL'
+      ? allEmpAtts
+      : allEmpAtts.filter((a) => {
+          if (!a.check_in) return false;
+          const d = new Date(a.check_in.replace(' ', 'T') + 'Z');
+          const ym = !Number.isNaN(d.getTime())
+            ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+            : a.check_in.slice(0, 7);
+          return ym === attendanceMonth;
+        });
+
     const uniqueDays = new Set();
     empAtts.forEach((a) => {
       if (a.check_in) {
-        uniqueDays.add(a.check_in.split(' ')[0]);
+        const d = new Date(a.check_in.replace(' ', 'T') + 'Z');
+        if (!Number.isNaN(d.getTime())) {
+          uniqueDays.add(`${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`);
+        } else {
+          uniqueDays.add(a.check_in.split(' ')[0]);
+        }
       }
     });
     const totalPresentDays = uniqueDays.size;
 
     const completedAtts = empAtts.filter((a) => Boolean(a.check_out));
-    const totalHours = completedAtts.reduce((acc, a) => acc + (Number(a.worked_hours) || 0), 0);
+    const totalHours = completedAtts.reduce((acc, a) => {
+      let hrs = Number(a.worked_hours) || 0;
+      if (hrs <= 0 && a.check_in && a.check_out) {
+        const cin = new Date(a.check_in.replace(' ', 'T') + 'Z').getTime();
+        const cout = new Date(a.check_out.replace(' ', 'T') + 'Z').getTime();
+        if (!Number.isNaN(cin) && !Number.isNaN(cout) && cout > cin) {
+          hrs = (cout - cin) / 3600000;
+        }
+      }
+      return acc + hrs;
+    }, 0);
     const avgHours = completedAtts.length > 0 ? (totalHours / completedAtts.length).toFixed(1) : '0.0';
 
     const empAllocs = allocations.filter((al) => {
@@ -528,8 +577,8 @@ export default function HrAdminPage() {
     const remainingSick = Math.max(0, 3 - sickTaken);
     const remainingWfh = Math.max(0, 6 - wfhTaken);
 
-    const isCurrentlyClockedIn = empAtts.some((a) => !a.check_out);
-    const latestAttendance = empAtts[0] || null;
+    const isCurrentlyClockedIn = allEmpAtts.some((a) => !a.check_out);
+    const latestAttendance = empAtts[0] || allEmpAtts[0] || null;
 
     return {
       totalPresentDays,
@@ -547,7 +596,7 @@ export default function HrAdminPage() {
       totalLogs: empAtts.length,
       records: empAtts,
     };
-  }, [attendances, allocations, leaves]);
+  }, [attendances, attendanceMonth, allocations, leaves]);
 
   // -------------------------------------------------------------------------
   // Helper: Poll Stats, Turnout & Option Breakdown
@@ -810,12 +859,13 @@ export default function HrAdminPage() {
     pms: { title: 'PMS Form & Appraisals' },
     employees: { title: 'Current & Past Employees' },
     tickets: { title: 'HR Support Tickets' },
+    profiles: { title: 'Employee Profiles' },
     onboarding: { title: 'Onboarding & Offboarding' },
   };
   const currentMeta = SECTION_META[activeTab] || SECTION_META.dashboard;
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-[#F3F4F6] flex text-slate-800 font-sans antialiased">
       {/* 1. Sidebar */}
       <Sidebar />
 
@@ -824,59 +874,45 @@ export default function HrAdminPage() {
         <TopNavbar user={sessionUser} />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
-          {/* Compact Page Header Strip (Navigation lives cleanly in the Sidebar) */}
-          <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-[#FFEDD5]/50 rounded-3xl p-5 sm:p-6 text-slate-900 border border-orange-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
-              {currentMeta.title}
-            </h1>
-
-            <button
-              type="button"
-              onClick={loadHrData}
-              disabled={isLoading}
-              title="Refresh live Odoo records"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/95 hover:bg-white text-slate-800 shadow-2xs border border-slate-200 text-xs font-bold transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
-            >
-              <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
-              <span>Sync HR Data</span>
-            </button>
-          </div>
-
-          {/* Quick KPI Ribbon only on Team Attendance Overview */}
-          {activeTab === 'attendance' && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-              <div className="p-4.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
-                <span className="text-[10px] font-black text-orange-700 uppercase tracking-wider">
-                  Current Staff
-                </span>
-                <div className="text-2xl font-black text-slate-900 mt-1">{totalEmployeesCount}</div>
-              </div>
-              <div className="p-4.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
-                <span className="text-[10px] font-black text-orange-700 uppercase tracking-wider flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
-                  Present Today
-                </span>
-                <div className="text-2xl font-black text-slate-900 mt-1">
-                  {presentTodayCount} Present
+          {/* Compact Page Header Strip (Attendance renders its KPIs inside HrHeroShell; all other tabs render their own unified HrHeroShell) */}
+          {(activeTab === 'attendance' || (activeTab === 'pms' && selectedReviewId)) && (
+            <HrHeroShell title={currentMeta.title} onSync={loadHrData} isLoading={isLoading}>
+              {activeTab === 'attendance' && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                  <div className="p-4.5 rounded-2xl bg-white border border-orange-200/80 shadow-2xs">
+                    <span className="text-[10px] font-black text-orange-700 uppercase tracking-wider">
+                      Current Staff
+                    </span>
+                    <div className="text-2xl font-black text-slate-900 mt-1">{totalEmployeesCount}</div>
+                  </div>
+                  <div className="p-4.5 rounded-2xl bg-white border border-orange-200/80 shadow-2xs">
+                    <span className="text-[10px] font-black text-orange-700 uppercase tracking-wider flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
+                      Present Today
+                    </span>
+                    <div className="text-2xl font-black text-slate-900 mt-1">
+                      {presentTodayCount} Present
+                    </div>
+                  </div>
+                  <div className="p-4.5 rounded-2xl bg-white border border-orange-200/80 shadow-2xs">
+                    <span className="text-[10px] font-black text-orange-700 uppercase tracking-wider">
+                      Pending Leaves &amp; WFH
+                    </span>
+                    <div className="text-2xl font-black text-slate-900 mt-1">
+                      {pendingLeavesCount} Requests
+                    </div>
+                  </div>
+                  <div className="p-4.5 rounded-2xl bg-white border border-orange-200/80 shadow-2xs">
+                    <span className="text-[10px] font-black text-orange-700 uppercase tracking-wider">
+                      PMS Received / Sent
+                    </span>
+                    <div className="text-2xl font-black text-slate-900 mt-1">
+                      {appraisals.filter((r) => r.state === 'submit_manager' || r.state === 'done').length} / {appraisals.length}
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div className="p-4.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
-                <span className="text-[10px] font-black text-orange-700 uppercase tracking-wider">
-                  Pending Leaves &amp; WFH
-                </span>
-                <div className="text-2xl font-black text-slate-900 mt-1">
-                  {pendingLeavesCount} Requests
-                </div>
-              </div>
-              <div className="p-4.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
-                <span className="text-[10px] font-black text-orange-700 uppercase tracking-wider">
-                  PMS Received / Sent
-                </span>
-                <div className="text-2xl font-black text-slate-900 mt-1">
-                  {appraisals.filter((r) => r.state === 'submit_manager' || r.state === 'done').length} / {appraisals.length}
-                </div>
-              </div>
-            </div>
+              )}
+            </HrHeroShell>
           )}
 
           {/* TAB 0: EXCLUSIVE HR EXECUTIVE DASHBOARD */}
@@ -904,6 +940,9 @@ export default function HrAdminPage() {
                 setCreatePollModalOpen(true);
               }}
               onOpenReview={(id) => setSelectedReviewId(id)}
+              headerTitle={currentMeta.title}
+              onSync={loadHrData}
+              isLoading={isLoading}
             />
           )}
 
@@ -918,6 +957,9 @@ export default function HrAdminPage() {
               selectedEmpStats={selectedEmpStats}
               attendanceSearchQuery={attendanceSearchQuery}
               setAttendanceSearchQuery={setAttendanceSearchQuery}
+              attendanceMonth={attendanceMonth}
+              setAttendanceMonth={setAttendanceMonth}
+              availableAttendanceMonths={availableAttendanceMonths}
               getEmployeeStats={getEmployeeStats}
               onEditAttendance={(att) => setEditAttendanceModal(att)}
               attendances={attendances}
@@ -944,6 +986,9 @@ export default function HrAdminPage() {
               timesheets={timesheets}
               departments={departments}
               initialSelectedEmployeeId={selectedEmployeeId}
+              headerTitle={currentMeta.title}
+              onSync={loadHrData}
+              isLoading={isLoading}
             />
           )}
 
@@ -951,10 +996,14 @@ export default function HrAdminPage() {
           {activeTab === 'leaves' && (
             <HrLeavesTab
               leaves={leaves}
+              employees={employees}
               leaveStatusFilter={leaveStatusFilter}
               setLeaveStatusFilter={setLeaveStatusFilter}
               onApprove={handleApproveLeave}
               onReject={handleRejectLeave}
+              headerTitle={currentMeta.title}
+              onSync={loadHrData}
+              isLoading={isLoading}
             />
           )}
 
@@ -976,6 +1025,9 @@ export default function HrAdminPage() {
               }}
               onDeletePost={handleDeleteOfficePoll}
               onInspectVoters={(modalData) => setVoterInspectorModal(modalData)}
+              headerTitle={currentMeta.title}
+              onSync={loadHrData}
+              isLoading={isLoading}
             />
           )}
 
@@ -1005,8 +1057,21 @@ export default function HrAdminPage() {
                 }}
                 onTriggerCron={handleTriggerPmsCron}
                 onRefresh={loadHrData}
+                headerTitle={currentMeta.title}
+                onSync={loadHrData}
+                isLoading={isLoading}
               />
             )
+          )}
+
+          {/* TAB: DEDICATED EMPLOYEE PROFILES & MANAGER ASSIGNMENT */}
+          {activeTab === 'profiles' && (
+            <HrEmployeeProfilesTab
+              employees={employees}
+              departments={departments}
+              onSync={loadHrData}
+              isLoading={isLoading}
+            />
           )}
 
           {/* TAB: DEDICATED CURRENT & PAST EMPLOYEES ROSTER PAGE */}
@@ -1031,6 +1096,9 @@ export default function HrAdminPage() {
                 }
                 setOffboardModalOpen(true);
               }}
+              headerTitle={currentMeta.title}
+              onSync={loadHrData}
+              isLoading={isLoading}
             />
           )}
 
@@ -1040,6 +1108,9 @@ export default function HrAdminPage() {
               tickets={hrTickets}
               onRefreshTickets={() => reloadHrTickets({ silent: false, toastMessage: 'HR tickets reloaded' })}
               currentUser={sessionUser}
+              headerTitle={currentMeta.title}
+              onSync={loadHrData}
+              isLoading={isLoading}
             />
           )}
 
@@ -1058,6 +1129,9 @@ export default function HrAdminPage() {
               }}
               onPreviewEmail={(rec) => setEmailPreviewRecord(rec)}
               onRefreshEmployees={loadHrData}
+              headerTitle={currentMeta.title}
+              onSync={loadHrData}
+              isLoading={isLoading}
             />
           )}
         </main>

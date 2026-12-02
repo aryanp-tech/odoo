@@ -17,6 +17,7 @@ import {
   Megaphone,
   Laptop,
   UserCheck,
+  Users,
   BarChart3,
   Vote,
   UserPlus,
@@ -67,6 +68,17 @@ export default function Sidebar({ activeTab }) {
             icon: Shield,
             color: 'text-orange-400 bg-orange-500 group-hover:bg-orange-500',
           },
+          ...(role === 'super_admin'
+            ? [
+                {
+                  id: 'admin-employees',
+                  label: 'Employee Management',
+                  path: '/admin/employees',
+                  icon: Users,
+                  color: 'text-orange-400 bg-orange-500 group-hover:bg-orange-500',
+                },
+              ]
+            : []),
         ]
       : []),
   ];
@@ -125,6 +137,13 @@ export default function Sidebar({ activeTab }) {
             color: 'text-orange-400 bg-orange-500 group-hover:bg-orange-500',
           },
           {
+            id: 'hr-profiles',
+            label: 'Employee Profiles',
+            path: '/hr?tab=profiles',
+            icon: Users,
+            color: 'text-orange-400 bg-orange-500 group-hover:bg-orange-500',
+          },
+          {
             id: 'hr-tickets',
             label: 'HR Support Tickets',
             path: '/hr?tab=tickets',
@@ -144,6 +163,13 @@ export default function Sidebar({ activeTab }) {
   const itWorkspaceItems =
     isIt || isSuperAdmin
       ? [
+          {
+            id: 'it-dashboard',
+            label: 'IT Dashboard',
+            path: '/it?tab=dashboard',
+            icon: LayoutDashboard,
+            color: 'text-orange-400 bg-orange-500 group-hover:bg-orange-500',
+          },
           {
             id: 'it-tickets',
             label: 'IT Helpdesk & Tickets',
@@ -189,7 +215,19 @@ export default function Sidebar({ activeTab }) {
       : [];
 
   // 3. ALL OTHER PERSONAL SELF-SERVICE MODULES (Below role options)
+  const isManagerOrLead = ['project_manager', 'team_lead', 'cto', 'super_admin'].includes(role);
   const selfServiceItems = [
+    ...(isManagerOrLead
+      ? [
+          {
+            id: 'team-reviews',
+            label: 'Team PMS & Approvals',
+            path: '/team-reviews',
+            icon: UserCheck,
+            color: 'text-orange-400 bg-orange-500 group-hover:bg-orange-500',
+          },
+        ]
+      : []),
     {
       id: 'attendance',
       label: 'My Attendance',
@@ -263,7 +301,13 @@ export default function Sidebar({ activeTab }) {
       return location.pathname === '/' || location.pathname === '/overview' || location.pathname === '/my-dashboard' || activeTab === 'overview' || activeTab === 'home';
     }
     if (item.id === 'super-admin') {
-      return location.pathname === '/admin' || location.pathname === '/admin/employees';
+      return location.pathname === '/admin';
+    }
+    if (item.id === 'admin-employees') {
+      return location.pathname === '/admin/employees';
+    }
+    if (item.id === 'team-reviews') {
+      return location.pathname === '/team-reviews';
     }
     if (item.id.startsWith('hr-')) {
       const targetTab = item.id.replace('hr-', '');
@@ -275,7 +319,7 @@ export default function Sidebar({ activeTab }) {
     if (item.id.startsWith('it-')) {
       const targetTab = item.id.replace('it-', '');
       if (location.pathname === '/it') {
-        return (currentTabParam || 'tickets') === targetTab;
+        return (currentTabParam || 'dashboard') === targetTab;
       }
       return false;
     }

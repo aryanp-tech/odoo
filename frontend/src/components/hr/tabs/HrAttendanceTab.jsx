@@ -25,6 +25,9 @@ export default function HrAttendanceTab({
   selectedEmpStats,
   attendanceSearchQuery,
   setAttendanceSearchQuery,
+  attendanceMonth = 'ALL',
+  setAttendanceMonth,
+  availableAttendanceMonths = [],
   getEmployeeStats,
   onEditAttendance,
 }) {
@@ -33,6 +36,20 @@ export default function HrAttendanceTab({
     const h = Math.floor(hours);
     const m = Math.round((hours - h) * 60);
     return `${h}h ${m}m`;
+  };
+
+  const formatLocalTime = (odooDatetime) => {
+    if (!odooDatetime) return '--:--';
+    const d = new Date(odooDatetime.replace(' ', 'T') + 'Z');
+    if (Number.isNaN(d.getTime())) return odooDatetime.split(' ')[1] || odooDatetime;
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+  };
+
+  const formatLocalDate = (odooDatetime) => {
+    if (!odooDatetime) return 'Today';
+    const d = new Date(odooDatetime.replace(' ', 'T') + 'Z');
+    if (Number.isNaN(d.getTime())) return odooDatetime.split(' ')[0];
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   };
 
   return (
@@ -84,19 +101,38 @@ export default function HrAttendanceTab({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 font-medium">Switch Employee:</span>
-              <select
-                value={selectedEmployeeId}
-                onChange={(e) => setSelectedEmployeeId(Number(e.target.value))}
-                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800"
-              >
-                {employees.map((emp) => (
-                  <option key={emp.id} value={emp.id}>
-                    {emp.name} ({Array.isArray(emp.department_id) ? emp.department_id[1] : 'Staff'})
-                  </option>
-                ))}
-              </select>
+            <div className="flex flex-wrap items-center gap-3">
+              {setAttendanceMonth && (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-slate-500 font-medium">Month:</span>
+                  <select
+                    value={attendanceMonth}
+                    onChange={(e) => setAttendanceMonth(e.target.value)}
+                    className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800"
+                  >
+                    <option value="ALL">All Months</option>
+                    {availableAttendanceMonths.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-slate-500 font-medium">Switch Employee:</span>
+                <select
+                  value={selectedEmployeeId}
+                  onChange={(e) => setSelectedEmployeeId(Number(e.target.value))}
+                  className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800"
+                >
+                  {employees.map((emp) => (
+                    <option key={emp.id} value={emp.id}>
+                      {emp.name} ({Array.isArray(emp.department_id) ? emp.department_id[1] : 'Staff'})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
@@ -191,7 +227,7 @@ export default function HrAttendanceTab({
                   ) : (
                     selectedEmpStats.records.map((att) => {
                       const isClockedIn = !att.check_out;
-                      const dateStr = att.check_in ? att.check_in.split(' ')[0] : 'Today';
+                      const dateStr = formatLocalDate(att.check_in);
 
                       return (
                         <tr key={att.id} className="hover:bg-slate-50/70 transition-colors">
@@ -203,11 +239,11 @@ export default function HrAttendanceTab({
                             </div>
                           </td>
                           <td className="px-4 py-3.5 font-mono text-slate-700">
-                            {att.check_in ? att.check_in.split(' ')[1] || att.check_in : '--:--'}
+                            {formatLocalTime(att.check_in)}
                           </td>
                           <td className="px-4 py-3.5 font-mono text-slate-700">
                             {att.check_out ? (
-                              att.check_out.split(' ')[1] || att.check_out
+                              formatLocalTime(att.check_out)
                             ) : (
                               <span className="text-orange-700 font-bold bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200">
                                 Currently In Office
@@ -261,28 +297,44 @@ export default function HrAttendanceTab({
               </h3>
             </div>
 
-            <div className="relative w-full sm:w-72">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={attendanceSearchQuery}
-                onChange={(e) => setAttendanceSearchQuery(e.target.value)}
-                placeholder="Search employee by name..."
-                className="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs placeholder:text-slate-400 focus:bg-white focus:border-orange-400 transition-colors"
-              />
-              {attendanceSearchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setAttendanceSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+            <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+              {setAttendanceMonth && (
+                <select
+                  value={attendanceMonth}
+                  onChange={(e) => setAttendanceMonth(e.target.value)}
+                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:border-orange-400"
                 >
-                  <X size={13} />
-                </button>
+                  <option value="ALL">All Months</option>
+                  {availableAttendanceMonths.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
               )}
+              <div className="relative flex-1 sm:w-72">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={attendanceSearchQuery}
+                  onChange={(e) => setAttendanceSearchQuery(e.target.value)}
+                  placeholder="Search employee by name..."
+                  className="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs placeholder:text-slate-400 focus:bg-white focus:border-orange-400 transition-colors"
+                />
+                {attendanceSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setAttendanceSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredEmployees.length === 0 ? (
               <div className="col-span-full bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400">
                 No employees match your search.
@@ -299,28 +351,28 @@ export default function HrAttendanceTab({
                     key={emp.id}
                     type="button"
                     onClick={() => setSelectedEmployeeId(emp.id)}
-                    className="group bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs hover:border-orange-300 hover:shadow-sm transition-all text-left flex items-center justify-between gap-3 cursor-pointer"
+                    className="group bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:border-orange-300 hover:shadow-sm transition-all text-left flex items-center justify-between gap-4 cursor-pointer"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 font-black text-xs flex items-center justify-center shrink-0">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 font-black text-sm flex items-center justify-center shrink-0">
                         {emp.name.slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-slate-900 truncate group-hover:text-orange-700">
+                          <span className="text-sm font-bold text-slate-900 truncate group-hover:text-orange-700">
                             {emp.name}
                           </span>
                           {stats.isCurrentlyClockedIn && (
                             <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse shrink-0" title="Clocked In" />
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-500 truncate">{deptName}</div>
-                        <div className="text-[10px] font-semibold text-slate-400 mt-0.5">
+                        <div className="text-xs text-slate-500 truncate mt-0.5">{deptName}</div>
+                        <div className="text-xs font-semibold text-slate-400 mt-1">
                           {stats.totalLogs} logs • {stats.avgHours}h avg
                         </div>
                       </div>
                     </div>
-                    <ChevronRight size={15} className="text-slate-400 group-hover:text-orange-600 shrink-0" />
+                    <ChevronRight size={18} className="text-slate-400 group-hover:text-orange-600 shrink-0" />
                   </button>
                 );
               })

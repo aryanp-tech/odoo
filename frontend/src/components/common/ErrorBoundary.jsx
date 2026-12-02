@@ -2,8 +2,7 @@
 // React Error Boundary that catches runtime render errors and presents a clean light-mode IT recovery UI
 
 import React from 'react';
-import { RefreshCw, Home, LogOut, Terminal } from 'lucide-react';
-import { logoutUser } from '../../services/authService';
+import { Terminal } from 'lucide-react';
 import DevItIllustration from './DevItIllustration';
 
 export default class ErrorBoundary extends React.Component {
@@ -21,23 +20,10 @@ export default class ErrorBoundary extends React.Component {
     this.setState({ errorInfo });
   }
 
-  handleReload = () => {
-    window.location.reload();
-  };
-
-  handleGoHome = () => {
-    this.setState({ hasError: false, error: null, errorInfo: null });
-    window.location.href = '/';
-  };
-
-  handleSignOut = () => {
-    logoutUser();
-  };
-
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center p-4 sm:p-8 font-sans antialiased text-[#0f172a]">
+        <div className="min-h-screen bg-[#F3F4F6] flex items-center justify-center p-4 sm:p-8 font-sans antialiased text-[#0f172a]">
           <div className="max-w-2xl w-full bg-white rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-200 p-6 sm:p-10 text-center space-y-6">
             <div className="bg-gradient-to-b from-slate-50 to-white rounded-2xl border border-slate-100 p-4 sm:p-6">
               <DevItIllustration code="ERR" />
@@ -62,37 +48,6 @@ export default class ErrorBoundary extends React.Component {
                 {this.state.error.message}
               </div>
             )}
-
-            <div className="flex flex-col sm:flex-row items-center gap-3 justify-center pt-1">
-              <button
-                type="button"
-                onClick={this.handleReload}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-sm shadow-orange-500/20 transition-all cursor-pointer"
-              >
-                <RefreshCw size={14} />
-                <span>Reload View</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={this.handleGoHome}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-2xs transition-all cursor-pointer"
-              >
-                <Home size={14} />
-                <span>Return to Dashboard</span>
-              </button>
-            </div>
-
-            <div className="pt-4 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={this.handleSignOut}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-700 hover:underline cursor-pointer"
-              >
-                <LogOut size={13} />
-                <span>Sign in with another account</span>
-              </button>
-            </div>
           </div>
         </div>
       );

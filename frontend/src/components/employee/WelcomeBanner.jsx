@@ -100,7 +100,7 @@ export default function WelcomeBanner({ user = {}, attendance = {} }) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
       {/* 1. Left Card: Greeting Dossier + eSmile-Fun Developer Feed (Soft Company Light Orange Hero) */}
-      <div className="lg:col-span-8 bg-gradient-to-br from-[#FFF7ED] via-white to-[#FFEDD5]/45 border border-orange-200/80 rounded-2xl p-6 shadow-xs flex flex-col justify-between">
+      <div className="lg:col-span-8 bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-xs flex flex-col justify-between">
         <div>
           {/* Top Meta Badges Row */}
           <div className="flex items-center gap-2.5 flex-wrap">

@@ -28,9 +28,9 @@ export default function TimesheetDetailsModal({
     <div className="fixed inset-0 z-50 overflow-y-auto p-4 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center animate-in fade-in duration-150">
       <div className="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col my-auto">
         {/* 1. Modal Header */}
-        <div className="px-6 py-4.5 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex items-center justify-between shrink-0">
+        <div className="px-6 py-4.5 bg-[#F8FAFC] text-slate-900 border-b border-[#E2E8F0] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#FED7AA] shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#E2E8F0] shrink-0">
               <Clock size={18} />
             </div>
             <div>
@@ -38,7 +38,7 @@ export default function TimesheetDetailsModal({
                 <h3 className="text-sm font-bold text-slate-900 tracking-tight">
                   Timesheet Details &amp; Approval Timeline
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFEDD5] text-slate-900 border border-[#FDBA74]">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FBD9BB] text-slate-900 border border-[#FFAD66]">
                   {isSent ? 'Sent' : 'Draft'}
                 </span>
               </div>
@@ -99,7 +99,7 @@ export default function TimesheetDetailsModal({
           </div>
 
           {/* Task Title & Employee */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-[#EAECEE]/60 border border-[#FED7AA] rounded-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-[#EAECEE]/60 border border-[#E2E8F0] rounded-xl">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700">Task / Activity</span>
               <h4 className="text-xs font-bold text-slate-900 mt-0.5">{timesheet.task}</h4>
@@ -107,7 +107,7 @@ export default function TimesheetDetailsModal({
             <div className="sm:text-right shrink-0">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Employee</span>
               <div className="flex items-center sm:justify-end gap-1.5 mt-0.5">
-                <div className="w-5 h-5 rounded-full bg-[#FED7AA] text-slate-900 border border-[#FED7AA] flex items-center justify-center font-bold text-[9px]">
+                <div className="w-5 h-5 rounded-full bg-[#F8D4B5] text-slate-900 border border-[#E2E8F0] flex items-center justify-center font-bold text-[9px]">
                   {timesheet.employee?.charAt(0) || 'A'}
                 </div>
                 <span className="font-bold text-slate-900">{timesheet.employee || 'Aryan Patel'}</span>

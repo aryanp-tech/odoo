@@ -2,30 +2,71 @@
 // Live Odoo 14 JSON-RPC integration for Aryan Patel ESS Dashboard
 
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import { ODOO_CONFIG, getStoredSession, saveSession } from '../authService';
+import { ODOO_CONFIG, ENTERPRISE_USERS, getStoredSession, saveSession, clearSession } from '../authService';
+
+async function safeParseJson(res) {
+  const text = await res.text();
+  if (!text || !text.trim()) {
+    throw new Error(`Empty response from Odoo (HTTP ${res.status})`);
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`Invalid JSON response from Odoo (HTTP ${res.status})`);
+  }
+}
 
 // Re-authenticate session with Odoo backend
 export async function reauthenticateOdoo() {
   const session = getStoredSession();
-  const login = session?.rawLogin || session?.email || session?.username || ODOO_CONFIG.login;
-  const password = session?.rawPassword || session?.defaultPassword || ODOO_CONFIG.password;
+  let reauth = null;
+  try {
+    const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('latitude_odoo_reauth') : null;
+    if (raw) reauth = JSON.parse(raw);
+  } catch {
+    reauth = null;
+  }
+
+  const matchedPreset = ENTERPRISE_USERS.find(
+    (u) =>
+      (session?.email && u.email.toLowerCase() === String(session.email).toLowerCase()) ||
+      (session?.username && u.username.toLowerCase() === String(session.username).toLowerCase())
+  );
+
+  const login = reauth?.login || session?.rawLogin || session?.email || session?.username || ODOO_CONFIG.login;
+  const password =
+    reauth?.password ||
+    session?.rawPassword ||
+    session?.defaultPassword ||
+    matchedPreset?.defaultPassword ||
+    ODOO_CONFIG.password;
 
   try {
-    const res = await fetch('/web/session/authenticate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        params: {
-          db: ODOO_CONFIG.db || 'aryanodoo',
-          login,
-          password,
-        },
-      }),
-    });
-    const json = await res.json();
-    return Boolean(json.result && json.result.uid);
+    const tryAuth = async (authLogin, authPassword) => {
+      if (!authLogin || !authPassword) return false;
+      const res = await fetch('/web/session/authenticate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          params: {
+            db: ODOO_CONFIG.db || 'aryanodoo',
+            login: authLogin,
+            password: authPassword,
+          },
+        }),
+      });
+      const json = await safeParseJson(res);
+      return Boolean(json.result && json.result.uid);
+    };
+
+    if (await tryAuth(login, password)) return true;
+    // Fallback to service Odoo credentials if local/registry user has no matching Odoo res.users password
+    if (login !== ODOO_CONFIG.login && (await tryAuth(ODOO_CONFIG.login, ODOO_CONFIG.password))) {
+      return true;
+    }
+    return false;
   } catch (e) {
     console.warn('Odoo auto re-authentication attempt failed:', e);
     return false;
@@ -58,7 +99,7 @@ export async function callOdooKw(model, method, args = [], kwargs = {}, retry = 
         },
       }),
     });
-    const data = await res.json();
+    const data = await safeParseJson(res);
 
     // Detect session expiration and auto-reauthenticate
     if (data.error && (data.error.code === 100 || String(data.error.message || '').includes('Session Expired')) && retry) {
@@ -75,7 +116,11 @@ export async function callOdooKw(model, method, args = [], kwargs = {}, retry = 
     }
     return data.result;
   } catch (err) {
-    if (retry && (String(err.message || '').includes('Session Expired') || String(err.message || '').includes('NetworkError'))) {
+    if (retry && (
+      String(err.message || '').includes('Session Expired') ||
+      String(err.message || '').includes('NetworkError') ||
+      String(err.message || '').includes('Empty response from Odoo')
+    )) {
       const authed = await reauthenticateOdoo();
       if (authed) {
         return callOdooKw(model, method, args, kwargs, false);
@@ -84,6 +129,19 @@ export async function callOdooKw(model, method, args = [], kwargs = {}, retry = 
     console.error(`Odoo call failed [${model}.${method}]:`, err);
     throw err;
   }
+}
+
+// Fetch hr.attendance via search + read (bypasses Odoo custom search_read date/filter overrides)
+export async function fetchHrAttendances(
+  domain = [],
+  fields = ['id', 'employee_id', 'department_id', 'check_in', 'check_out', 'worked_hours', 'is_leave', 'is_auto_absent'],
+  { order = 'check_in desc', limit = 1000, excludeAutoAbsent = true } = {}
+) {
+  const ids = await callOdooKw('hr.attendance', 'search', [domain], { order, limit });
+  if (!Array.isArray(ids) || ids.length === 0) return [];
+  const records = await callOdooKw('hr.attendance', 'read', [ids, fields], {});
+  const list = Array.isArray(records) ? records : [];
+  return excludeAutoAbsent ? list.filter((a) => !a.is_auto_absent && !a.is_leave) : list;
 }
 
 function formatTime(dateStr) {
@@ -147,7 +205,7 @@ export async function getEffectiveEmployeeId(forceRefresh = false) {
       body: JSON.stringify({ jsonrpc: '2.0', params: {} }),
     });
     if (infoRes.ok) {
-      const infoJson = await infoRes.json();
+      const infoJson = await safeParseJson(infoRes);
       if (infoJson?.result?.uid) {
         liveUid = infoJson.result.uid;
       }
@@ -282,14 +340,15 @@ export const apiSlice = createApi({
             console.warn('Could not read hr.employee, using stored profile');
           }
 
-          // 2. Fetch Active and Recent Attendances live from hr.attendance
-          const attendances = await callOdooKw('hr.attendance', 'search_read', [[['employee_id', '=', empId]]], {
-            order: 'check_in desc',
-            limit: 7,
-          }) || [];
+          // 2. Fetch Active and Recent Attendances live from hr.attendance (search + read, exclude auto-absent/leave)
+          const attendances = await fetchHrAttendances(
+            [['employee_id', '=', empId]],
+            ['id', 'check_in', 'check_out', 'worked_hours', 'is_leave', 'is_auto_absent'],
+            { order: 'check_in desc', limit: 50 }
+          );
 
           const activeAttendance = attendances.find((a) => !a.check_out);
-          const isClockedIn = Boolean(activeAttendance) || emp.attendance_state === 'checked_in';
+          const isClockedIn = Boolean(activeAttendance);
 
           let shiftSeconds = 0;
           let clockInTime = '';
@@ -329,8 +388,16 @@ export const apiSlice = createApi({
           });
 
           let totalWeeklyHours = 0;
+          weekAttendances.forEach((att) => {
+            const isActiveShift = !att.check_out;
+            const worked = isActiveShift
+              ? shiftSeconds / 3600
+              : (Number(att.worked_hours) || 0);
+            totalWeeklyHours += worked;
+          });
+
           const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-          const telemetryRows = weekAttendances.slice(0, 5).reverse().map((att) => {
+          const telemetryRows = weekAttendances.slice(0, 7).reverse().map((att) => {
             const cin = new Date(att.check_in.replace(' ', 'T') + 'Z');
             const dayName = daysOfWeek[cin.getDay()];
             const monthName = cin.toLocaleString('en-US', { month: 'short' });
@@ -341,7 +408,6 @@ export const apiSlice = createApi({
             const worked = isActiveShift
               ? shiftSeconds / 3600
               : (Number(att.worked_hours) || 0);
-            totalWeeklyHours += worked;
 
             return {
               id: att.id,
@@ -787,9 +853,45 @@ export const apiSlice = createApi({
 
     togglePunch: builder.mutation({
       queryFn: async () => {
+        const formatOdooUtcNow = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
         try {
           let empId = await getEffectiveEmployeeId();
-          let result;
+
+          // Check if the employee currently has an open real attendance record
+          let openReal = await fetchHrAttendances(
+            [['employee_id', '=', empId], ['check_out', '=', false]],
+            ['id', 'check_in', 'check_out', 'worked_hours', 'is_leave', 'is_auto_absent'],
+            { order: 'check_in desc', limit: 5 }
+          );
+
+          const cleanupAutoAbsentOverlap = async (minCheckIn = null) => {
+            try {
+              const allRecent = await fetchHrAttendances(
+                [['employee_id', '=', empId]],
+                ['id', 'check_in', 'check_out', 'is_auto_absent'],
+                { order: 'id desc', limit: 15, excludeAutoAbsent: false }
+              );
+              const todayUtc = new Date().toISOString().slice(0, 10);
+              const blockingIds = allRecent
+                .filter((a) => {
+                  if (!a.is_auto_absent) return false;
+                  if (!a.check_out) return true;
+                  if (minCheckIn && a.check_in >= minCheckIn) return true;
+                  return String(a.check_in || '').startsWith(todayUtc);
+                })
+                .map((a) => a.id);
+              if (blockingIds.length > 0) {
+                await callOdooKw('hr.attendance', 'unlink', [blockingIds], {});
+              }
+            } catch (cleanupErr) {
+              console.warn('Auto-absent cleanup skipped:', cleanupErr);
+            }
+          };
+
+          let att = null;
+          let manualFailed = false;
+          let result = null;
+
           try {
             result = await callOdooKw(
               'hr.employee',
@@ -802,18 +904,88 @@ export const apiSlice = createApi({
             if (msg.includes('does not exist') || msg.includes('deleted') || msg.includes('missingerror')) {
               resetVerifiedEmployeeCache();
               empId = await getEffectiveEmployeeId(true);
-              result = await callOdooKw(
-                'hr.employee',
-                'attendance_manual',
-                [[empId], 'hr_attendance.manual_attendance'],
-                {}
+              openReal = await fetchHrAttendances(
+                [['employee_id', '=', empId], ['check_out', '=', false]],
+                ['id', 'check_in', 'check_out', 'worked_hours', 'is_leave', 'is_auto_absent'],
+                { order: 'check_in desc', limit: 5 }
               );
+              try {
+                result = await callOdooKw(
+                  'hr.employee',
+                  'attendance_manual',
+                  [[empId], 'hr_attendance.manual_attendance'],
+                  {}
+                );
+              } catch {
+                manualFailed = true;
+              }
             } else {
-              throw punchErr;
+              manualFailed = true;
             }
           }
 
-          const att = result?.action?.attendance || {};
+          if (result?.warning) {
+            manualFailed = true;
+          }
+
+          if (!manualFailed && result?.action?.attendance?.id) {
+            att = result.action.attendance;
+            // If we intended to punch out an open real attendance but attendance_manual touched a different/placeholder record, close the real one
+            if (openReal.length > 0 && att.id !== openReal[0].id && !att.check_out) {
+              manualFailed = true;
+            }
+          }
+
+          if (manualFailed) {
+            const nowUtc = formatOdooUtcNow();
+            if (openReal.length > 0) {
+              // Punch Out: close the open real attendance record
+              const targetAtt = openReal[0];
+              try {
+                await callOdooKw('hr.attendance', 'write', [[targetAtt.id], { check_out: nowUtc }], {});
+              } catch {
+                await cleanupAutoAbsentOverlap(targetAtt.check_in);
+                await callOdooKw('hr.attendance', 'write', [[targetAtt.id], { check_out: nowUtc }], {});
+              }
+              const updated = await callOdooKw(
+                'hr.attendance',
+                'read',
+                [[targetAtt.id], ['id', 'check_in', 'check_out', 'worked_hours']],
+                {}
+              );
+              att = updated?.[0] || { ...targetAtt, check_out: nowUtc };
+            } else {
+              // Punch In: clear blocking today/open auto-absent placeholder and create attendance
+              await cleanupAutoAbsentOverlap();
+              try {
+                const retryRes = await callOdooKw(
+                  'hr.employee',
+                  'attendance_manual',
+                  [[empId], 'hr_attendance.manual_attendance'],
+                  {}
+                );
+                att = retryRes?.action?.attendance || null;
+              } catch {
+                const createdId = await callOdooKw('hr.attendance', 'create', [{ employee_id: empId, check_in: nowUtc }], {});
+                const created = await callOdooKw(
+                  'hr.attendance',
+                  'read',
+                  [[createdId], ['id', 'check_in', 'check_out', 'worked_hours']],
+                  {}
+                );
+                att = created?.[0] || { id: createdId, check_in: nowUtc, check_out: false };
+              }
+            }
+          }
+
+          if (!att || !att.id) {
+            const latest = await fetchHrAttendances(
+              [['employee_id', '=', empId]],
+              ['id', 'check_in', 'check_out', 'worked_hours', 'is_leave', 'is_auto_absent'],
+              { order: 'id desc', limit: 5 }
+            );
+            att = latest?.[0] || {};
+          }
           const isClockedIn = Boolean(att.id && !att.check_out);
 
           // If punched out, clear break state
@@ -1013,14 +1185,14 @@ export const apiSlice = createApi({
             console.warn('Could not read project.task:', e);
           }
 
-          // 3. Live Attendances from hr.attendance
+          // 3. Live Attendances from hr.attendance (search + read, exclude auto-absent/leave)
           let rawAttendances = [];
           try {
-            rawAttendances = (await callOdooKw('hr.attendance', 'search_read', [[]], {
-              fields: ['id', 'employee_id', 'check_in', 'check_out', 'worked_hours'],
-              order: 'check_in desc',
-              limit: 50,
-            })) || [];
+            rawAttendances = await fetchHrAttendances(
+              [],
+              ['id', 'employee_id', 'check_in', 'check_out', 'worked_hours', 'is_leave', 'is_auto_absent'],
+              { order: 'check_in desc', limit: 200 }
+            );
           } catch (e) {
             console.warn('Could not read hr.attendance:', e);
           }

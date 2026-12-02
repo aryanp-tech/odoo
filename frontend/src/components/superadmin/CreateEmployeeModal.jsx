@@ -28,6 +28,9 @@ import {
 import toast from 'react-hot-toast';
 import {
   createEmployee,
+  getManagerAndTeamLeadOptions,
+  getAvailableDepartments,
+  saveCustomDepartment,
   SYSTEM_ROLES,
   DEPARTMENTS,
   PERMISSION_MODULES,
@@ -62,10 +65,13 @@ export default function CreateEmployeeModal({ isOpen, onClose, onEmployeeCreated
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState(isSuperAdmin ? 'employee' : 'employee');
   const [department, setDepartment] = useState(DEPARTMENTS[0]);
+  const [customDepartment, setCustomDepartment] = useState('');
   const [jobTitle, setJobTitle] = useState('');
   const [workMobile, setWorkMobile] = useState('');
   const [workingType] = useState('Hybrid (Full-Time)');
-  const [manager, setManager] = useState(currentSession?.name || '');
+  const managerOptions = getManagerAndTeamLeadOptions();
+  const [managerId, setManagerId] = useState('');
+  const [manager, setManager] = useState('');
   const [status] = useState('Active');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -121,9 +127,24 @@ export default function CreateEmployeeModal({ isOpen, onClose, onEmployeeCreated
       toast.error('Password must be at least 6 characters');
       return;
     }
+    const requiresManager = !['team_lead', 'project_manager', 'super_admin', 'cto'].includes(role);
+    if (requiresManager && !managerId) {
+      toast.error('Please assign a Reporting Manager / Team Lead');
+      return;
+    }
 
     setIsSubmitting(true);
     try {
+      const finalDepartment =
+        department === '__NEW__' ? customDepartment.trim() : department;
+      if (!finalDepartment) {
+        toast.error('Please enter a department name');
+        setIsSubmitting(false);
+        return;
+      }
+      if (department === '__NEW__') {
+        saveCustomDepartment(finalDepartment);
+      }
       const selectedRoleObj = SYSTEM_ROLES.find((r) => r.id === role);
       const res = await createEmployee({
         name: name.trim(),
@@ -131,10 +152,11 @@ export default function CreateEmployeeModal({ isOpen, onClose, onEmployeeCreated
         password: password.trim(),
         role,
         roleLabel: selectedRoleObj?.label || 'Employee',
-        department,
+        department: finalDepartment,
         job_title: jobTitle.trim() || selectedRoleObj?.label,
         workMobile: workMobile.trim(),
         workingType,
+        managerId: managerId ? Number(managerId) : null,
         manager,
         status,
         permissions,
@@ -167,7 +189,7 @@ export default function CreateEmployeeModal({ isOpen, onClose, onEmployeeCreated
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="bg-white border border-slate-200/90 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4.5 border-b border-orange-100 flex items-center justify-between bg-gradient-to-r from-[#FFF7ED] via-white to-white">
+        <div className="px-6 py-4.5 border-b border-orange-100 flex items-center justify-between bg-[#F8FAFC]">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#2563eb] to-[#4f46e5] text-white flex items-center justify-center shadow-md shadow-orange-500 shrink-0">
               <UserPlus size={20} />
@@ -369,12 +391,22 @@ export default function CreateEmployeeModal({ isOpen, onClose, onEmployeeCreated
                     onChange={(e) => setDepartment(e.target.value)}
                     className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 cursor-pointer"
                   >
-                    {DEPARTMENTS.map((dept) => (
+                    {getAvailableDepartments().map((dept) => (
                       <option key={dept} value={dept}>
                         {dept}
                       </option>
                     ))}
+                    <option value="__NEW__">+ Add New Department...</option>
                   </select>
+                  {department === '__NEW__' && (
+                    <input
+                      type="text"
+                      value={customDepartment}
+                      onChange={(e) => setCustomDepartment(e.target.value)}
+                      placeholder="Enter new department name..."
+                      className="mt-2 w-full text-xs font-medium text-slate-900 bg-white border border-orange-300 rounded-xl px-3.5 py-2 focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                    />
+                  )}
                 </div>
 
                 <div>
@@ -392,15 +424,31 @@ export default function CreateEmployeeModal({ isOpen, onClose, onEmployeeCreated
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Reporting Manager
+                    Reporting Manager / Team Lead{' '}
+                    {!['team_lead', 'project_manager', 'super_admin', 'cto'].includes(role) && (
+                      <span className="text-orange-600">*</span>
+                    )}
                   </label>
-                  <input
-                    type="text"
-                    value={manager}
-                    onChange={(e) => setManager(e.target.value)}
-                    placeholder="Reporting Manager Name"
-                    className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 placeholder:text-slate-400 transition-all"
-                  />
+                  <select
+                    required={!['team_lead', 'project_manager', 'super_admin', 'cto'].includes(role)}
+                    value={managerId}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setManagerId(val);
+                      const found = managerOptions.find(
+                        (m) => String(m.employee_id || m.id) === String(val)
+                      );
+                      setManager(found ? found.name : '');
+                    }}
+                    className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all cursor-pointer"
+                  >
+                    <option value="">-- Unassigned (HR / Leadership) --</option>
+                    {managerOptions.map((m) => (
+                      <option key={m.employee_id || m.id} value={m.employee_id || m.id}>
+                        {m.name} ({m.roleLabel})
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
             </div>

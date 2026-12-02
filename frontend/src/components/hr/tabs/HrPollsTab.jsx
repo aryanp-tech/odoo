@@ -1,6 +1,7 @@
 // src/components/hr/tabs/HrPollsTab.jsx
 import React from 'react';
 import { Vote, Plus, Calendar, CheckCircle2, Clock, BarChart3, Edit3, Trash2 } from 'lucide-react';
+import HrHeroShell from '../HrHeroShell';
 
 export default function HrPollsTab({
   announcements,
@@ -12,6 +13,9 @@ export default function HrPollsTab({
   onEditPost,
   onDeletePost,
   onInspectVoters,
+  headerTitle = 'Office Polls & Announcements',
+  onSync,
+  isLoading = false,
 }) {
   const pollsCount = announcements.filter(
     (a) => a.name?.startsWith('POLL-') || (a.announcement && /Options:\s*/i.test(a.announcement))
@@ -23,8 +27,9 @@ export default function HrPollsTab({
 
   return (
     <div className="space-y-5 animate-in fade-in duration-150">
-      {/* Header & Filter Controls Strip (No 'All' option) */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      {/* Header & Filter Controls Strip in ONE Orange Hero Container */}
+      <HrHeroShell title={headerTitle} onSync={onSync} isLoading={isLoading}>
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 border border-orange-200 flex items-center justify-center font-bold">
             <Vote size={18} />
@@ -71,6 +76,7 @@ export default function HrPollsTab({
           </button>
         </div>
       </div>
+      </HrHeroShell>
 
       {/* Items List */}
       <div className="space-y-5">
@@ -183,7 +189,7 @@ export default function HrPollsTab({
                       >
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-lg bg-orange-500 text-white flex items-center justify-center font-bold text-xs shadow-2xs">
+                            <div className="w-7 h-7 rounded-lg bg-[#FDF1E6] border border-[#F5D5B8] text-[#F28C28] flex items-center justify-center font-bold text-xs shadow-2xs">
                               <CheckCircle2 size={15} />
                             </div>
                             <span className="text-xs font-bold text-orange-900 uppercase tracking-wide">
@@ -229,7 +235,7 @@ export default function HrPollsTab({
                       >
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-lg bg-orange-500 text-white flex items-center justify-center font-bold text-xs shadow-2xs">
+                            <div className="w-7 h-7 rounded-lg bg-[#FDF1E6] border border-[#F5D5B8] text-[#F28C28] flex items-center justify-center font-bold text-xs shadow-2xs">
                               <Clock size={15} />
                             </div>
                             <span className="text-xs font-bold text-orange-900 uppercase tracking-wide">
@@ -340,9 +346,9 @@ export default function HrPollsTab({
                             </div>
 
                             {/* Vertical Bar (Heights increase with votes) */}
-                            <div className="w-full flex justify-center">
+                            <div className="w-full flex items-end justify-center">
                               <div
-                                style={{ height: `${heightPercent}%` }}
+                                style={{ height: `${Math.max(20, Math.round((heightPercent / 100) * 145))}px` }}
                                 className={`w-14 sm:w-20 rounded-t-2xl bg-gradient-to-t ${scheme.barGradient} shadow-md transition-all duration-500 relative group-hover:brightness-110 group-hover:shadow-lg border-t-2 border-x-2 border-white/40`}
                               >
                                 <div className="absolute inset-x-0 top-0 h-1/2 bg-white/15 rounded-t-2xl pointer-events-none" />

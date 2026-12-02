@@ -297,7 +297,15 @@ export function getStoredSession() {
 export function saveSession(user) {
   try {
     const safeUser = { ...user };
-    // Strip plain-text sensitive credentials before persisting
+    // Cache Odoo re-auth credentials in per-tab sessionStorage only (cleared on logout/tab close)
+    const reauthPass = user?.rawPassword || user?.defaultPassword;
+    const reauthLogin = user?.rawLogin || user?.email || user?.username;
+    if (reauthLogin && reauthPass && typeof sessionStorage !== 'undefined') {
+      try {
+        sessionStorage.setItem('latitude_odoo_reauth', JSON.stringify({ login: reauthLogin, password: reauthPass }));
+      } catch {}
+    }
+    // Strip plain-text sensitive credentials before persisting to localStorage
     delete safeUser.rawPassword;
     delete safeUser.defaultPassword;
 

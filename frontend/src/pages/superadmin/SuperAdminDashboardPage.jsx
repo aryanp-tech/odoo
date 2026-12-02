@@ -96,7 +96,7 @@ export default function SuperAdminDashboardPage() {
       {
         label: 'Present',
         data: weeklyPresent,
-        backgroundColor: '#EA580C',
+        backgroundColor: '#F28C28',
         borderRadius: 8,
         barPercentage: 0.5,
         categoryPercentage: 0.7,
@@ -165,7 +165,7 @@ export default function SuperAdminDashboardPage() {
     datasets: [
       {
         data: [timesheet.percent, Math.max(0, 100 - timesheet.percent)],
-        backgroundColor: ['#EA580C', '#e2e8f0'],
+        backgroundColor: ['#F28C28', '#e2e8f0'],
         borderWidth: 0,
         cutout: '78%',
       },
@@ -182,7 +182,7 @@ export default function SuperAdminDashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-[#F3F4F6] flex text-slate-800 font-sans antialiased">
       {/* 1. Dark Left Sidebar */}
       <Sidebar activeTab="admin-overview" />
 
@@ -191,6 +191,8 @@ export default function SuperAdminDashboardPage() {
         <TopNavbar user={user} />
 
         <main className="flex-1 p-5 md:p-7 max-w-[1400px] w-full mx-auto space-y-6">
+          {/* Hero Wrapper (#FDF1E6 Main Component) */}
+          <div className="bg-[#FDF1E6] rounded-3xl border border-[#F5D5B8] p-5 sm:p-6 space-y-5 shadow-xs">
           {/* Header Greeting Dossier */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
@@ -316,6 +318,7 @@ export default function SuperAdminDashboardPage() {
               </div>
             </div>
           </div>
+          </div>
 
           {/* Row 2: Middle Section (Attendance Overview Chart & Upcoming Leaves) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
@@ -336,7 +339,7 @@ export default function SuperAdminDashboardPage() {
                     onClick={() => setAttendancePeriod('week')}
                     className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       attendancePeriod === 'week'
-                        ? 'bg-[#EA580C] text-white shadow-xs'
+                        ? 'bg-[#F28C28] text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -347,7 +350,7 @@ export default function SuperAdminDashboardPage() {
                     onClick={() => setAttendancePeriod('month')}
                     className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       attendancePeriod === 'month'
-                        ? 'bg-[#EA580C] text-white shadow-xs'
+                        ? 'bg-[#F28C28] text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -358,7 +361,7 @@ export default function SuperAdminDashboardPage() {
                     onClick={() => setAttendancePeriod('last_month')}
                     className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       attendancePeriod === 'last_month'
-                        ? 'bg-[#EA580C] text-white shadow-xs'
+                        ? 'bg-[#F28C28] text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -370,7 +373,7 @@ export default function SuperAdminDashboardPage() {
               {/* Chart Legend */}
               <div className="flex items-center justify-center gap-6 mb-3 text-xs font-semibold text-slate-500">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C]"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#F28C28]"></span>
                   <span>Present</span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -472,7 +475,7 @@ export default function SuperAdminDashboardPage() {
                       </div>
                       <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                         <div
-                          className="h-full bg-[#EA580C] rounded-full transition-all duration-300"
+                          className="h-full bg-[#F28C28] rounded-full transition-all duration-300"
                           style={{ width: `${proj.progress}%` }}
                         />
                       </div>
@@ -524,7 +527,7 @@ export default function SuperAdminDashboardPage() {
                 {/* Legend */}
                 <div className="space-y-2 text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C]"></span>
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#F28C28]"></span>
                     <div>
                       <div className="text-slate-400 text-[10px] font-medium">Logged Hours</div>
                       <div className="font-bold text-slate-900">{timesheet.loggedHours} hrs</div>

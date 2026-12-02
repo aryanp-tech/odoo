@@ -18,7 +18,7 @@ export default function EditAttendanceModal({ modalData, onClose, onSave }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
-        <div className="p-5 bg-gradient-to-r from-[#FFF7ED] via-white to-white text-slate-900 border-b border-orange-100 flex items-center justify-between">
+        <div className="p-5 bg-[#F8FAFC] text-slate-900 border-b border-orange-100 flex items-center justify-between">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Edit Employee Attendance</h3>
             <p className="text-[11px] text-slate-700">{empName}</p>

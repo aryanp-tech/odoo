@@ -217,7 +217,7 @@ export default function RichTextEditorWithDropzone({
           </button>
           {showColorPicker && (
             <div className="absolute top-8 left-0 z-20 bg-white border border-slate-200 rounded-lg shadow-lg p-2 grid grid-cols-5 gap-1.5">
-              {['#0f172a', '#2563eb', '#dc2626', '#ea580c', '#d97706', '#9333ea', '#0891b2', '#475569'].map((col) => (
+              {['#0f172a', '#2563eb', '#dc2626', '#F28C28', '#d97706', '#9333ea', '#0891b2', '#475569'].map((col) => (
                 <button
                   key={col}
                   type="button"
@@ -391,7 +391,7 @@ export default function RichTextEditorWithDropzone({
         className={`border-t border-dashed transition-all p-3.5 flex flex-col items-center justify-center text-center select-none ${
           isDragging
             ? 'border-orange-500 bg-orange-50/70'
-            : 'border-slate-300 bg-[#f8fafc] hover:bg-slate-100/60'
+            : 'border-slate-300 bg-[#F3F4F6] hover:bg-slate-100/60'
         }`}
       >
         <input
@@ -494,7 +494,7 @@ export default function RichTextEditorWithDropzone({
             onClick={(e) => e.stopPropagation()}
             className="bg-white rounded-2xl max-w-2xl max-h-[85vh] overflow-hidden flex flex-col shadow-2xl"
           >
-            <div className="p-3 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex items-center justify-between">
+            <div className="p-3 bg-[#F8FAFC] text-slate-900 border-b border-[#E2E8F0] flex items-center justify-between">
               <span className="text-xs font-bold truncate max-w-sm">{previewMedia.name}</span>
               <button
                 type="button"

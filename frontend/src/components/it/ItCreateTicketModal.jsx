@@ -1,33 +1,16 @@
 // src/components/it/ItCreateTicketModal.jsx
 // Modal for IT Administrator to create an IT Helpdesk Ticket
 
-import React, { useState } from 'react';
-import {
-  X,
-  Laptop,
-  Send,
-  Monitor,
-  Wifi,
-  Mail,
-  Key,
-  HelpCircle,
-} from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { X, Laptop, Send } from 'lucide-react';
 import toast from 'react-hot-toast';
-
-const IT_CATEGORIES = [
-  { id: 'Laptop Hardware & Repair Issue', label: 'Laptop Hardware & Repair', icon: Laptop },
-  { id: 'External Monitor & Peripherals', label: 'External Monitor & Peripherals', icon: Monitor },
-  { id: 'Software License & Tool Installation', label: 'Software License & Tool', icon: Key },
-  { id: 'Office Wi-Fi & LAN Network', label: 'Office Wi-Fi & Network', icon: Wifi },
-  { id: 'Google Workspace & Email Setup', label: 'Google Workspace & Email', icon: Mail },
-  { id: 'General IT Support', label: 'General IT Hardware/Access', icon: HelpCircle },
-];
+import { getCurrentEmployees } from '../../services/employeeService';
 
 const PRIORITIES = [
-  { id: 'Low', label: 'Low', color: 'border-slate-300 text-slate-700 bg-slate-50' },
-  { id: 'Medium', label: 'Medium', color: 'border-orange-300 text-orange-700 bg-orange-50' },
+  { id: 'Low', label: 'Low', color: 'border-slate-200 text-slate-700 bg-slate-50' },
+  { id: 'Medium', label: 'Medium', color: 'border-orange-200 text-orange-700 bg-orange-50' },
   { id: 'High', label: 'High', color: 'border-orange-300 text-orange-800 bg-orange-50' },
-  { id: 'Urgent', label: 'Urgent', color: 'border-slate-300 text-slate-700 bg-slate-100' },
+  { id: 'Urgent', label: 'Urgent', color: 'border-slate-300 text-slate-800 bg-slate-100' },
 ];
 
 export default function ItCreateTicketModal({
@@ -35,10 +18,17 @@ export default function ItCreateTicketModal({
   onClose,
   onSubmitTicket,
   employees = [],
+  itOfficers = [],
 }) {
+  const employeeOptions = useMemo(() => {
+    if (Array.isArray(employees) && employees.length > 0) return employees;
+    return getCurrentEmployees();
+  }, [employees]);
+
   const [employeeId, setEmployeeId] = useState('');
   const [employeeName, setEmployeeName] = useState('');
-  const [category, setCategory] = useState(IT_CATEGORIES[0].id);
+  const [assignedTo, setAssignedTo] = useState('');
+  const [category, setCategory] = useState('');
   const [priority, setPriority] = useState('Medium');
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
@@ -50,7 +40,7 @@ export default function ItCreateTicketModal({
   const handleEmployeeChange = (e) => {
     const val = e.target.value;
     setEmployeeId(val);
-    const emp = employees.find((em) => String(em.id) === String(val));
+    const emp = employeeOptions.find((em) => String(em.id) === String(val));
     if (emp) {
       setEmployeeName(emp.name);
     } else {
@@ -60,6 +50,14 @@ export default function ItCreateTicketModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!employeeId) {
+      toast.error('Please select an employee');
+      return;
+    }
+    if (!category.trim()) {
+      toast.error('Please enter a ticket category');
+      return;
+    }
     if (!subject.trim()) {
       toast.error('Please enter a ticket subject');
       return;
@@ -74,7 +72,8 @@ export default function ItCreateTicketModal({
       await onSubmitTicket({
         employeeId: employeeId || null,
         employeeName: employeeName || 'Employee',
-        category,
+        assignedTo: assignedTo || '',
+        category: category.trim(),
         priority,
         subject: subject.trim(),
         description: description.trim(),
@@ -92,13 +91,13 @@ export default function ItCreateTicketModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-150">
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full my-6 flex flex-col max-h-[92vh] overflow-hidden text-slate-900 font-sans">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150">
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full my-4 flex flex-col max-h-[90vh] overflow-hidden text-slate-900 font-sans">
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-white text-slate-900 p-5 sm:p-6 flex items-center justify-between border-b border-orange-100">
+        <div className="bg-[#F8FAFC] text-slate-900 p-5 sm:p-6 flex items-center justify-between border-b border-orange-100">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-white shadow-2xs flex items-center justify-center text-slate-900">
-              <Laptop size={20} className="text-slate-800" />
+            <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200 shadow-2xs flex items-center justify-center text-[#F28C28]">
+              <Laptop size={20} />
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
@@ -112,42 +111,68 @@ export default function ItCreateTicketModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-black/5 hover:bg-black/10 text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
           >
             <X size={16} />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
-          {/* Employee Target (Optional selection) */}
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4.5">
+          {/* Row 1: Employee Dropdown & Assigned IT Officer */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
-                Target Employee / Workstation User
+                On Behalf of Employee *
               </label>
-              {employees.length > 0 ? (
-                <select
-                  value={employeeId}
-                  onChange={handleEmployeeChange}
-                  className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-slate-400"
-                >
-                  <option value="">Select Employee (or general IT ticket)</option>
-                  {employees.map((emp) => (
-                    <option key={emp.id} value={emp.id}>
-                      {emp.name} {emp.job_title ? `• ${emp.job_title}` : ''}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  type="text"
-                  placeholder="Employee name (e.g. John Doe)"
-                  value={employeeName}
-                  onChange={(e) => setEmployeeName(e.target.value)}
-                  className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-slate-400"
-                />
-              )}
+              <select
+                required
+                value={employeeId}
+                onChange={handleEmployeeChange}
+                className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-orange-400"
+              >
+                <option value="">Select Employee</option>
+                {employeeOptions.map((emp) => (
+                  <option key={emp.id} value={emp.id}>
+                    {emp.name} {emp.job_title ? `• ${emp.job_title}` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
+                Assign to IT Officer
+              </label>
+              <select
+                value={assignedTo}
+                onChange={(e) => setAssignedTo(e.target.value)}
+                className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-orange-400"
+              >
+                <option value="">Unassigned (IT Queue)</option>
+                {itOfficers.map((off) => (
+                  <option key={off.id || off.name} value={off.name}>
+                    {off.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Row 2: Custom Category Input & Device / Asset Tag */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
+                IT Category *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Laptop Hardware, Office Wi-Fi, Software License..."
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-orange-400 placeholder:text-slate-400"
+              />
             </div>
 
             <div>
@@ -156,39 +181,11 @@ export default function ItCreateTicketModal({
               </label>
               <input
                 type="text"
-                placeholder="e.g. LTL-MAC-042 / Dell XPS 15"
+                placeholder="e.g. LTL-MAC-042"
                 value={deviceAssetTag}
                 onChange={(e) => setDeviceAssetTag(e.target.value)}
-                className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-slate-400"
+                className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-orange-400 placeholder:text-slate-400"
               />
-            </div>
-          </div>
-
-          {/* Category */}
-          <div>
-            <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
-              IT Category <span className="text-slate-500">*</span>
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {IT_CATEGORIES.map((cat) => {
-                const Icon = cat.icon;
-                const isSelected = category === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setCategory(cat.id)}
-                    className={`p-3 rounded-xl border text-left cursor-pointer transition-all flex items-center gap-2.5 ${
-                      isSelected
-                        ? 'border-slate-800 bg-[#FED7AA] text-slate-900 font-bold shadow-xs'
-                        : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    <Icon size={16} className={isSelected ? 'text-slate-900' : 'text-slate-500'} />
-                    <span className="text-xs leading-tight">{cat.label}</span>
-                  </button>
-                );
-              })}
             </div>
           </div>
 

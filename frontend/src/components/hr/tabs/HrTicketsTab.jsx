@@ -20,10 +20,18 @@ import {
 } from '../../../services/employeeService';
 import { callOdooKw } from '../../../services/api/apiSlice';
 import TicketDetailsModal from '../../employee/TicketDetailsModal';
+import HrHeroShell from '../HrHeroShell';
 
 const STATUS_FILTERS = ['ALL', 'Open', 'In Progress', 'Resolved', 'Closed'];
 
-export default function HrTicketsTab({ tickets = [], onRefreshTickets, currentUser }) {
+export default function HrTicketsTab({
+  tickets = [],
+  onRefreshTickets,
+  currentUser,
+  headerTitle = 'HR Support Tickets',
+  onSync,
+  isLoading = false,
+}) {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
@@ -135,39 +143,29 @@ export default function HrTicketsTab({ tickets = [], onRefreshTickets, currentUs
 
   return (
     <div className="space-y-5 animate-in fade-in duration-150">
-      {/* KPI Ribbon (HR-Related Tickets Only) */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
-          <span className="text-[10px] font-black uppercase tracking-wider text-orange-700 block">
-            Total HR Tickets
-          </span>
-          <span className="text-2xl font-black text-slate-900 mt-1 block">{metrics.total}</span>
+      {/* Header + KPI Ribbon in one orange container, white individual cards */}
+      <HrHeroShell title={headerTitle} onSync={onSync} isLoading={isLoading}>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          {[
+            { label: 'Total HR Tickets', value: metrics.total, sub: 'All HR requests' },
+            { label: 'Open Queue', value: metrics.openCount, sub: 'Awaiting HR review' },
+            { label: 'In Progress', value: metrics.inProgressCount, sub: 'Currently active' },
+            { label: 'Resolved / Solved', value: metrics.resolvedCount, sub: 'Verified & solved' },
+            { label: 'Closed Archive', value: metrics.closedCount, sub: 'Archived tickets' },
+          ].map((card) => (
+            <div
+              key={card.label}
+              className="bg-white rounded-2xl border border-orange-200/80 p-4 shadow-2xs"
+            >
+              <span className="text-[10px] font-black uppercase tracking-wider text-orange-700 block">
+                {card.label}
+              </span>
+              <span className="text-2xl font-black text-slate-900 mt-1 block">{card.value}</span>
+              <span className="text-[11px] text-slate-500 font-medium block mt-0.5">{card.sub}</span>
+            </div>
+          ))}
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
-          <span className="text-[10px] font-black uppercase tracking-wider text-orange-700 block">
-            Open Queue
-          </span>
-          <span className="text-2xl font-black text-slate-900 mt-1 block">{metrics.openCount}</span>
-        </div>
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
-          <span className="text-[10px] font-black uppercase tracking-wider text-orange-700 block">
-            In Progress
-          </span>
-          <span className="text-2xl font-black text-slate-900 mt-1 block">{metrics.inProgressCount}</span>
-        </div>
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
-          <span className="text-[10px] font-black uppercase tracking-wider text-orange-700 block">
-            Resolved / Solved
-          </span>
-          <span className="text-2xl font-black text-slate-900 mt-1 block">{metrics.resolvedCount}</span>
-        </div>
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
-          <span className="text-[10px] font-black uppercase tracking-wider text-orange-700 block">
-            Closed Archive
-          </span>
-          <span className="text-2xl font-black text-slate-900 mt-1 block">{metrics.closedCount}</span>
-        </div>
-      </div>
+      </HrHeroShell>
 
       {/* Filter Bar */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">

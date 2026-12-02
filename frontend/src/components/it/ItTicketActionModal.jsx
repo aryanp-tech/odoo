@@ -132,7 +132,7 @@ export default function ItTicketActionModal({
         }`}
       >
         {/* Modal Header */}
-        <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-white text-slate-900 p-5 sm:p-6 flex items-center justify-between border-b border-orange-100">
+        <div className="bg-[#F8FAFC] text-slate-900 p-5 sm:p-6 flex items-center justify-between border-b border-orange-100">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-2xl bg-white/90 text-slate-900 flex items-center justify-center font-bold shadow-2xs shrink-0">
               <Laptop size={22} className="text-slate-800" />

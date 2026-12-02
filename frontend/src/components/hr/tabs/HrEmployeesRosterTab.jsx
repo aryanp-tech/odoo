@@ -16,19 +16,36 @@ import {
 } from 'lucide-react';
 import {
   SYSTEM_ROLES,
+  getAllEmployees,
   isCurrentEmployee,
 } from '../../../services/employeeService';
+import HrHeroShell from '../HrHeroShell';
 
 export default function HrEmployeesRosterTab({
   employees = [],
   departments = [],
   onOpenEmployeeAttendance,
   onOpenAnalytics,
+  headerTitle = 'Current & Past Employees',
+  onSync,
+  isLoading = false,
 }) {
   const [scopeFilter, setScopeFilter] = useState('current'); // 'current' | 'past'
   const [deptFilter, setDeptFilter] = useState('all');
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
+
+  const localRegistry = useMemo(() => getAllEmployees(), [employees]);
+
+  const resolveLocalEmp = (emp) => {
+    const emailLower = (emp.work_email || emp.email || '').toLowerCase();
+    return localRegistry.find(
+      (l) =>
+        String(l.employee_id) === String(emp.id) ||
+        String(l.id) === String(emp.id) ||
+        (emailLower && (l.email || '').toLowerCase() === emailLower)
+    );
+  };
 
   const currentEmployees = useMemo(() => employees.filter(isCurrentEmployee), [employees]);
   const pastEmployees = useMemo(() => employees.filter((e) => !isCurrentEmployee(e)), [employees]);
@@ -105,8 +122,9 @@ export default function HrEmployeesRosterTab({
 
   return (
     <div className="space-y-5 animate-in fade-in duration-150">
-      {/* 1. Toolbar: Current Employees vs Past Employees, Department Filter & Search Button */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      {/* 1. Header + Toolbar in ONE Orange Hero Container */}
+      <HrHeroShell title={headerTitle} onSync={onSync} isLoading={isLoading}>
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {/* Only 2 Filters: Current Employees vs Past Employees */}
         <div className="flex items-center gap-2">
           <button
@@ -183,6 +201,7 @@ export default function HrEmployeesRosterTab({
           </button>
         </form>
       </div>
+      </HrHeroShell>
 
       {/* 2. Roster Table */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
@@ -193,15 +212,16 @@ export default function HrEmployeesRosterTab({
                 <th className="py-3 px-4">Employee</th>
                 <th className="py-3 px-4">Role</th>
                 <th className="py-3 px-4">Department &amp; Title</th>
+                <th className="py-3 px-4">Reporting Manager</th>
                 <th className="py-3 px-4">Employment Status</th>
-                <th className="py-3 px-4">Exit Details</th>
+                {scopeFilter === 'past' && <th className="py-3 px-4">Exit Details</th>}
                 <th className="py-3 px-4 text-right">Records</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredEmployees.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">
+                  <td colSpan={scopeFilter === 'past' ? 7 : 6} className="py-12 text-center text-slate-400">
                     <Users size={28} className="mx-auto mb-2 text-slate-300" />
                     <p className="font-semibold text-slate-600">
                       No {scopeFilter === 'past' ? 'past' : 'current'} employees match your filters
@@ -256,6 +276,28 @@ export default function HrEmployeesRosterTab({
                         </div>
                       </td>
 
+                      <td className="py-3 px-4 whitespace-nowrap text-xs">
+                        {(() => {
+                          const localMatch = resolveLocalEmp(emp);
+                          const empRole = emp.role || localMatch?.role || 'employee';
+                          const mgrName = Array.isArray(emp.parent_id)
+                            ? emp.parent_id[1]
+                            : (emp.manager || localMatch?.manager || '');
+                          if (['team_lead', 'project_manager'].includes(empRole)) {
+                            return (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                Direct to HR
+                              </span>
+                            );
+                          }
+                          return mgrName && mgrName !== 'Leadership Board' ? (
+                            <span className="font-semibold text-slate-800">{mgrName}</span>
+                          ) : (
+                            <span className="text-slate-400 italic">Unassigned</span>
+                          );
+                        })()}
+                      </td>
+
                       <td className="py-3 px-4 whitespace-nowrap">
                         {isCurr ? (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
@@ -270,24 +312,26 @@ export default function HrEmployeesRosterTab({
                         )}
                       </td>
 
-                      <td className="py-3 px-4 text-[11px] text-slate-600">
-                        {!isCurr ? (
-                          <div className="space-y-0.5">
-                            {emp.leftDate && (
-                              <div className="flex items-center gap-1 font-semibold text-slate-800">
-                                <Calendar size={11} />
-                                <span>Left: {emp.leftDate}</span>
+                      {scopeFilter === 'past' && (
+                        <td className="py-3 px-4 text-[11px] text-slate-600">
+                          {!isCurr ? (
+                            <div className="space-y-0.5">
+                              {emp.leftDate && (
+                                <div className="flex items-center gap-1 font-semibold text-slate-800">
+                                  <Calendar size={11} />
+                                  <span>Left: {emp.leftDate}</span>
+                                </div>
+                              )}
+                              <div className="text-slate-500 truncate max-w-[180px]">
+                                {emp.exitType ? `${emp.exitType.toUpperCase()}` : 'Offboarded'}
+                                {emp.exitReason ? ` • ${emp.exitReason}` : ''}
                               </div>
-                            )}
-                            <div className="text-slate-500 truncate max-w-[180px]">
-                              {emp.exitType ? `${emp.exitType.toUpperCase()}` : 'Offboarded'}
-                              {emp.exitReason ? ` • ${emp.exitReason}` : ''}
                             </div>
-                          </div>
-                        ) : (
-                          <span className="text-slate-400 font-medium">Active Payroll</span>
-                        )}
-                      </td>
+                          ) : (
+                            <span className="text-slate-400 font-medium">Active Payroll</span>
+                          )}
+                        </td>
+                      )}
 
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">

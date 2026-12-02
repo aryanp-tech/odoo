@@ -84,10 +84,9 @@ class HrAttendance(models.Model):
     @api.constrains('check_in', 'check_out', 'employee_id')
     def _check_validity(self):
         for attendance in self:
-            # Stubs are zero-duration markers; they never participate in
-            # overlap validation (neither as the record being checked nor as
-            # a record that could block another one).
-            if attendance.is_leave:
+            # Stubs (leave or zero-duration auto-absent markers) never participate
+            # in overlap validation.
+            if attendance.is_leave or (attendance.is_auto_absent and attendance.check_in == attendance.check_out):
                 continue
 
             # Only compare against other REAL (non-stub) attendance records.
@@ -96,13 +95,15 @@ class HrAttendance(models.Model):
                 ('id', '!=', attendance.id),
                 ('is_leave', '=', False),
             ]
+            def _real_only(recs):
+                return recs.filtered(lambda r: not (r.is_auto_absent and r.check_in == r.check_out))
 
             # 1. Ensure no prior real attendance has an interval that extends
             #    past our check_in (i.e. employee is already checked in).
-            last_before = self.env['hr.attendance'].search(
+            last_before = _real_only(self.env['hr.attendance'].search(
                 domain + [('check_in', '<=', attendance.check_in)],
-                order='check_in desc', limit=1
-            )
+                order='check_in desc', limit=10
+            ))[:1]
             if last_before and last_before.check_out \
                     and last_before.check_out > attendance.check_in:
                 raise ValidationError(
@@ -116,12 +117,12 @@ class HrAttendance(models.Model):
             if not attendance.check_out:
                 # 2. Open check-in: no other open real attendance may exist at
                 #    or after ours.
-                other_open = self.env['hr.attendance'].search(
+                other_open = _real_only(self.env['hr.attendance'].search(
                     domain + [
                         ('check_in', '>=', attendance.check_in),
                         ('check_out', '=', False),
-                    ], limit=1
-                )
+                    ], limit=10
+                ))[:1]
                 if other_open:
                     raise ValidationError(
                         _('Cannot create new attendance record for %(empl_name)s, '
@@ -133,12 +134,12 @@ class HrAttendance(models.Model):
             else:
                 # 3. Closed record: no other real attendance may start within
                 #    our check_in … check_out interval.
-                inside = self.env['hr.attendance'].search(
+                inside = _real_only(self.env['hr.attendance'].search(
                     domain + [
                         ('check_in', '>=', attendance.check_in),
                         ('check_in', '<', attendance.check_out),
-                    ], limit=1
-                )
+                    ], limit=10
+                ))[:1]
                 if inside:
                     raise ValidationError(
                         _('Cannot create new attendance record for %(empl_name)s, '
@@ -251,6 +252,17 @@ class HrAttendance(models.Model):
             # "forgot to checkout" absence — clear the marker instead of
             # leaving the row permanently red.
             vals['is_auto_absent'] = False
+            check_out_val = vals.get('check_out')
+            for rec in self:
+                if rec.check_in and check_out_val:
+                    stale_markers = self.sudo().search([
+                        ('employee_id', '=', rec.employee_id.id),
+                        ('id', '!=', rec.id),
+                        ('is_auto_absent', '=', True),
+                        ('check_in', '>=', rec.check_in),
+                        ('check_in', '<=', check_out_val),
+                    ])
+                    stale_markers.filtered(lambda s: s.check_in == s.check_out).unlink()
         res = super(HrAttendance, self).write(vals)
         return res
 
@@ -258,12 +270,14 @@ class HrAttendance(models.Model):
         try:
             # Get real IP address from proxy headers
             ip = self._get_real_ip()
+            if not ip or ip in ('127.0.0.1', '::1', 'localhost'):
+                return vals
             
             # Log the IP being used for debugging
             _logger.info("Processing %s with IP: %s" % (ttype, ip))
             
             ipUrl = "{}/{}/json".format("https://ipapi.co", ip)
-            currentLocation = requests.get(ipUrl, timeout=5)
+            currentLocation = requests.get(ipUrl, timeout=1.5)
             
             if currentLocation.status_code == 200:
                 data = currentLocation.json()
@@ -402,11 +416,22 @@ class HrAttendance(models.Model):
 class HrEmployee(models.Model):
     _inherit = 'hr.employee'
 
+    @api.depends('attendance_ids', 'attendance_ids.check_in', 'attendance_ids.check_out', 'attendance_ids.is_auto_absent', 'attendance_ids.is_leave')
+    def _compute_last_attendance_id(self):
+        for employee in self:
+            recs = self.env['hr.attendance'].search([
+                ('employee_id', '=', employee.id),
+                ('is_leave', '=', False),
+            ], order='check_in desc', limit=15)
+            real_recs = recs.filtered(lambda r: not (r.is_auto_absent and r.check_in == r.check_out))
+            employee.last_attendance_id = real_recs[:1]
+
     @api.depends('last_attendance_id.check_in', 'last_attendance_id.check_out', 'last_attendance_id')
     def _compute_attendance_state(self):
         for employee in self:
             open_att = self.env['hr.attendance'].search([
                 ('employee_id', '=', employee.id),
+                ('is_leave', '=', False),
                 ('check_out', '=', False),
-            ], limit=1)
+            ], limit=10).filtered(lambda r: not (r.is_auto_absent and r.check_in == r.check_out))
             employee.attendance_state = open_att and 'checked_in' or 'checked_out'

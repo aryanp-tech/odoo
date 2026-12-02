@@ -50,7 +50,7 @@ export default function CreateHolidayModal({ isOpen, onClose, onSuccess, initial
     <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-150">
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-lg w-full my-6 flex flex-col overflow-hidden text-slate-900 font-sans">
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-white text-slate-900 border-b border-orange-100 p-5 sm:p-6 flex items-center justify-between">
+        <div className="bg-[#F8FAFC] text-slate-900 border-b border-orange-100 p-5 sm:p-6 flex items-center justify-between">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-2xl bg-white/90 text-orange-800 flex items-center justify-center font-bold shadow-2xs shrink-0">
               <Calendar size={22} />

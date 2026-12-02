@@ -29,21 +29,21 @@ export const SYSTEM_ROLES = [
     description: 'Executive technology leader with overarching engineering, infrastructure, and technical oversight',
   },
 
-  // HR Hierarchy (Strictly 2 Roles: Super HR and Normal HR)
+  // HR Hierarchy (HR Administrator and HR Officer)
   {
     id: 'hr_admin',
-    label: 'Super HR (HR Administrator)',
+    label: 'HR Administrator',
     category: 'People Operations',
-    department: 'Human Resources',
+    department: 'HR',
     color: 'orange',
     badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
     description: 'Top HR authority: Full employee management, PMS review cycles, leave policies, and office polls',
   },
   {
     id: 'hr_officer',
-    label: 'Normal HR (HR Officer)',
+    label: 'HR Officer',
     category: 'People Operations',
-    department: 'Human Resources',
+    department: 'HR',
     color: 'orange',
     badgeColor: 'bg-orange-50 text-orange-700 border-orange-200',
     description: 'Employee profile onboarding, attendance verification, and leave inquiries',
@@ -111,13 +111,49 @@ export const SYSTEM_ROLES = [
 ];
 
 export const DEPARTMENTS = [
+  'PHP',
+  'React.js',
+  'App Development',
+  'SEO',
+  'HR',
+  'Sales',
+  'Business Development',
+  'Business Analytics',
   'Engineering & Cloud Systems',
-  'Human Resources',
   'Infrastructure Operations',
   'Quality Assurance',
   'Product & UI/UX Design',
-  'Executive Leadership',
 ];
+
+const CUSTOM_DEPARTMENTS_KEY = 'latitude_custom_departments';
+
+export function getAvailableDepartments(extraNames = []) {
+  let saved = [];
+  try {
+    const raw = localStorage.getItem(CUSTOM_DEPARTMENTS_KEY);
+    if (raw) saved = JSON.parse(raw) || [];
+  } catch {
+    saved = [];
+  }
+  const merged = [...DEPARTMENTS, ...saved, ...extraNames]
+    .map((d) => (typeof d === 'string' ? d.trim() : d?.name?.trim()))
+    .filter(Boolean);
+  return Array.from(new Set(merged));
+}
+
+export function saveCustomDepartment(name) {
+  const clean = (name || '').trim();
+  if (!clean) return;
+  const existing = getAvailableDepartments();
+  if (existing.some((d) => d.toLowerCase() === clean.toLowerCase())) return;
+  try {
+    const raw = localStorage.getItem(CUSTOM_DEPARTMENTS_KEY);
+    const saved = raw ? JSON.parse(raw) || [] : [];
+    localStorage.setItem(CUSTOM_DEPARTMENTS_KEY, JSON.stringify([...saved, clean]));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 // 2. Granular Backend Permission Modules & Group Mappings
 export const PERMISSION_MODULES = [
@@ -756,7 +792,7 @@ export async function fetchEmployeesFromBackend() {
 
   try {
     const raw = await callOdooKw('hr.employee', 'search_read', [[]], {
-      fields: ['id', 'name', 'work_email', 'job_title', 'department_id', 'user_id', 'active', 'mobile_phone', 'work_phone', 'work_location'],
+      fields: ['id', 'name', 'work_email', 'job_title', 'department_id', 'user_id', 'parent_id', 'active', 'mobile_phone', 'work_phone', 'work_location'],
       order: 'name asc',
       context: { active_test: false },
     });
@@ -795,13 +831,37 @@ export async function fetchEmployeesFromBackend() {
         const deptName = Array.isArray(emp.department_id)
           ? emp.department_id[1]
           : (localMatch?.department || 'Latitude Techno Labs');
-        const isSuper = (emp.name || '').toLowerCase().includes('admin') || (emp.name || '').toLowerCase().includes('aryan');
-        const isHr = (emp.name || '').toLowerCase().includes('hr');
-        const isIt = (emp.name || '').toLowerCase().includes('it');
-        const defaultRole = isSuper ? 'super_admin' : isHr ? 'super_hr' : isIt ? 'it_admin' : 'employee';
+        const empNameLower = (emp.name || '').toLowerCase();
+        const empTitleLower = (emp.job_title || '').toLowerCase();
+        const isSuper = empNameLower.includes('admin') || empNameLower.includes('aryan');
+        const isHr = empNameLower.includes('hr');
+        const isIt = empNameLower.includes('it ') || empNameLower === 'it administrator';
+        const isPm =
+          !isHr &&
+          !isIt &&
+          (empNameLower.includes('project manager') ||
+            empNameLower.includes('porject manager') ||
+            empTitleLower.includes('project manager'));
+        const isTl =
+          !isHr &&
+          !isIt &&
+          (empNameLower.includes('team lead') ||
+            empTitleLower.includes('team lead') ||
+            empTitleLower.includes('development lead'));
+        const defaultRole = isSuper
+          ? 'super_admin'
+          : isHr
+          ? 'hr_admin'
+          : isIt
+          ? 'it_admin'
+          : isPm
+          ? 'project_manager'
+          : isTl
+          ? 'team_lead'
+          : 'employee';
         const role = localMatch?.role || defaultRole;
         const roleObj = SYSTEM_ROLES.find((r) => r.id === role);
-        const roleLabel = localMatch?.roleLabel || roleObj?.label || (isSuper ? 'Super Admin' : isHr ? 'Super HR' : isIt ? 'IT Administrator' : (emp.job_title || 'Standard Employee'));
+        const roleLabel = localMatch?.roleLabel || roleObj?.label || (isSuper ? 'Super Admin' : isHr ? 'HR Administrator' : isIt ? 'IT Administrator' : (emp.job_title || 'Standard Employee'));
 
         const isPast =
           emp.active === false ||
@@ -835,7 +895,8 @@ export async function fetchEmployeesFromBackend() {
           leftDate: isPast ? (offbMatch?.lastWorkingDay || localMatch?.leftDate || new Date().toISOString().split('T')[0]) : null,
           exitType: isPast ? (offbMatch?.type || localMatch?.exitType || 'resignation') : null,
           exitReason: isPast ? (offbMatch?.reason || localMatch?.exitReason || '') : '',
-          manager: localMatch?.manager || 'Leadership Board',
+          managerId: Array.isArray(emp.parent_id) ? emp.parent_id[0] : (localMatch?.managerId || null),
+          manager: Array.isArray(emp.parent_id) ? emp.parent_id[1] : (localMatch?.manager || 'Leadership Board'),
           avatar_initials: localMatch?.avatar_initials || initials,
           permissions: localMatch?.permissions || DEFAULT_ROLE_PERMISSIONS[role] || DEFAULT_ROLE_PERMISSIONS.employee,
         };
@@ -955,6 +1016,7 @@ export async function createEmployee(data) {
               job_title: data.job_title || roleObj.label,
               user_id: odooUserId,
               work_phone: data.workMobile || '',
+              ...(data.managerId ? { parent_id: Number(data.managerId) } : {}),
             }],
             kwargs: {},
           },
@@ -998,6 +1060,7 @@ export async function createEmployee(data) {
     location: data.location || 'Ahmedabad HQ',
     node: data.node || 'HQ-EMEA-01',
     status: data.status || 'Active',
+    managerId: data.managerId ? Number(data.managerId) : null,
     manager: data.manager || 'Aryan Patel',
     avatar_initials: initials,
     photo: data.photo || '',
@@ -1022,7 +1085,20 @@ export async function createEmployee(data) {
 // Super Admin / HR: Update all fields of an employee including email, role, and granular permissions
 export async function updateEmployee(id, updatedData) {
   const employees = getAllEmployees();
-  const index = employees.findIndex((e) => String(e.id) === String(id));
+  const origEmailLower = (updatedData.originalEmail || '').trim().toLowerCase();
+  let index = -1;
+  if (origEmailLower) {
+    index = employees.findIndex((e) => (e.email || '').toLowerCase() === origEmailLower);
+  }
+  if (index === -1 && updatedData.odooEmpId) {
+    index = employees.findIndex((e) => String(e.employee_id) === String(updatedData.odooEmpId));
+  }
+  if (index === -1) {
+    index = employees.findIndex((e) => String(e.id) === String(id));
+  }
+  if (index === -1) {
+    index = employees.findIndex((e) => String(e.employee_id) === String(id));
+  }
 
   if (index === -1) {
     return { success: false, error: 'Employee not found.' };
@@ -1034,7 +1110,9 @@ export async function updateEmployee(id, updatedData) {
 
   // If email is changing, verify uniqueness
   if (newEmail !== oldEmail) {
-    const emailConflict = employees.some((e) => String(e.id) !== String(id) && e.email.toLowerCase() === newEmail);
+    const emailConflict = employees.some(
+      (e, idx) => idx !== index && (e.email || '').toLowerCase() === newEmail
+    );
     if (emailConflict) {
       return { success: false, error: `Email address "${newEmail}" is already assigned to another employee.` };
     }
@@ -1092,6 +1170,9 @@ export async function updateEmployee(id, updatedData) {
                 work_email: newEmail,
                 job_title: updatedData.job_title || existing.job_title,
                 work_phone: updatedData.workMobile || existing.workMobile || '',
+                ...(updatedData.managerId !== undefined
+                  ? { parent_id: updatedData.managerId ? Number(updatedData.managerId) : false }
+                  : {}),
               }],
               kwargs: {},
             },
@@ -1140,6 +1221,124 @@ export async function updateEmployee(id, updatedData) {
   saveAllEmployees(employees);
 
   return { success: true, employee: merged };
+}
+
+/**
+ * Returns active Project Managers and Team Leaders eligible to be assigned as Reporting Manager.
+ */
+export function getManagerAndTeamLeadOptions(excludeId = null, sourceList = null) {
+  const pool = Array.isArray(sourceList) && sourceList.length > 0 ? sourceList : getAllEmployees();
+  const seen = new Set();
+  return pool
+    .filter((emp) => {
+      if (emp.status === 'Inactive' || emp.employmentStatus === 'past') return false;
+      const empId = emp.odooEmpId || emp.employee_id || emp.id;
+      if (
+        excludeId != null &&
+        (String(emp.id) === String(excludeId) ||
+          String(emp.employee_id) === String(excludeId) ||
+          String(emp.odooEmpId) === String(excludeId))
+      ) {
+        return false;
+      }
+      const nameLower = (emp.name || '').toLowerCase();
+      const titleLower = (emp.job_title || emp.roleLabel || '').toLowerCase();
+      const isRoleMatch = ['project_manager', 'team_lead'].includes(emp.role);
+      const isTitleMatch =
+        titleLower.includes('project manager') ||
+        titleLower.includes('team lead') ||
+        titleLower.includes('development lead') ||
+        nameLower.includes('project manager') ||
+        nameLower.includes('porject manager') ||
+        nameLower.includes('team lead');
+      if (!isRoleMatch && !isTitleMatch) return false;
+      const dedupeKey = String(empId || emp.name);
+      if (seen.has(dedupeKey)) return false;
+      seen.add(dedupeKey);
+      return true;
+    })
+    .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+}
+
+export function getAssignedEmployeesForManager(managerId, managerName = '') {
+  const mgrNameLower = (managerName || '').trim().toLowerCase();
+  return getAllEmployees()
+    .filter((emp) => {
+      if (emp.status === 'Inactive' || emp.employmentStatus === 'past') return false;
+      if (['team_lead', 'project_manager'].includes(emp.role)) return false;
+      const isSelf =
+        (managerId && (String(emp.employee_id) === String(managerId) || String(emp.id) === String(managerId))) ||
+        (mgrNameLower && (emp.name || '').trim().toLowerCase() === mgrNameLower);
+      if (isSelf) return false;
+      const matchesId = managerId && emp.managerId && Number(emp.managerId) === Number(managerId);
+      const matchesName = mgrNameLower && (emp.manager || '').trim().toLowerCase() === mgrNameLower;
+      return Boolean(matchesId || matchesName);
+    })
+    .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+}
+
+const PM_APPROVED_LEAVES_KEY = 'latitude_pm_approved_leaves';
+
+export function getPmApprovedLeaveIds() {
+  try {
+    const raw = localStorage.getItem(PM_APPROVED_LEAVES_KEY);
+    return raw ? JSON.parse(raw) || [] : [];
+  } catch {
+    return [];
+  }
+}
+
+export function markLeavePmApproved(leaveId) {
+  const idStr = String(leaveId);
+  const current = getPmApprovedLeaveIds();
+  if (!current.includes(idStr)) {
+    try {
+      localStorage.setItem(PM_APPROVED_LEAVES_KEY, JSON.stringify([...current, idStr]));
+    } catch {
+      // ignore storage errors
+    }
+  }
+}
+
+export function doesLeaveRequirePmApproval(leave, liveEmployees = []) {
+  const typeName = Array.isArray(leave?.holiday_status_id)
+    ? leave.holiday_status_id[1]
+    : (leave?.leaveLabel || '');
+  // Sick Leave always goes directly to HR
+  if ((typeName || '').toLowerCase().includes('sick')) return false;
+
+  const empId = Array.isArray(leave?.employee_id) ? leave.employee_id[0] : leave?.employee_id;
+  const empName = Array.isArray(leave?.employee_id) ? leave.employee_id[1] : '';
+  const allLocal = getAllEmployees();
+
+  const liveEmp =
+    Array.isArray(liveEmployees) && liveEmployees.length > 0
+      ? (empId && liveEmployees.find((e) => String(e.id) === String(empId) || String(e.employee_id) === String(empId))) ||
+        (empName && liveEmployees.find((e) => (e.name || '').toLowerCase() === empName.toLowerCase()))
+      : null;
+
+  const localEmp =
+    (empId && allLocal.find((e) => String(e.employee_id) === String(empId) || String(e.id) === String(empId))) ||
+    (empName && allLocal.find((e) => (e.name || '').toLowerCase() === empName.toLowerCase()));
+
+  const role = liveEmp?.role || localEmp?.role || 'employee';
+  if (['team_lead', 'project_manager'].includes(role)) return false;
+
+  const hasOdooParent = Boolean(
+    Array.isArray(liveEmp?.parent_id) ? liveEmp.parent_id[0] : liveEmp?.parent_id
+  );
+  const hasLocalMgr = Boolean(
+    localEmp?.managerId || (localEmp?.manager && localEmp.manager !== 'Leadership Board')
+  );
+  return hasOdooParent || hasLocalMgr;
+}
+
+export function isLeavePendingHrApproval(leave, liveEmployees = []) {
+  if (!leave) return false;
+  if (leave.state === 'validate1') return true;
+  if (leave.state !== 'confirm') return false;
+  if (getPmApprovedLeaveIds().includes(String(leave.id))) return true;
+  return !doesLeaveRequirePmApproval(leave, liveEmployees);
 }
 
 // Super Admin: Reset or change an employee's password directly
@@ -1825,6 +2024,7 @@ export function createInventoryItem(data) {
     assignedDate: data.assignedTo ? new Date().toISOString().split('T')[0] : null,
     location: data.location || 'IT Storage Depot',
     specifications: data.specifications || 'Standard office product configuration',
+    specsMap: data.specsMap || null,
   };
   const updated = [newItem, ...items];
   saveInventoryItems(updated);
@@ -2346,6 +2546,9 @@ export function mapRawOdooTicket(t, defaultRequester = 'Employee') {
   const catMatch = rawIssue.match(/Category:<\/strong>\s*([^|<]+)/i);
   const priMatch = rawIssue.match(/Priority:<\/strong>\s*([^|<]+)/i);
   const tagMatch = rawIssue.match(/Asset Tag:<\/strong>\s*([^|<]+)/i);
+  const targetUserMatch = rawIssue.match(/Target User:<\/strong>\s*([^|<]+)/i);
+  const emailMatch = rawIssue.match(/Target Email:<\/strong>\s*([^|<]+)/i);
+  const empIdMatch = rawIssue.match(/Employee ID:<\/strong>\s*([^|<]+)/i);
   const solMatch =
     rawIssue.match(/Permanent Solution:?<\/h4>\s*<p>(.*?)<\/p>/is) ||
     rawIssue.match(/Solution:<\/strong>\s*([^|<]+)/i);
@@ -2368,7 +2571,11 @@ export function mapRawOdooTicket(t, defaultRequester = 'Employee') {
     status = 'Resolved';
   }
 
-  const requester = Array.isArray(t?.user_id) ? t.user_id[1] : (defaultRequester || 'Employee');
+  const requester =
+    targetUserMatch?.[1]?.trim() ||
+    (Array.isArray(t?.user_id) ? t.user_id[1] : defaultRequester || 'Employee');
+  const parsedEmail = emailMatch?.[1]?.trim() || '';
+  const parsedEmpId = empIdMatch?.[1]?.trim() || null;
   const userId = Array.isArray(t?.user_id) ? t.user_id[0] : (typeof t?.user_id === 'number' ? t.user_id : null);
   const createdDate = t?.create_date
     ? new Date(t.create_date.replace(' ', 'T') + 'Z').toLocaleDateString('en-GB', {
@@ -2397,7 +2604,8 @@ export function mapRawOdooTicket(t, defaultRequester = 'Employee') {
     description: rawIssue || '<p>No description provided</p>',
     requester,
     userId,
-    email: '',
+    employeeId: parsedEmpId,
+    email: parsedEmail,
     deviceTag: tagMatch?.[1]?.trim() || '',
     date: createdDate,
     createdDate,

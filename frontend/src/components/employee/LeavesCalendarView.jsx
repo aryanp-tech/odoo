@@ -329,7 +329,7 @@ export default function LeavesCalendarView({ leaves = [], onRequestLeave }) {
       </div>
 
       {/* 2. Visual Color Legend Ribbon */}
-      <div className="bg-[#FFF7ED] border-b border-[#FED7AA] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="bg-[#F8FAFC] border-b border-[#E2E8F0] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-bold text-slate-800 flex items-center gap-1.5 text-[11px]">
           <Info size={13} className="text-orange-700" />
           <span>Calendar Legend:</span>
@@ -628,7 +628,7 @@ export default function LeavesCalendarView({ leaves = [], onRequestLeave }) {
             className="bg-white rounded-2xl border border-slate-200 max-w-md w-full overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-150"
           >
             {/* Modal Header */}
-            <div className="px-5 py-4 bg-gradient-to-r from-[#FFF7ED] via-white to-white border-b border-orange-100 flex items-center justify-between gap-3">
+            <div className="px-5 py-4 bg-[#F8FAFC] border-b border-orange-100 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 text-orange-700 flex items-center justify-center shrink-0 shadow-2xs">
                   <CalendarIcon size={17} />

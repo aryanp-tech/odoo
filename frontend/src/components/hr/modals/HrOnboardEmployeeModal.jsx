@@ -24,19 +24,11 @@ import {
   createEmployee,
   createOnboardingRecord,
   getInventoryItems,
+  getAvailableDepartments,
+  saveCustomDepartment,
+  getManagerAndTeamLeadOptions,
 } from '../../../services/employeeService';
 import { createNotification } from '../../../services/notificationService';
-
-const DEPARTMENTS = [
-  'Engineering & Cloud Systems',
-  'IT & Infrastructure',
-  'Human Resources (HR)',
-  'Infrastructure & DevOps',
-  'Mobile & App Development',
-  'Design & Creative Media',
-  'Business Operations & Sales',
-  'Quality Assurance (QA)',
-];
 
 const ONBOARDING_ROLES = [
   { id: 'employee', label: 'Standard Employee' },
@@ -45,8 +37,8 @@ const ONBOARDING_ROLES = [
   { id: 'devops', label: 'DevOps & Cloud Engineer' },
   { id: 'team_lead', label: 'Team Leader (TL)' },
   { id: 'project_manager', label: 'Project Manager' },
-  { id: 'hr_officer', label: 'Normal HR (HR Officer)' },
-  { id: 'hr_admin', label: 'Super HR (HR Administrator)' },
+  { id: 'hr_officer', label: 'HR Officer' },
+  { id: 'hr_admin', label: 'HR Administrator' },
 ];
 
 const HARDWARE_CATEGORIES = [
@@ -67,10 +59,15 @@ export default function HrOnboardEmployeeModal({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [jobTitle, setJobTitle] = useState('');
-  const [department, setDepartment] = useState(
-    departments.length > 0 ? departments[0].name : DEPARTMENTS[0]
+  const availableDepts = getAvailableDepartments(
+    departments.map((d) => (typeof d === 'string' ? d : d?.name)).filter(Boolean)
   );
+  const [department, setDepartment] = useState(availableDepts[0] || 'PHP');
+  const [customDepartment, setCustomDepartment] = useState('');
   const [role, setRole] = useState('employee');
+  const managerOptions = getManagerAndTeamLeadOptions();
+  const [managerId, setManagerId] = useState('');
+  const [managerName, setManagerName] = useState('');
   const [phone, setPhone] = useState('');
   const [joiningDate, setJoiningDate] = useState(
     new Date().toISOString().split('T')[0]
@@ -125,9 +122,25 @@ export default function HrOnboardEmployeeModal({
       toast.error('Password must be at least 6 characters');
       return;
     }
+    const requiresManager = !['team_lead', 'project_manager'].includes(role);
+    if (requiresManager && !managerId) {
+      toast.error('Please assign a Reporting Manager / Team Lead');
+      return;
+    }
 
     setIsSubmitting(true);
     try {
+      const finalDepartment =
+        department === '__NEW__' ? customDepartment.trim() : department;
+      if (!finalDepartment) {
+        toast.error('Please enter a department name');
+        setIsSubmitting(false);
+        return;
+      }
+      if (department === '__NEW__') {
+        saveCustomDepartment(finalDepartment);
+      }
+
       // 1. Create employee in Odoo 14 backend and local store
       const roleLabel = ONBOARDING_ROLES.find((r) => r.id === role)?.label || jobTitle.trim();
       const createRes = await createEmployee({
@@ -137,7 +150,9 @@ export default function HrOnboardEmployeeModal({
         role: role,
         roleLabel: roleLabel,
         job_title: jobTitle.trim(),
-        department,
+        department: finalDepartment,
+        managerId: managerId ? Number(managerId) : null,
+        manager: managerName,
         workMobile: phone.trim(),
         workingType,
         status: 'Active',
@@ -165,7 +180,7 @@ export default function HrOnboardEmployeeModal({
         employeeName: name.trim(),
         email: email.trim().toLowerCase(),
         jobTitle: jobTitle.trim(),
-        department,
+        department: finalDepartment,
         role,
         roleLabel,
         joiningDate,
@@ -232,7 +247,7 @@ export default function HrOnboardEmployeeModal({
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-150">
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full my-6 flex flex-col max-h-[92vh] overflow-hidden text-slate-900 font-sans">
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-white p-5 sm:p-6 flex items-center justify-between border-b border-orange-100">
+        <div className="bg-[#F8FAFC] p-5 sm:p-6 flex items-center justify-between border-b border-orange-100">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-white shadow-2xs flex items-center justify-center text-slate-800">
               <UserPlus size={20} className="text-slate-800" />
@@ -321,24 +336,28 @@ export default function HrOnboardEmployeeModal({
                   const lower = newDept.toLowerCase();
                   if (lower.includes('it') || lower.includes('infrastructure')) {
                     if (role === 'employee') setRole('it_officer');
-                  } else if (lower.includes('hr') || lower.includes('human')) {
+                  } else if (lower === 'hr' || lower.includes('human')) {
                     if (role === 'employee') setRole('hr_officer');
                   }
                 }}
                 className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-slate-400"
               >
-                {departments.length > 0
-                  ? departments.map((d) => (
-                      <option key={d.id} value={d.name}>
-                        {d.name}
-                      </option>
-                    ))
-                  : DEPARTMENTS.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
+                {availableDepts.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+                <option value="__NEW__">+ Add New Department...</option>
               </select>
+              {department === '__NEW__' && (
+                <input
+                  type="text"
+                  value={customDepartment}
+                  onChange={(e) => setCustomDepartment(e.target.value)}
+                  placeholder="Enter new department name..."
+                  className="mt-2 w-full text-xs font-semibold text-slate-900 bg-white border border-orange-300 rounded-xl px-3.5 py-2 focus:outline-hidden focus:border-orange-500"
+                />
+              )}
             </div>
 
             <div>
@@ -357,6 +376,36 @@ export default function HrOnboardEmployeeModal({
                 ))}
               </select>
             </div>
+          </div>
+
+          {/* Section 2b: Compulsory Reporting Manager / Team Lead */}
+          <div>
+            <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
+              Reporting Manager / Team Lead{' '}
+              {!['team_lead', 'project_manager'].includes(role) && (
+                <span className="text-orange-600">*</span>
+              )}
+            </label>
+            <select
+              required={!['team_lead', 'project_manager'].includes(role)}
+              value={managerId}
+              onChange={(e) => {
+                const val = e.target.value;
+                setManagerId(val);
+                const found = managerOptions.find(
+                  (m) => String(m.employee_id || m.id) === String(val)
+                );
+                setManagerName(found ? found.name : '');
+              }}
+              className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:border-slate-400 cursor-pointer"
+            >
+              <option value="">-- Select Reporting Manager / Team Lead --</option>
+              {managerOptions.map((m) => (
+                <option key={m.employee_id || m.id} value={m.employee_id || m.id}>
+                  {m.name} ({m.roleLabel})
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Section 3: Phone & Joining Date */}

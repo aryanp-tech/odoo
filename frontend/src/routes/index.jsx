@@ -27,13 +27,14 @@ const ProjectsPage = lazy(() => import('../pages/employee/ProjectsPage'));
 const TimesheetsPage = lazy(() => import('../pages/employee/TimesheetsPage'));
 const LeavesPage = lazy(() => import('../pages/employee/LeavesPage'));
 const PerformancePage = lazy(() => import('../pages/employee/PerformancePage'));
+const TeamReviewsPage = lazy(() => import('../pages/employee/TeamReviewsPage'));
 const AssetsPage = lazy(() => import('../pages/employee/AssetsPage'));
 const TicketsPage = lazy(() => import('../pages/employee/TicketsPage'));
 const VotingPage = lazy(() => import('../pages/employee/VotingPage'));
 
 function PageLoader() {
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center">
+    <div className="min-h-screen bg-[#F3F4F6] flex items-center justify-center">
       <div className="flex flex-col items-center gap-2.5">
         <div className="w-8 h-8 border-3 border-orange-600 border-t-transparent rounded-full animate-spin"></div>
         <span className="text-xs font-semibold text-slate-500">Loading Module...</span>
@@ -82,6 +83,14 @@ export default function AppRoutes() {
           <Route path="/project-timesheets" element={<Navigate to="/timesheets" replace />} />
           <Route path="/leaves" element={<LeavesPage />} />
           <Route path="/performance" element={<PerformancePage />} />
+          <Route
+            path="/team-reviews"
+            element={
+              <ProtectedRoute allowedRoles={['project_manager', 'team_lead', 'cto', 'super_admin']}>
+                <TeamReviewsPage />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/assets" element={<AssetsPage />} />
           <Route path="/tickets" element={<TicketsPage />} />
           <Route path="/helpdesk" element={<Navigate to="/tickets" replace />} />
@@ -104,7 +113,7 @@ export default function AppRoutes() {
           <Route
             path="/admin/employees"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'cto', 'hr_admin', 'hr_officer']}>
+              <ProtectedRoute allowedRoles={['super_admin']}>
                 <EmployeeManagementPage />
               </ProtectedRoute>
             }

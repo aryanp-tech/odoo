@@ -32,7 +32,7 @@ export default function EmployeeDashboardPage() {
   const timesheetsHours = dashboardData?.timesheetsHours || 0;
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800">
+    <div className="min-h-screen bg-[#F3F4F6] flex text-slate-800">
       {/* 1. Left Sidebar Navigation */}
       <Sidebar activeTab="overview" />
 
@@ -44,18 +44,19 @@ export default function EmployeeDashboardPage() {
         {/* Dashboard Scrollable Body */}
         <main className="flex-1 p-5 md:p-6 overflow-y-auto">
           <div className="max-w-[1360px] mx-auto space-y-5">
-            {/* Row 1: Greeting Dossier & Daily Attendance */}
-            <WelcomeBanner user={user} attendance={attendance} />
+            {/* Row 1 & 2: Greeting + Key Metric Cards in ONE Orange Hero Container */}
+            <div className="bg-[#FDF1E6] rounded-3xl border border-[#F5D5B8] p-5 space-y-4 shadow-xs">
+              <WelcomeBanner user={user} attendance={attendance} />
 
-            {/* Row 2: 4 Key Metric Cards (Attendance, Total Leaves, Project Timesheets, Pulse Polls) */}
-            <KpiMetricCards
-              attendance={attendance}
-              leaveQuotas={leaveQuotas}
-              timesheetsCount={timesheetsCount}
-              timesheetsHours={timesheetsHours}
-              poll={poll}
-              onRequestLeave={() => setIsLeaveModalOpen(true)}
-            />
+              <KpiMetricCards
+                attendance={attendance}
+                leaveQuotas={leaveQuotas}
+                timesheetsCount={timesheetsCount}
+                timesheetsHours={timesheetsHours}
+                poll={poll}
+                onRequestLeave={() => setIsLeaveModalOpen(true)}
+              />
+            </div>
 
             {/* Row 3: Two-Column Lower Grid with all 4 Cards */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">

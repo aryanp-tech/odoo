@@ -31,9 +31,9 @@ export default function QuickActionsCard() {
         <button
           type="button"
           onClick={() => navigate('/leaves')}
-          className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-orange-50/60 hover:border-orange-200 transition-all text-left cursor-pointer flex flex-col items-start gap-2 group shadow-2xs"
+          className="p-4 rounded-xl border border-orange-200/70 bg-orange-50/45 hover:bg-orange-50 hover:border-orange-300 transition-all text-left cursor-pointer flex flex-col items-start gap-2 group shadow-2xs"
         >
-          <div className="w-8 h-8 rounded-lg bg-white text-orange-600 border border-orange-100 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-white text-orange-600 border border-orange-200/80 flex items-center justify-center shadow-2xs">
             <CalendarPlus size={16} />
           </div>
           <div className="text-xs font-bold text-slate-900 leading-tight group-hover:text-orange-700 transition-colors">
@@ -44,9 +44,9 @@ export default function QuickActionsCard() {
         <button
           type="button"
           onClick={() => navigate('/timesheets')}
-          className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-orange-50/60 hover:border-orange-200 transition-all text-left cursor-pointer flex flex-col items-start gap-2 group shadow-2xs"
+          className="p-4 rounded-xl border border-orange-200/70 bg-orange-50/45 hover:bg-orange-50 hover:border-orange-300 transition-all text-left cursor-pointer flex flex-col items-start gap-2 group shadow-2xs"
         >
-          <div className="w-8 h-8 rounded-lg bg-white text-orange-600 border border-orange-100 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-white text-orange-600 border border-orange-200/80 flex items-center justify-center shadow-2xs">
             <FileSpreadsheet size={16} />
           </div>
           <div className="text-xs font-bold text-slate-900 leading-tight group-hover:text-orange-700 transition-colors">
@@ -57,9 +57,9 @@ export default function QuickActionsCard() {
         <button
           type="button"
           onClick={() => navigate('/assets')}
-          className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-orange-50/60 hover:border-orange-200 transition-all text-left cursor-pointer flex flex-col items-start gap-2 group shadow-2xs"
+          className="p-4 rounded-xl border border-orange-200/70 bg-orange-50/45 hover:bg-orange-50 hover:border-orange-300 transition-all text-left cursor-pointer flex flex-col items-start gap-2 group shadow-2xs"
         >
-          <div className="w-8 h-8 rounded-lg bg-white text-orange-600 border border-orange-100 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-white text-orange-600 border border-orange-200/80 flex items-center justify-center shadow-2xs">
             <Laptop size={16} />
           </div>
           <div className="text-xs font-bold text-slate-900 leading-tight group-hover:text-orange-700 transition-colors">
@@ -70,9 +70,9 @@ export default function QuickActionsCard() {
         <button
           type="button"
           onClick={() => navigate('/tickets?tab=new')}
-          className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-orange-50/60 hover:border-orange-200 transition-all text-left cursor-pointer flex flex-col items-start gap-2 group shadow-2xs"
+          className="p-4 rounded-xl border border-orange-200/70 bg-orange-50/45 hover:bg-orange-50 hover:border-orange-300 transition-all text-left cursor-pointer flex flex-col items-start gap-2 group shadow-2xs"
         >
-          <div className="w-8 h-8 rounded-lg bg-white text-orange-600 border border-orange-100 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-white text-orange-600 border border-orange-200/80 flex items-center justify-center shadow-2xs">
             <LifeBuoy size={16} />
           </div>
           <div className="text-xs font-bold text-slate-900 leading-tight group-hover:text-orange-700 transition-colors">

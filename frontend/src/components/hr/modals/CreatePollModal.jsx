@@ -165,9 +165,9 @@ export default function CreatePollModal({ departments = [], initialData = null, 
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overscroll-contain animate-in fade-in duration-150">
       <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden max-h-[92vh] flex flex-col">
         {/* Header Ribbon */}
-        <div className="p-5 bg-gradient-to-r from-[#FFF7ED] via-white to-white text-slate-900 border-b border-orange-100 flex items-center justify-between shrink-0">
+        <div className="p-5 bg-[#F8FAFC] text-slate-900 border-b border-orange-100 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/80 text-slate-900 flex items-center justify-center font-bold border border-[#FED7AA]">
+            <div className="w-9 h-9 rounded-xl bg-white/80 text-slate-900 flex items-center justify-center font-bold border border-[#E2E8F0]">
               {postType === 'poll' ? <Vote size={18} /> : <Megaphone size={18} />}
             </div>
             <div>
@@ -206,14 +206,14 @@ export default function CreatePollModal({ departments = [], initialData = null, 
                   onClick={() => setPostType('poll')}
                   className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3 ${
                     postType === 'poll'
-                      ? 'bg-[#FFF7ED] border-[#FED7AA] ring-2 ring-orange-400 shadow-xs'
+                      ? 'bg-[#F8FAFC] border-[#E2E8F0] ring-2 ring-orange-400 shadow-xs'
                       : 'bg-slate-50/60 border-slate-200 hover:bg-slate-100/70'
                   }`}
                 >
                   <div
                     className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                       postType === 'poll'
-                        ? 'bg-[#FED7AA] text-slate-900 border border-[#FED7AA] shadow-xs'
+                        ? 'bg-[#F8D4B5] text-slate-900 border border-[#E2E8F0] shadow-xs'
                         : 'bg-white text-slate-500 border border-slate-200'
                     }`}
                   >
@@ -272,7 +272,7 @@ export default function CreatePollModal({ departments = [], initialData = null, 
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Which day works best for the team outing?"
-                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-[#FED7AA] transition-all"
+                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-[#E2E8F0] transition-all"
                   required
                 />
               </div>
@@ -286,12 +286,12 @@ export default function CreatePollModal({ departments = [], initialData = null, 
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Provide context so employees can cast informed votes..."
                   rows={2}
-                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-[#FED7AA] transition-all"
+                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-[#E2E8F0] transition-all"
                 />
               </div>
 
               {/* Dynamic Voting Choices (Defaults to Option 1 / Option 2) */}
-              <div className="p-4 rounded-2xl bg-[#EAECEE]/60 border border-[#FED7AA] space-y-3">
+              <div className="p-4 rounded-2xl bg-[#EAECEE]/60 border border-[#E2E8F0] space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="font-bold text-slate-900 text-xs">Voting Choices</span>
@@ -318,7 +318,7 @@ export default function CreatePollModal({ departments = [], initialData = null, 
                         value={opt}
                         onChange={(e) => handleOptionChange(i, e.target.value)}
                         placeholder={`Option ${i + 1}`}
-                        className="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-xl focus:border-[#FED7AA]"
+                        className="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-xl focus:border-[#E2E8F0]"
                         required
                       />
                       {options.length > 2 && (
@@ -474,7 +474,7 @@ export default function CreatePollModal({ departments = [], initialData = null, 
             </button>
             <button
               type="submit"
-              className={`px-5 py-2 rounded-xl font-bold text-slate-900 border border-[#FED7AA] shadow-xs transition-all cursor-pointer ${
+              className={`px-5 py-2 rounded-xl font-bold text-slate-900 border border-[#E2E8F0] shadow-xs transition-all cursor-pointer ${
                 postType === 'poll'
                   ? 'bg-slate-800 hover:bg-slate-900 text-white'
                   : 'bg-orange-600 hover:bg-orange-700 text-white'

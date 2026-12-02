@@ -105,7 +105,7 @@ export default function ResetPasswordPage() {
   const strength = getPasswordStrength();
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800 flex flex-col justify-between font-sans antialiased">
+    <div className="min-h-screen bg-[#F3F4F6] text-slate-800 flex flex-col justify-between font-sans antialiased">
       {/* 1. Header Navigation Bar (Clean company portal header without extra tags) */}
       <header className="h-16 bg-[#0d1326] border-b border-[#17213d] px-6 sm:px-10 flex items-center justify-between shadow-xs sticky top-0 z-20">
         <div className="flex items-center">

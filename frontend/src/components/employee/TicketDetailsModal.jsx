@@ -140,9 +140,9 @@ export default function TicketDetailsModal({
         }`}
       >
         {/* Header */}
-        <div className="px-6 py-4 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex items-center justify-between shrink-0">
+        <div className="px-6 py-4 bg-[#F8FAFC] text-slate-900 border-b border-[#E2E8F0] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-white/80 text-slate-900 border border-[#FED7AA]">
+            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-white/80 text-slate-900 border border-[#E2E8F0]">
               #{ticket.id}
             </span>
             <div className="text-sm font-bold text-slate-900 truncate max-w-lg">
@@ -374,7 +374,7 @@ export default function TicketDetailsModal({
             onClick={(e) => e.stopPropagation()}
             className="bg-white rounded-2xl max-w-2xl max-h-[85vh] overflow-hidden flex flex-col shadow-2xl"
           >
-            <div className="p-3 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex items-center justify-between">
+            <div className="p-3 bg-[#F8FAFC] text-slate-900 border-b border-[#E2E8F0] flex items-center justify-between">
               <span className="text-xs font-bold truncate max-w-sm">{previewMedia.name}</span>
               <button
                 type="button"

@@ -28,7 +28,7 @@ export default function NotFoundPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-[#0f172a] flex flex-col justify-between font-sans antialiased">
+    <div className="min-h-screen bg-[#F3F4F6] text-[#0f172a] flex flex-col justify-between font-sans antialiased">
       {/* Light Top Header */}
       <header className="h-16 bg-white border-b border-slate-200 px-6 sm:px-10 flex items-center justify-between shadow-2xs">
         <button

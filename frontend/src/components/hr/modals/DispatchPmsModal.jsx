@@ -20,6 +20,7 @@ import toast from 'react-hot-toast';
 import { callOdooKw } from '../../../services/api/apiSlice';
 import { createNotification } from '../../../services/notificationService';
 import {
+  getAllEmployees,
   isCurrentEmployee,
   upsertStoredPmsReview,
 } from '../../../services/employeeService';
@@ -182,42 +183,85 @@ export default function DispatchPmsModal({
     const today = new Date().toISOString().split('T')[0];
 
     try {
+      // Fetch fresh parent_id from Odoo hr.employee so manager_id on quarterly.review is always up to date
+      let freshParentMap = new Map();
+      try {
+        const freshEmps = await callOdooKw('hr.employee', 'search_read', [[]], {
+          fields: ['id', 'parent_id'],
+        });
+        if (Array.isArray(freshEmps)) {
+          freshEmps.forEach((fe) => {
+            const pid = Array.isArray(fe.parent_id) ? fe.parent_id[0] : fe.parent_id;
+            if (pid) freshParentMap.set(Number(fe.id), Number(pid));
+          });
+        }
+      } catch {
+        // fallback to props
+      }
+
+      const localEmployees = getAllEmployees();
       let createdCount = 0;
+      let failedCount = 0;
       for (const empId of eligibleSelected) {
         const emp = currentEmployees.find((e) => e.id === empId);
         if (!emp) continue;
 
+        const localEmp = localEmployees.find(
+          (l) => String(l.employee_id) === String(emp.id) || String(l.id) === String(emp.id)
+        );
+        const isDirectToHr = ['team_lead', 'project_manager'].includes(localEmp?.role);
         const deptId = Array.isArray(emp.department_id) ? emp.department_id[0] : emp.department_id;
-        const managerIds = emp.parent_id ? [Array.isArray(emp.parent_id) ? emp.parent_id[0] : emp.parent_id] : [];
+        const resolvedMgrId =
+          freshParentMap.get(Number(emp.id)) ||
+          (emp.parent_id
+            ? (Array.isArray(emp.parent_id) ? emp.parent_id[0] : emp.parent_id)
+            : localEmp?.managerId);
+        const validOdooMgrId =
+          resolvedMgrId && currentEmployees.some((ce) => Number(ce.id) === Number(resolvedMgrId))
+            ? Number(resolvedMgrId)
+            : null;
+        const managerIds = !isDirectToHr && validOdooMgrId ? [validOdooMgrId] : [];
 
         // Create quarterly.review record in Odoo
-        const newReviewId = await callOdooKw('quarterly.review', 'create', [
-          {
-            name: emp.id,
-            department: deptId || false,
-            designation: emp.job_title || 'Software Engineer',
-            location: emp.work_location || 'Ahmedabad (WFO)',
-            create_quarter_date: today,
-            quarter_name: quarterName,
-            quarter_start_date: startDate,
-            quarter_end_date: endDate,
-            manager_id: managerIds.length > 0 ? [[6, 0, managerIds]] : false,
-            state: 'draft',
-          },
-        ]);
-
-        // If sendImmediately is checked, transition from draft directly to sent
-        if (sendImmediately && newReviewId) {
+        const basePayload = {
+          name: emp.id,
+          department: deptId || false,
+          designation: emp.job_title || 'Software Engineer',
+          location: emp.work_location || 'Ahmedabad (WFO)',
+          create_quarter_date: today,
+          quarter_name: quarterName,
+          quarter_start_date: startDate,
+          quarter_end_date: endDate,
+          state: 'draft',
+        };
+        let newReviewId = null;
+        try {
           try {
-            await callOdooKw('quarterly.review', 'send_employee', [[newReviewId]]);
-          } catch (sendErr) {
-            console.warn('send_employee fallback write:', sendErr);
-            await callOdooKw('quarterly.review', 'write', [
-              [newReviewId],
-              { state: 'sent', mail_send_date: today },
+            newReviewId = await callOdooKw('quarterly.review', 'create', [
+              managerIds.length > 0 ? { ...basePayload, manager_id: [[6, 0, managerIds]] } : basePayload,
             ]);
+          } catch (createErr) {
+            console.warn('Retrying quarterly.review create without manager_id:', createErr);
+            newReviewId = await callOdooKw('quarterly.review', 'create', [basePayload]);
           }
+
+          // If sendImmediately is checked, transition from draft directly to sent
+          if (sendImmediately && newReviewId) {
+            try {
+              await callOdooKw('quarterly.review', 'send_employee', [[newReviewId]]);
+            } catch (sendErr) {
+              console.warn('send_employee fallback write:', sendErr);
+              await callOdooKw('quarterly.review', 'write', [
+                [newReviewId],
+                { state: 'sent', mail_send_date: today },
+              ]);
+            }
+          }
+        } catch (empErr) {
+          console.warn(`Skipping Odoo create for ${emp.name} (${emp.id}):`, empErr);
+          failedCount++;
         }
+
         const finalState = sendImmediately ? 'sent' : 'draft';
         // Persist in quarterly PMS archive immediately
         upsertStoredPmsReview({
@@ -236,26 +280,31 @@ export default function DispatchPmsModal({
         createdCount++;
       }
 
-      toast.success(
-        sendImmediately
-          ? `Quarterly Review (Q${quarterName} ${selectedYear}) dispatched directly to ${createdCount} employees!`
-          : `Created ${createdCount} draft Quarterly Reviews (Q${quarterName} ${selectedYear}) in Odoo!`
-      );
+      if (createdCount > 0) {
+        toast.success(
+          sendImmediately
+            ? `Quarterly Review (Q${quarterName} ${selectedYear}) dispatched to ${createdCount} employees!`
+            : `Created ${createdCount} draft Quarterly Reviews (Q${quarterName} ${selectedYear})!`
+        );
+        if (failedCount > 0) {
+          toast(`${failedCount} local-only employee(s) saved in portal archive.`, { icon: 'ℹ️' });
+        }
 
-      // Broadcast company-wide PMS notification to all employees
-      createNotification({
-        title: `Q${quarterName} ${selectedYear} Performance Review Dispatched`,
-        message: `HR has dispatched the Q${quarterName} ${selectedYear} Performance Appraisal review cycle. Complete and submit your self-appraisal before ${endDate}.`,
-        type: 'pms',
-        targetRole: 'all',
-        actionUrl: '/performance',
-      });
+        // Broadcast company-wide PMS notification to all employees
+        createNotification({
+          title: `Q${quarterName} ${selectedYear} Performance Review Dispatched`,
+          message: `HR has dispatched the Q${quarterName} ${selectedYear} Performance Appraisal review cycle. Complete and submit your self-appraisal before ${endDate}.`,
+          type: 'pms',
+          targetRole: 'all',
+          actionUrl: '/performance',
+        });
+      }
 
       onClose();
       if (onSuccess) onSuccess();
     } catch (err) {
       console.error('Failed to dispatch PMS reviews:', err);
-      toast.error('Failed to dispatch reviews in Odoo');
+      toast.error(err?.data?.message || err?.message || 'Failed to dispatch reviews in Odoo');
     } finally {
       setIsSubmitting(false);
     }
@@ -301,10 +350,10 @@ export default function DispatchPmsModal({
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-150">
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full my-6 flex flex-col max-h-[92vh] overflow-hidden text-slate-900 font-sans">
-        {/* Modal Header (Clean light bg, no purple) */}
-        <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-white text-slate-900 border-b border-orange-100 p-5 sm:p-6 flex items-center justify-between">
+        {/* Modal Header (#FDF1E6 main component color) */}
+        <div className="bg-[#FDF1E6] text-slate-900 border-b border-[#F5D5B8] p-5 sm:p-6 flex items-center justify-between">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-white/80 flex items-center justify-center text-slate-900 font-bold shadow-2xs shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-white border border-orange-200 flex items-center justify-center text-[#F28C28] font-bold shadow-2xs shrink-0">
               <Award size={22} />
             </div>
             <div>
@@ -325,7 +374,7 @@ export default function DispatchPmsModal({
         {/* Modal Body */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
           {/* Review Quarter & Period Card */}
-          <div className="bg-slate-50 p-4.5 rounded-2xl border border-slate-200 space-y-3.5">
+          <div className="bg-[#FDF1E6]/55 p-4.5 rounded-2xl border border-[#F5D5B8] space-y-3.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                 <Calendar size={14} className="text-slate-700" />
@@ -455,14 +504,14 @@ export default function DispatchPmsModal({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search employees by name or title..."
-                    className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#FED7AA] focus:outline-hidden"
+                    className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#E2E8F0] focus:outline-hidden"
                   />
                 </div>
 
                 <select
                   value={deptFilter}
                   onChange={(e) => setDeptFilter(e.target.value)}
-                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:border-[#FED7AA] focus:outline-hidden"
+                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:border-[#E2E8F0] focus:outline-hidden"
                 >
                   <option value="all">All Departments ({departments.length})</option>
                   {departments.map((d) => (
@@ -493,7 +542,7 @@ export default function DispatchPmsModal({
                           isDispatched
                             ? 'bg-slate-50/80 opacity-70 cursor-not-allowed'
                             : isChecked
-                            ? 'bg-[#FFF7ED] cursor-pointer'
+                            ? 'bg-[#F8FAFC] cursor-pointer'
                             : 'hover:bg-slate-50 cursor-pointer'
                         }`}
                       >
@@ -522,7 +571,7 @@ export default function DispatchPmsModal({
                             <div className="flex items-center gap-2">
                               <h5 className="text-xs font-bold text-slate-900">{emp.name}</h5>
                               {isDispatched && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-[#FFEDD5] text-orange-900 border border-[#A9DFBF]">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-[#FBD9BB] text-orange-900 border border-[#A9DFBF]">
                                   Active in Q{quarterName} {selectedYear}
                                 </span>
                               )}
@@ -549,7 +598,7 @@ export default function DispatchPmsModal({
                 onClick={() => setSendImmediately(true)}
                 className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-1.5 ${
                   sendImmediately
-                    ? 'bg-[#FED7AA]/40 border-slate-300 shadow-xs'
+                    ? 'bg-[#F8D4B5]/40 border-slate-300 shadow-xs'
                     : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                 }`}
               >
@@ -564,7 +613,7 @@ export default function DispatchPmsModal({
                     </div>
                     <span className="text-xs font-bold text-slate-900">Send Directly to Employees</span>
                   </div>
-                  <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-[#FFEDD5] text-orange-900 border border-[#FDBA74]">
+                  <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-[#FBD9BB] text-orange-900 border border-[#FFAD66]">
                     Direct
                   </span>
                 </div>
@@ -577,7 +626,7 @@ export default function DispatchPmsModal({
                 onClick={() => setSendImmediately(false)}
                 className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-1.5 ${
                   !sendImmediately
-                    ? 'bg-[#FED7AA]/40 border-slate-300 shadow-xs'
+                    ? 'bg-[#F8D4B5]/40 border-slate-300 shadow-xs'
                     : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                 }`}
               >

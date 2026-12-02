@@ -78,11 +78,11 @@ export default function CompanyPollsCard({ poll = {} }) {
   };
 
   return (
-    <div className="bg-gradient-to-br from-[#FFF7ED]/80 via-white to-white border border-orange-200/90 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+    <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
       {/* Header Row */}
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-orange-200/60">
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-orange-100 text-[#ea580c] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-orange-100 text-[#F28C28] flex items-center justify-center shrink-0">
             <Vote size={16} />
           </div>
           <h3 className="text-sm font-bold text-slate-900 leading-tight">
@@ -126,7 +126,7 @@ export default function CompanyPollsCard({ poll = {} }) {
               onClick={() => setSelectedOpt(opt.id)}
               className={`p-3 rounded-xl border transition-all cursor-pointer relative overflow-hidden shadow-2xs ${
                 isSelected
-                  ? 'border-[#ea580c] bg-white ring-2 ring-orange-300'
+                  ? 'border-[#F28C28] bg-white ring-2 ring-orange-300'
                   : 'border-orange-200/80 bg-white/90 hover:border-orange-300 hover:bg-white'
               }`}
             >
@@ -144,7 +144,7 @@ export default function CompanyPollsCard({ poll = {} }) {
                   <div
                     className={`w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs transition-transform shrink-0 ${
                       isSelected
-                        ? 'bg-[#ea580c] text-white shadow-xs scale-105'
+                        ? 'bg-[#F28C28] text-white shadow-xs scale-105'
                         : 'bg-orange-50 text-orange-800 border border-orange-200'
                     }`}
                   >
@@ -177,7 +177,7 @@ export default function CompanyPollsCard({ poll = {} }) {
                     <div
                       className={`w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${
                         isSelected
-                          ? 'border-[#ea580c] bg-[#ea580c]'
+                          ? 'border-[#F28C28] bg-[#F28C28]'
                           : 'border-slate-300 bg-white'
                       }`}
                     >
@@ -196,10 +196,12 @@ export default function CompanyPollsCard({ poll = {} }) {
         type="button"
         onClick={handleVoteSubmit}
         disabled={isLoading || !selectedOpt || (hasVoted && selectedOpt === poll.userVotedId)}
-        className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer ${
-          hasVoted && selectedOpt === poll.userVotedId
-            ? 'bg-orange-600 text-white cursor-default'
-            : 'bg-[#ea580c] hover:bg-[#c2410c] text-white disabled:opacity-50'
+        className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs ${
+          !selectedOpt
+            ? 'bg-white text-[#0F172A] border border-[#E2E8F0] cursor-not-allowed'
+            : hasVoted && selectedOpt === poll.userVotedId
+            ? 'bg-[#0F172A] text-white cursor-default'
+            : 'bg-[#0F172A] hover:bg-slate-800 text-white cursor-pointer'
         }`}
       >
         <Check size={14} />

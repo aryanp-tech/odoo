@@ -59,9 +59,9 @@ export default function ChangePasswordModal({ isOpen, employee, onClose, onPassw
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/90 w-full max-w-md overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="px-6 py-4 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex items-center justify-between">
+        <div className="px-6 py-4 bg-[#F8FAFC] text-slate-900 border-b border-[#E2E8F0] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#FED7AA]">
+            <div className="w-9 h-9 rounded-xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#E2E8F0]">
               <KeyRound size={18} />
             </div>
             <div>
@@ -143,7 +143,7 @@ export default function ChangePasswordModal({ isOpen, employee, onClose, onPassw
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 text-xs font-bold text-slate-900 bg-[#FED7AA] hover:bg-[#FFF7ED] border border-[#FED7AA] rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+              className="px-5 py-2 text-xs font-bold text-slate-900 bg-[#F8D4B5] hover:bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
             >
               <KeyRound size={14} />
               <span>{isSubmitting ? 'Updating...' : 'Update Password'}</span>

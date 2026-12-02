@@ -19,14 +19,21 @@ import CreateHolidayModal from '../modals/CreateHolidayModal';
 import {
   getCompanyHolidays,
   deleteCompanyHoliday,
+  isLeavePendingHrApproval,
+  doesLeaveRequirePmApproval,
 } from '../../../services/employeeService';
+import HrHeroShell from '../HrHeroShell';
 
 export default function HrLeavesTab({
   leaves = [],
+  employees = [],
   leaveStatusFilter,
   setLeaveStatusFilter,
   onApprove,
   onReject,
+  headerTitle = 'Leave & WFH Approvals',
+  onSync,
+  isLoading = false,
 }) {
   // Sub-tab: 'requests' (Employee requests) or 'holidays' (Permanent company leaves)
   const [subTab, setSubTab] = useState('requests');
@@ -57,8 +64,9 @@ export default function HrLeavesTab({
 
   return (
     <div className="space-y-4 animate-in fade-in duration-150">
-      {/* 1. Master Tab Switcher: Leave Requests vs Yearly Company Holidays */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-3 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+      {/* 1. Header + Master Tab Switcher in ONE Orange Hero Container */}
+      <HrHeroShell title={headerTitle} onSync={onSync} isLoading={isLoading}>
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-3 shadow-2xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -114,6 +122,7 @@ export default function HrLeavesTab({
           )}
         </div>
       </div>
+      </HrHeroShell>
 
       {/* SUB-VIEW 1: EMPLOYEE LEAVE REQUESTS */}
       {subTab === 'requests' && (
@@ -129,7 +138,7 @@ export default function HrLeavesTab({
                   : 'bg-slate-100 text-slate-800 hover:text-black border border-slate-200/80'
               }`}
             >
-              Pending Approvals ({leaves.filter((l) => l.state === 'confirm').length})
+              Pending HR Approval ({leaves.filter((l) => isLeavePendingHrApproval(l, employees)).length})
             </button>
 
             <button
@@ -141,7 +150,7 @@ export default function HrLeavesTab({
                   : 'bg-slate-100 text-slate-800 hover:text-black border border-slate-200/80'
               }`}
             >
-              Approved ({leaves.filter((l) => l.state === 'validate' || l.state === 'validate1').length})
+              Approved ({leaves.filter((l) => l.state === 'validate').length})
             </button>
 
             <button
@@ -173,8 +182,8 @@ export default function HrLeavesTab({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {leaves
               .filter((l) => {
-                if (leaveStatusFilter === 'confirm') return l.state === 'confirm';
-                if (leaveStatusFilter === 'validate') return l.state === 'validate' || l.state === 'validate1';
+                if (leaveStatusFilter === 'confirm') return isLeavePendingHrApproval(l, employees);
+                if (leaveStatusFilter === 'validate') return l.state === 'validate';
                 if (leaveStatusFilter === 'refuse') return l.state === 'refuse';
                 return true;
               })
@@ -182,10 +191,11 @@ export default function HrLeavesTab({
                 const empName = Array.isArray(leave.employee_id) ? leave.employee_id[1] : 'Employee';
                 const leaveType = Array.isArray(leave.holiday_status_id) ? leave.holiday_status_id[1] : 'Leave';
                 const isWfh = leaveType.toLowerCase().includes('wfh') || leaveType.toLowerCase().includes('home');
-                const isPending = leave.state === 'confirm';
-                const isApproved = leave.state === 'validate' || leave.state === 'validate1';
+                const isPendingHr = isLeavePendingHrApproval(leave, employees);
+                const isAwaitingPm = leave.state === 'confirm' && !isPendingHr && doesLeaveRequirePmApproval(leave, employees);
+                const isApproved = leave.state === 'validate';
 
-                const cardBg = isPending
+                const cardBg = isPendingHr
                   ? 'bg-white border-orange-200'
                   : isApproved
                   ? 'bg-white border-slate-200/90'
@@ -219,14 +229,20 @@ export default function HrLeavesTab({
 
                         <span
                           className={`text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider ${
-                            isPending
+                            isPendingHr || isAwaitingPm
                               ? 'bg-orange-100 text-orange-900 border border-orange-400'
                               : isApproved
                               ? 'bg-orange-100 text-orange-900 border border-orange-400'
                               : 'bg-slate-100 text-slate-900 border border-slate-300'
                           }`}
                         >
-                          {isPending ? 'Pending' : isApproved ? 'Approved' : 'Refused'}
+                          {isAwaitingPm
+                            ? 'Awaiting PM/TL'
+                            : isPendingHr
+                            ? (leave.state === 'validate1' ? 'PM Approved • Pending HR' : 'Pending HR')
+                            : isApproved
+                            ? 'Approved'
+                            : 'Refused'}
                         </span>
                       </div>
 
@@ -250,7 +266,7 @@ export default function HrLeavesTab({
                     </div>
 
                     {/* Action Buttons */}
-                    {isPending && (
+                    {isPendingHr && (
                       <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-orange-300">
                         <button
                           type="button"

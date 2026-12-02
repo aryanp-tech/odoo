@@ -260,7 +260,7 @@ export default function TimesheetsPage() {
   const paginatedRecords = filteredRecords.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800">
+    <div className="min-h-screen bg-[#F3F4F6] flex text-slate-800">
       {/* 1. Sidebar */}
       <Sidebar activeTab="timesheets" />
 
@@ -271,7 +271,7 @@ export default function TimesheetsPage() {
         <main className="flex-1 p-4 md:p-5 overflow-y-auto">
           <div className="max-w-[1400px] mx-auto space-y-3.5">
             {/* Top Control Bar matching Odoo Mockup (Image 2) */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-3 sm:px-4 sm:py-2.5 rounded-2xl border border-slate-200 shadow-2xs">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#FDF1E6] p-4 sm:px-5 sm:py-4 rounded-3xl border border-[#F5D5B8] shadow-xs">
               {/* Left: Breadcrumbs & Primary Actions */}
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2">
@@ -314,7 +314,7 @@ export default function TimesheetsPage() {
               {/* Right: Search & Filters Bar */}
               <div className="flex flex-wrap items-center gap-2">
                 {/* Search Input with Active Project Tag */}
-                <div className="flex items-center rounded-xl border border-slate-200 bg-[#f8fafc] px-2 py-1 shadow-2xs text-xs">
+                <div className="flex items-center rounded-xl border border-slate-200 bg-[#F3F4F6] px-2 py-1 shadow-2xs text-xs">
                   <div className="flex items-center gap-1 bg-orange-50 text-orange-700 border border-orange-200 font-bold text-[10px] px-2 py-0.5 rounded-lg mr-1.5">
                     <span>Project</span>
                   </div>
@@ -462,7 +462,7 @@ export default function TimesheetsPage() {
                       <th className="py-3 px-4 font-bold">Task</th>
                       <th className="py-3 px-4 font-bold">Description</th>
                       <th className="py-3 px-3 font-bold text-center">Duration (Hours)</th>
-                      <th className="py-3 px-3 font-bold text-right">Upload F...</th>
+                      <th className="py-3 px-3 font-bold text-right whitespace-nowrap">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium bg-white">
@@ -543,17 +543,17 @@ export default function TimesheetsPage() {
                               <button
                                 type="button"
                                 onClick={() => handleViewDetails(item)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-bold text-slate-900 bg-[#FFEDD5] hover:bg-[#FED7AA] border border-[#FDBA74] shadow-2xs transition-all cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-bold text-white bg-slate-900 hover:bg-slate-800 border border-slate-900 shadow-2xs transition-all cursor-pointer"
                                 title="Timesheet sent to Manager & Project Leader. Click to view timeline."
                               >
-                                <CheckCircle2 size={12} className="text-orange-700" />
+                                <CheckCircle2 size={12} className="text-white" />
                                 <span>Sent</span>
                               </button>
                             ) : (
                               <button
                                 type="button"
                                 onClick={() => handleSendTimesheet(item.id)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-bold text-slate-900 bg-[#FED7AA] hover:bg-[#FFF7ED] border border-[#FED7AA] shadow-2xs transition-all cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-bold text-white bg-slate-900 hover:bg-slate-800 border border-slate-900 shadow-2xs transition-all cursor-pointer"
                               >
                                 <Send size={11} />
                                 <span>Send Timesheet</span>

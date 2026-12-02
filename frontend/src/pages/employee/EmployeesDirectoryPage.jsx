@@ -157,6 +157,7 @@ export default function EmployeesDirectoryPage() {
             ...emp,
             role: localMatch?.role || 'employee',
             roleLabel: localMatch?.roleLabel || emp.job_title || 'Standard Employee',
+            managerName: Array.isArray(emp.parent_id) ? emp.parent_id[1] : (localMatch?.manager || ''),
             active: !isPast,
             status: isPast ? 'Inactive' : (localMatch?.status || 'Active'),
             employmentStatus: isPast ? 'past' : 'current',
@@ -291,7 +292,7 @@ export default function EmployeesDirectoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-[#F3F4F6] flex text-slate-800 font-sans antialiased">
       {/* 1. Primary Left Sidebar */}
       <Sidebar activeTab="employees" />
 
@@ -301,17 +302,17 @@ export default function EmployeesDirectoryPage() {
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
           {/* Header Banner */}
-          <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-[#FFEDD5]/50 rounded-3xl p-6 sm:p-8 text-slate-900 border border-orange-200/80 shadow-xs relative overflow-hidden">
+          <div className="bg-[#FDF1E6] rounded-3xl p-6 sm:p-8 text-[#0F172A] border border-[#F5D5B8] shadow-xs relative overflow-hidden">
             <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div>
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 text-slate-900 border border-slate-200 text-xs font-semibold backdrop-blur-xs mb-3 shadow-2xs">
                   <Building2 size={13} className="text-slate-900" />
                   <span>Latitude TechnoLabs Workforce Directory</span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+                <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#0F172A]">
                   Employee Directory by Department
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-700 mt-1 max-w-xl font-medium">
+                <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-xl font-medium">
                   Browse company squads, departments, technical leaders, and contact colleagues directly across Latitude TechnoLabs.
                 </p>
               </div>
@@ -713,6 +714,13 @@ function EmployeeCard({
             <MapPin size={13} className="text-slate-400 shrink-0" />
             <span className="truncate text-slate-500">{location}</span>
           </div>
+
+          <div className="flex items-center gap-2">
+            <Users size={13} className="text-orange-500 shrink-0" />
+            <span className="truncate text-slate-700 font-medium">
+              Manager: {emp.managerName || (Array.isArray(emp.parent_id) ? emp.parent_id[1] : '') || 'Unassigned'}
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -737,6 +745,7 @@ function EmployeeTableView({
               <th className="px-5 py-3">Employee</th>
               <th className="px-4 py-3">Job Role</th>
               <th className="px-4 py-3">Department</th>
+              <th className="px-4 py-3">Reporting Manager</th>
               <th className="px-4 py-3">Contact Email</th>
               <th className="px-4 py-3">Phone</th>
               <th className="px-4 py-3">Location</th>
@@ -778,6 +787,12 @@ function EmployeeTableView({
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
                       {deptName}
                     </span>
+                  </td>
+
+                  <td className="px-4 py-3 font-semibold text-slate-700">
+                    {emp.managerName || (Array.isArray(emp.parent_id) ? emp.parent_id[1] : '') || (
+                      <span className="text-slate-400 font-normal">Unassigned</span>
+                    )}
                   </td>
 
                   <td className="px-4 py-3 font-mono text-slate-600">

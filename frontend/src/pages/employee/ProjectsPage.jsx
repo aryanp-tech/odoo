@@ -24,6 +24,7 @@ import {
 export default function ProjectsPage() {
   const navigate = useNavigate();
   const user = getStoredSession();
+  const canCreateProject = ['project_manager', 'team_lead'].includes(user?.role);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterTag, setFilterTag] = useState('');
@@ -92,7 +93,7 @@ export default function ProjectsPage() {
   const paginatedProjects = filteredProjects.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800">
+    <div className="min-h-screen bg-[#F3F4F6] flex text-slate-800">
       {/* 1. Sidebar */}
       <Sidebar activeTab="projects" />
 
@@ -103,7 +104,7 @@ export default function ProjectsPage() {
         <main className="flex-1 p-5 md:p-6 overflow-y-auto">
           <div className="max-w-[1360px] mx-auto space-y-4">
             {/* Top Bar: Title & Search Filter Ribbon matching Odoo Mockup */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-3 sm:px-4 sm:py-3 rounded-2xl border border-slate-200 shadow-2xs">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[#FDF1E6] p-4 sm:px-5 sm:py-4 rounded-3xl border border-[#F5D5B8] shadow-xs">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-orange-50 text-orange-600 border border-orange-100 flex items-center justify-center shrink-0">
                   <FolderKanban size={18} />
@@ -116,7 +117,7 @@ export default function ProjectsPage() {
               {/* Search & Filter Control Bar */}
               <div className="flex flex-wrap items-center gap-2">
                 {/* Search Input with Tag Box */}
-                <div className="flex items-center rounded-xl border border-slate-200 bg-[#f8fafc] px-2 py-1 shadow-2xs text-xs">
+                <div className="flex items-center rounded-xl border border-slate-200 bg-[#F3F4F6] px-2 py-1 shadow-2xs text-xs">
                   <div className="flex items-center gap-1 bg-orange-50 text-orange-700 border border-orange-200 font-bold text-[10px] px-2 py-0.5 rounded-lg mr-1.5">
                     <span>Project</span>
                   </div>
@@ -157,14 +158,16 @@ export default function ProjectsPage() {
                     <span>Filters</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setIsCreateOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 shadow-xs transition-all cursor-pointer ml-1"
-                  >
-                    <Plus size={14} strokeWidth={2.5} />
-                    <span>New Project</span>
-                  </button>
+                  {canCreateProject && (
+                    <button
+                      type="button"
+                      onClick={() => setIsCreateOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 shadow-xs transition-all cursor-pointer ml-1"
+                    >
+                      <Plus size={14} strokeWidth={2.5} />
+                      <span>New Project</span>
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -294,11 +297,13 @@ export default function ProjectsPage() {
       </div>
 
       {/* Create Project Modal */}
-      <CreateProjectModal
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        onProjectCreated={fetchProjects}
-      />
+      {canCreateProject && (
+        <CreateProjectModal
+          isOpen={isCreateOpen}
+          onClose={() => setIsCreateOpen(false)}
+          onProjectCreated={fetchProjects}
+        />
+      )}
     </div>
   );
 }

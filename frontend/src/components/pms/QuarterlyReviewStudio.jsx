@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { callOdooKw } from '../../services/api/apiSlice';
+import { getAllEmployees } from '../../services/employeeService';
+import { getStoredSession } from '../../services/authService';
 
 const COMPETENCIES = [
   {
@@ -136,9 +138,10 @@ export default function QuarterlyReviewStudio({
   onClose,
   onBack,
   onCloseForm,
-  currentUser,
+  currentUser: currentUserProp,
   onSuccess,
 }) {
+  const currentUser = currentUserProp || getStoredSession() || {};
   const [activeTab, setActiveTab] = useState('ikra'); // 'ikra' | 'accomplishments' | 'disappointments' | 'feedback'
   const [review, setReview] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -264,6 +267,25 @@ export default function QuarterlyReviewStudio({
           manager_overal_comments: rec.manager_overal_comments || '',
           activity_comment: rec.activity_comment || '',
         });
+        const revEmpId = Array.isArray(rec.name) ? rec.name[0] : rec.name;
+        try {
+          const empRows = await callOdooKw('hr.employee', 'search_read', [[]], {
+            fields: ['id', 'parent_id', 'work_email', 'user_id'],
+          });
+          if (Array.isArray(empRows)) {
+            const revRow = revEmpId && empRows.find((e) => Number(e.id) === Number(revEmpId));
+            if (revRow?.parent_id) rec._odooParent = revRow.parent_id;
+            const selfRow =
+              (currentUser?.email &&
+                empRows.find((e) => (e.work_email || '').toLowerCase() === currentUser.email.toLowerCase())) ||
+              (currentUser?.id &&
+                empRows.find((e) => Array.isArray(e.user_id) && Number(e.user_id[0]) === Number(currentUser.id)));
+            if (selfRow?.id) rec._effectiveUserEmpId = selfRow.id;
+            setReview({ ...rec });
+          }
+        } catch {
+          // ignore
+        }
       }
 
       // 2. Fetch Projects for dropdown
@@ -310,6 +332,8 @@ export default function QuarterlyReviewStudio({
             action: p.action || '',
             support: p.support || '',
             self_rating: p.self_rating || 8,
+            manager_rating: p.manager_rating || p.self_rating || 8,
+            manager_comment: p.manager_comment || '',
           }))
         );
       }
@@ -334,6 +358,8 @@ export default function QuarterlyReviewStudio({
             disappointment: d.disappointment || '',
             action: d.action || '',
             self_rating: d.self_rating || -2,
+            manager_rating: d.manager_rating || d.self_rating || -2,
+            manager_comment: d.manager_comment || '',
           }))
         );
       }
@@ -354,14 +380,40 @@ export default function QuarterlyReviewStudio({
   if (!isOpen) return null;
 
   const currentState = review?.state || 'draft';
-  const userEmpId = currentUser?.employee_id || currentUser?.id;
-  const isHR = currentUser?.role === 'super_admin' || currentUser?.role === 'hr_admin';
-  const isEmployee = review?.name && (review.name[0] === userEmpId || review.name === userEmpId);
+  const userEmpId = review?._effectiveUserEmpId || currentUser?.employee_id || currentUser?.id;
+  const isHR = ['super_admin', 'super_hr', 'hr_admin', 'hr_manager', 'hr_officer'].includes(currentUser?.role);
+  const revieweeId = Array.isArray(review?.name) ? review.name[0] : review?.name;
+  const isEmployee = Boolean(review?.name && (revieweeId === userEmpId || Number(revieweeId) === Number(userEmpId)));
+
+  const allEmployees = getAllEmployees();
+  const revieweeEmp = allEmployees.find(
+    (e) =>
+      (revieweeId && (String(e.employee_id) === String(revieweeId) || String(e.id) === String(revieweeId))) ||
+      (Array.isArray(review?.name) && review.name[1] && e.name?.toLowerCase() === review.name[1].toLowerCase())
+  );
+  const revieweeRole = revieweeEmp?.role || (isEmployee ? currentUser?.role : 'employee');
+  const isRevieweeDirectToHr = ['team_lead', 'project_manager'].includes(revieweeRole);
+  const odooParentId = Array.isArray(review?._odooParent) ? review._odooParent[0] : null;
+  const odooParentName = Array.isArray(review?._odooParent) ? review._odooParent[1] : '';
+  const isAssignedManager =
+    (odooParentId && Number(odooParentId) === Number(userEmpId)) ||
+    (odooParentName && currentUser?.name && odooParentName.toLowerCase() === currentUser.name.toLowerCase()) ||
+    (Array.isArray(review?.manager_id) &&
+      review.manager_id.some((m) => (Array.isArray(m) ? Number(m[0]) === Number(userEmpId) : Number(m) === Number(userEmpId)))) ||
+    (revieweeEmp?.managerId && Number(revieweeEmp.managerId) === Number(userEmpId)) ||
+    Boolean(
+      revieweeEmp?.manager &&
+        currentUser?.name &&
+        revieweeEmp.manager.toLowerCase() === currentUser.name.toLowerCase()
+    );
+
   const isManager =
     isHR ||
-    ['project_manager', 'team_lead', 'cto'].includes(currentUser?.role) ||
-    (Array.isArray(review?.manager_id) &&
-      review.manager_id.some((m) => (Array.isArray(m) ? m[0] === userEmpId : m === userEmpId)));
+    (!isEmployee &&
+      !isRevieweeDirectToHr &&
+      (['cto', 'super_admin', 'manager'].includes(currentUser?.role) ||
+        isAssignedManager ||
+        (['project_manager', 'team_lead'].includes(currentUser?.role) && currentState === 'submit')));
 
   // Employee can only edit when review is in draft or sent state (before submitting)
   const isEmployeeEditable = isEmployee && (currentState === 'draft' || currentState === 'sent');
@@ -374,23 +426,66 @@ export default function QuarterlyReviewStudio({
     setIsSaving(true);
     try {
       // 1. Save Quarterly Review record (ratings & comments)
-      await callOdooKw('quarterly.review', 'write', [[reviewId], { ...ratings }]);
+      const reviewPayload =
+        isManagerEditable && !isEditable
+          ? {
+              reliability_manager: ratings.reliability_manager || '5',
+              performance_manager: ratings.performance_manager || '5',
+              job_knowledge_manager: ratings.job_knowledge_manager || '5',
+              adaptability_manager: ratings.adaptability_manager || '5',
+              quality_work_manager: ratings.quality_work_manager || '5',
+              quantity_work_manager: ratings.quantity_work_manager || '5',
+              responsive_manager: ratings.responsive_manager || '5',
+              communication_manager: ratings.communication_manager || '5',
+              confidentiality_manager: ratings.confidentiality_manager || '5',
+              attendance_manager: ratings.attendance_manager || '5',
+              manager_overal_comments: ratings.manager_overal_comments || '',
+              activity_comment: ratings.activity_comment || '',
+            }
+          : {
+              reliability: ratings.reliability || '5',
+              performance: ratings.performance || '5',
+              job_knowledge: ratings.job_knowledge || '5',
+              adaptability: ratings.adaptability || '5',
+              quality_work: ratings.quality_work || '5',
+              quantity_work: ratings.quantity_work || '5',
+              responsive: ratings.responsive || '5',
+              communication: ratings.communication || '5',
+              confidentiality: ratings.confidentiality || '5',
+              attendance: ratings.attendance || '5',
+              overal_comments: ratings.overal_comments || '',
+            };
+      await callOdooKw('quarterly.review', 'write', [[reviewId], reviewPayload]);
 
-      // 2. Save IKRAs
-      for (const item of ikras) {
-        if (!item.name || !item.name.trim()) continue;
-        if (item.id) {
-          await callOdooKw('activity.review', 'write', [[item.id], { name: item.name.trim() }]);
-        } else {
-          await callOdooKw('activity.review', 'create', [
-            { name: item.name.trim(), quarter_id: reviewId },
-          ]);
+      // 2. Save IKRAs (employee / HR draft only)
+      if (isEditable) {
+        for (const item of ikras) {
+          if (!item.name || !item.name.trim()) continue;
+          if (item.id) {
+            await callOdooKw('activity.review', 'write', [[item.id], { name: item.name.trim() }]);
+          } else {
+            await callOdooKw('activity.review', 'create', [
+              { name: item.name.trim(), quarter_id: reviewId },
+            ]);
+          }
         }
       }
 
       // 3. Save Accomplishments
       for (const item of projectsList) {
         if (!item.accomplishment || !item.accomplishment.trim()) continue;
+        if (isManagerEditable && !isEditable) {
+          if (item.id) {
+            await callOdooKw('project.review', 'write', [
+              [item.id],
+              {
+                manager_comment: (item.manager_comment || '').trim() || false,
+                manager_rating: Number(item.manager_rating) || Number(item.self_rating) || 8,
+              },
+            ]);
+          }
+          continue;
+        }
         const vals = {
           project_id: Number(item.project_id) || (availableProjects[0]?.id || false),
           accomplishment: item.accomplishment.trim(),
@@ -398,6 +493,12 @@ export default function QuarterlyReviewStudio({
           support: (item.support || '').trim() || 'Internal engineering team support',
           self_rating: Number(item.self_rating) || 8,
           quarter_id: reviewId,
+          ...(isManager
+            ? {
+                manager_comment: (item.manager_comment || '').trim() || false,
+                manager_rating: Number(item.manager_rating) || Number(item.self_rating) || 8,
+              }
+            : {}),
         };
         if (item.id) {
           await callOdooKw('project.review', 'write', [[item.id], vals]);
@@ -409,11 +510,29 @@ export default function QuarterlyReviewStudio({
       // 4. Save Disappointments
       for (const item of disappointsList) {
         if (!item.disappointment || !item.disappointment.trim()) continue;
+        if (isManagerEditable && !isEditable) {
+          if (item.id) {
+            await callOdooKw('disapoint.review', 'write', [
+              [item.id],
+              {
+                manager_comment: (item.manager_comment || '').trim() || false,
+                manager_rating: Number(item.manager_rating) || Number(item.self_rating) || -2,
+              },
+            ]);
+          }
+          continue;
+        }
         const vals = {
           disappointment: item.disappointment.trim(),
           action: (item.action || '').trim() || 'Preventive validation and testing',
           self_rating: Number(item.self_rating) || -2,
           quarter_id: reviewId,
+          ...(isManager
+            ? {
+                manager_comment: (item.manager_comment || '').trim() || false,
+                manager_rating: Number(item.manager_rating) || Number(item.self_rating) || -2,
+              }
+            : {}),
         };
         if (item.id) {
           await callOdooKw('disapoint.review', 'write', [[item.id], vals]);
@@ -427,7 +546,7 @@ export default function QuarterlyReviewStudio({
       return true;
     } catch (err) {
       console.error('Error saving review data:', err);
-      toast.error('Failed to save review data in Odoo');
+      toast.error(err?.data?.arguments?.[0] || err?.data?.message || 'Failed to save review data in Odoo');
       return false;
     } finally {
       setIsSaving(false);
@@ -468,9 +587,19 @@ export default function QuarterlyReviewStudio({
 
     try {
       await callOdooKw('quarterly.review', 'submit_form', [[reviewId]]);
-      toast.success('Form submitted successfully! Sent for Manager Review.');
-      loadReviewData();
-      if (onSuccess) onSuccess();
+      if (isRevieweeDirectToHr) {
+        try {
+          await callOdooKw('quarterly.review', 'set_manager_submit', [[reviewId]]);
+        } catch {
+          await callOdooKw('quarterly.review', 'write', [[reviewId], { state: 'submit_manager' }]);
+        }
+        toast.success('Form submitted successfully! Sent directly for HR Review.');
+      } else {
+        toast.success('Form submitted successfully! Sent for Manager Review.');
+      }
+      if (onSuccess) await onSuccess();
+      if (onCloseForm) onCloseForm();
+      if (onClose) onClose();
     } catch (err) {
       console.error(err);
       toast.error(err?.data?.message || 'Failed to submit review');
@@ -478,17 +607,41 @@ export default function QuarterlyReviewStudio({
   };
 
   const handleSubmitByManager = async () => {
+    const missingProjComment = projectsList.some(
+      (p) => p.accomplishment && !(p.manager_comment || '').trim()
+    );
+    if (missingProjComment) {
+      toast.error('Please add a Manager Comment on each Major Accomplishment before submitting.');
+      setActiveTab('accomplishments');
+      return;
+    }
+
+    const missingDisappointComment = disappointsList.some(
+      (d) => d.disappointment && !(d.manager_comment || '').trim()
+    );
+    if (missingDisappointComment) {
+      toast.error('Please add a Manager Comment on each Disappointment before submitting.');
+      setActiveTab('disappointments');
+      return;
+    }
+
     const saved = await saveAllData();
     if (!saved) return;
 
     try {
       await callOdooKw('quarterly.review', 'set_manager_submit', [[reviewId]]);
       toast.success('Manager review submitted successfully! Sent for HR Review.');
-      loadReviewData();
-      if (onSuccess) onSuccess();
+      if (onSuccess) await onSuccess();
+      if (onCloseForm) onCloseForm();
+      if (onClose) onClose();
     } catch (err) {
       console.error(err);
-      toast.error(err?.data?.message || 'Failed to submit manager review');
+      toast.error(
+        err?.data?.arguments?.[0] ||
+          err?.data?.message ||
+          err?.message ||
+          'Failed to submit manager review'
+      );
     }
   };
 
@@ -637,9 +790,13 @@ export default function QuarterlyReviewStudio({
 
   // Studio Content
   const studioContent = (
-    <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs w-full flex flex-col overflow-hidden text-slate-900 font-sans">
+    <div
+      className={`bg-white rounded-3xl border border-slate-200/90 shadow-xs w-full flex flex-col overflow-hidden text-slate-900 font-sans ${
+        inline ? '' : 'h-[88vh] max-h-[88vh] shadow-2xl'
+      }`}
+    >
       {/* TOP ACTION HEADER */}
-      <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-white border-b border-orange-100 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#FDF1E6] border-b border-[#F5D5B8] px-6 py-4 flex flex-wrap items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3">
           {(onBack || onCloseForm) && (
             <button
@@ -782,7 +939,7 @@ export default function QuarterlyReviewStudio({
       </div>
 
       {/* BODY */}
-      <div className="p-6 sm:p-8 space-y-6">
+      <div className={`p-5 sm:p-7 space-y-6 ${inline ? '' : 'flex-1 overflow-y-auto'}`}>
         {isLoading ? (
           <div className="py-24 text-center">
             <div className="w-8 h-8 border-3 border-slate-900 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
@@ -980,10 +1137,7 @@ export default function QuarterlyReviewStudio({
                         ikras.map((item, idx) => (
                           <tr
                             key={idx}
-                            onClick={() => {
-                              if (isEditable) setIkraModal({ editIndex: idx, name: item.name });
-                            }}
-                            className="bg-white hover:bg-slate-50/80 cursor-pointer transition-colors group"
+                            className="bg-white hover:bg-slate-50/80 transition-colors group"
                           >
                             <td className="px-5 py-3.5 font-bold">
                               <span className="w-7 h-7 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 inline-flex items-center justify-center text-xs font-bold shadow-2xs">
@@ -1076,13 +1230,14 @@ export default function QuarterlyReviewStudio({
                         <th className="px-5 py-3">Major action taken by self</th>
                         <th className="px-5 py-3">Support received from Colleague/Management</th>
                         <th className="px-4 py-3 w-28 text-center">Self Rating</th>
+                        <th className="px-4 py-3 w-64">Manager Review</th>
                         <th className="px-3 py-3 w-16 text-right"></th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {projectsList.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="px-5 py-8 text-center text-slate-400 italic bg-white">
+                          <td colSpan={7} className="px-5 py-8 text-center text-slate-400 italic bg-white">
                             No project accomplishments added yet. Click &quot;Add a line&quot; below to create.
                           </td>
                         </tr>
@@ -1090,20 +1245,7 @@ export default function QuarterlyReviewStudio({
                         projectsList.map((item, idx) => (
                           <tr
                             key={idx}
-                            onClick={() => {
-                              if (isEditable) {
-                                setProjectModal({
-                                  editIndex: idx,
-                                  id: item.id,
-                                  project_id: item.project_id,
-                                  accomplishment: item.accomplishment,
-                                  action: item.action,
-                                  support: item.support,
-                                  self_rating: item.self_rating,
-                                });
-                              }
-                            }}
-                            className="bg-white hover:bg-slate-50/80 cursor-pointer transition-colors group"
+                            className="bg-white hover:bg-slate-50/80 transition-colors group"
                           >
                             <td className="px-5 py-3.5 font-bold text-slate-900 align-top">
                               <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 font-bold text-xs inline-block shadow-2xs">
@@ -1129,6 +1271,60 @@ export default function QuarterlyReviewStudio({
                               <span className="px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200 font-bold inline-block shadow-2xs">
                                 {item.self_rating}/10
                               </span>
+                            </td>
+                            <td className="px-4 py-3.5 align-top min-w-[220px]">
+                              {isManagerEditable ? (
+                                <div className="space-y-1.5">
+                                  <textarea
+                                    rows={2}
+                                    value={item.manager_comment || ''}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setProjectsList((prev) =>
+                                        prev.map((p, i) => (i === idx ? { ...p, manager_comment: val } : p))
+                                      );
+                                    }}
+                                    placeholder="Required manager comment..."
+                                    className="w-full p-2 bg-white border border-orange-200 rounded-lg text-xs text-slate-900 focus:outline-hidden focus:border-orange-500"
+                                  />
+                                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
+                                    <span>Mgr Rating:</span>
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      max={10}
+                                      value={item.manager_rating ?? item.self_rating ?? 8}
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        setProjectsList((prev) =>
+                                          prev.map((p, i) => (i === idx ? { ...p, manager_rating: val } : p))
+                                        );
+                                      }}
+                                      className="w-16 px-2 py-0.5 bg-white border border-slate-200 rounded-md text-xs text-center font-bold"
+                                    />
+                                    <span className="text-slate-400">/10</span>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
+                                  {item.manager_comment ? (
+                                    <span>{item.manager_comment}</span>
+                                  ) : (
+                                    <span className="text-slate-400 italic">
+                                      {currentState === 'draft' || currentState === 'sent'
+                                        ? 'Awaiting submission'
+                                        : currentState === 'submit'
+                                        ? 'Pending manager review'
+                                        : 'No manager comment'}
+                                    </span>
+                                  )}
+                                  {item.manager_rating ? (
+                                    <span className="block mt-1 font-bold text-slate-900">
+                                      Rating: {item.manager_rating}/10
+                                    </span>
+                                  ) : null}
+                                </div>
+                              )}
                             </td>
                             <td className="px-3 py-3.5 text-right align-top">
                               {isEditable && (
@@ -1216,13 +1412,14 @@ export default function QuarterlyReviewStudio({
                           Actions would have been taken to convert to Accomplishment
                         </th>
                         <th className="px-4 py-3 w-32 text-center">Self-Rating (-1 to -10)</th>
+                        <th className="px-4 py-3 w-64">Manager Review</th>
                         <th className="px-3 py-3 w-16 text-right"></th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {disappointsList.length === 0 ? (
                         <tr>
-                          <td colSpan={4} className="px-5 py-8 text-center text-slate-400 italic bg-white">
+                          <td colSpan={5} className="px-5 py-8 text-center text-slate-400 italic bg-white">
                             No disappointments added. Click &quot;Add a line&quot; below to add.
                           </td>
                         </tr>
@@ -1230,18 +1427,7 @@ export default function QuarterlyReviewStudio({
                         disappointsList.map((item, idx) => (
                           <tr
                             key={idx}
-                            onClick={() => {
-                              if (isEditable) {
-                                setDisappointModal({
-                                  editIndex: idx,
-                                  id: item.id,
-                                  disappointment: item.disappointment,
-                                  action: item.action,
-                                  self_rating: item.self_rating,
-                                });
-                              }
-                            }}
-                            className="bg-white hover:bg-slate-50/80 cursor-pointer transition-colors group"
+                            className="bg-white hover:bg-slate-50/80 transition-colors group"
                           >
                             <td className="px-5 py-3.5 font-bold text-slate-900 align-top text-xs sm:text-sm">
                               {item.disappointment}
@@ -1255,6 +1441,59 @@ export default function QuarterlyReviewStudio({
                               <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 font-bold inline-block shadow-2xs">
                                 {item.self_rating}
                               </span>
+                            </td>
+                            <td className="px-4 py-3.5 align-top min-w-[220px]">
+                              {isManagerEditable ? (
+                                <div className="space-y-1.5">
+                                  <textarea
+                                    rows={2}
+                                    value={item.manager_comment || ''}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setDisappointsList((prev) =>
+                                        prev.map((d, i) => (i === idx ? { ...d, manager_comment: val } : d))
+                                      );
+                                    }}
+                                    placeholder="Required manager comment..."
+                                    className="w-full p-2 bg-white border border-orange-200 rounded-lg text-xs text-slate-900 focus:outline-hidden focus:border-orange-500"
+                                  />
+                                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
+                                    <span>Mgr Rating:</span>
+                                    <input
+                                      type="number"
+                                      min={-10}
+                                      max={-1}
+                                      value={item.manager_rating ?? item.self_rating ?? -2}
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        setDisappointsList((prev) =>
+                                          prev.map((d, i) => (i === idx ? { ...d, manager_rating: val } : d))
+                                        );
+                                      }}
+                                      className="w-16 px-2 py-0.5 bg-white border border-slate-200 rounded-md text-xs text-center font-bold"
+                                    />
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
+                                  {item.manager_comment ? (
+                                    <span>{item.manager_comment}</span>
+                                  ) : (
+                                    <span className="text-slate-400 italic">
+                                      {currentState === 'draft' || currentState === 'sent'
+                                        ? 'Awaiting submission'
+                                        : currentState === 'submit'
+                                        ? 'Pending manager review'
+                                        : 'No manager comment'}
+                                    </span>
+                                  )}
+                                  {item.manager_rating ? (
+                                    <span className="block mt-1 font-bold text-slate-900">
+                                      Rating: {item.manager_rating}
+                                    </span>
+                                  ) : null}
+                                </div>
+                              )}
                             </td>
                             <td className="px-3 py-3.5 text-right align-top">
                               {isEditable && (
@@ -1427,9 +1666,15 @@ export default function QuarterlyReviewStudio({
                     />
                   </div>
 
-                  <div className="space-y-2 p-4.5 rounded-2xl bg-slate-50 border border-slate-200">
+                  <div
+                    className={`space-y-2 p-4.5 rounded-2xl border ${
+                      isManagerEditable
+                        ? 'bg-[#FDF1E6]/55 border-[#F5D5B8]'
+                        : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
                     <label className="text-xs font-bold text-slate-900 flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-slate-400" />
+                      <span className="w-2 h-2 rounded-full bg-[#F28C28]" />
                       <span>Manager&apos;s Overall Comment</span>
                     </label>
                     <textarea
@@ -1440,9 +1685,37 @@ export default function QuarterlyReviewStudio({
                       }
                       disabled={!isManager || currentState === 'done'}
                       placeholder="Manager evaluation and guidance..."
-                      className="w-full p-3 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:bg-white focus:border-slate-400"
+                      className="w-full p-3 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:bg-white focus:border-orange-400 focus:outline-hidden"
                     />
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* Bottom Manager Review Action Bar (Performance Feedback tab only) */}
+            {activeTab === 'feedback' && isManagerEditable && currentState === 'submit' && (
+              <div className="mt-8 p-5 rounded-2xl bg-[#FDF1E6] border border-[#F5D5B8] flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
+                <div className="text-xs font-bold text-slate-900 text-center sm:text-left">
+                  Review employee ratings &amp; add your <strong className="text-black">Manager&apos;s Overall Comment</strong>, then submit to forward to HR.
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={saveAllData}
+                    disabled={isSaving}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-[#E2E8F0] text-xs font-bold text-slate-900 shadow-2xs transition-colors cursor-pointer"
+                  >
+                    <Save size={14} className="text-[#F28C28]" />
+                    <span>{isSaving ? 'Saving...' : 'Save Manager Notes'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSubmitByManager}
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                  >
+                    <UserCheck size={14} className="text-[#F28C28]" />
+                    <span>Submit Manager Review</span>
+                  </button>
                 </div>
               </div>
             )}
@@ -1489,7 +1762,7 @@ export default function QuarterlyReviewStudio({
         <div className="fixed inset-0 z-60 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-100">
           <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col font-sans">
             {/* Modal Header */}
-            <div className="px-6 py-4 bg-gradient-to-r from-[#FFF7ED] via-white to-white border-b border-orange-100 flex items-center justify-between">
+            <div className="px-6 py-4 bg-[#F8FAFC] border-b border-orange-100 flex items-center justify-between">
               <h3 className="text-base font-black text-slate-900">
                 {ikraModal.editIndex !== null && ikraModal.editIndex !== undefined
                   ? 'Edit Activity'
@@ -1555,7 +1828,7 @@ export default function QuarterlyReviewStudio({
         <div className="fixed inset-0 z-60 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-100">
           <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col font-sans">
             {/* Modal Header */}
-            <div className="px-6 py-4 bg-gradient-to-r from-[#FFF7ED] via-white to-white border-b border-orange-100 flex items-center justify-between">
+            <div className="px-6 py-4 bg-[#F8FAFC] border-b border-orange-100 flex items-center justify-between">
               <h3 className="text-base font-black text-slate-900">
                 {projectModal.editIndex !== null && projectModal.editIndex !== undefined
                   ? 'Edit Accomplishment'
@@ -1695,7 +1968,7 @@ export default function QuarterlyReviewStudio({
         <div className="fixed inset-0 z-60 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-100">
           <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col font-sans">
             {/* Modal Header */}
-            <div className="px-6 py-4 bg-gradient-to-r from-[#FFF7ED] via-white to-white border-b border-orange-100 flex items-center justify-between">
+            <div className="px-6 py-4 bg-[#F8FAFC] border-b border-orange-100 flex items-center justify-between">
               <h3 className="text-base font-black text-slate-900">
                 {disappointModal.editIndex !== null && disappointModal.editIndex !== undefined
                   ? 'Edit Disappointment'
@@ -1806,8 +2079,8 @@ export default function QuarterlyReviewStudio({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-      <div className="w-[96vw] max-w-[1480px] my-3">
+    <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+      <div className="w-full max-w-6xl">
         {studioContent}
       </div>
     </div>

@@ -33,11 +33,11 @@ export default function VoterInspectorModal({ data, onClose, onRecordVote, onCle
   if (filterType === 'option') {
     title = `Voters for Option ${optionLetter}: "${optionLabel}"`;
     badgeText = `${filteredEmployees.length} of ${stats.votedCount || 0} votes`;
-    badgeColor = 'bg-[#FFF7ED] text-slate-900 border-[#FED7AA]';
+    badgeColor = 'bg-[#F8FAFC] text-slate-900 border-[#E2E8F0]';
   } else if (filterType === 'voted') {
     title = 'All Employees Who Voted';
     badgeText = `${filteredEmployees.length} of ${stats.totalHeadcount || 0} employees`;
-    badgeColor = 'bg-[#FFEDD5] text-slate-900 border-[#FDBA74]';
+    badgeColor = 'bg-[#FBD9BB] text-slate-900 border-[#FFAD66]';
   } else if (filterType === 'not_voted') {
     title = 'Employees Pending Vote (Not Voted Yet)';
     badgeText = `${filteredEmployees.length} Pending`;
@@ -48,9 +48,9 @@ export default function VoterInspectorModal({ data, onClose, onRecordVote, onCle
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col">
         {/* Modal Header */}
-        <div className="p-5 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex items-center justify-between shrink-0">
+        <div className="p-5 bg-[#F8FAFC] text-slate-900 border-b border-[#E2E8F0] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/80 text-slate-900 border border-[#FED7AA] flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-xl bg-white/80 text-slate-900 border border-[#E2E8F0] flex items-center justify-center font-bold">
               <Users size={18} />
             </div>
             <div>
@@ -83,7 +83,7 @@ export default function VoterInspectorModal({ data, onClose, onRecordVote, onCle
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search voter by employee name or department..."
-              className="w-full pl-9 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-xs placeholder:text-slate-400 focus:border-[#FED7AA] transition-all"
+              className="w-full pl-9 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-xs placeholder:text-slate-400 focus:border-[#E2E8F0] transition-all"
             />
             {searchQuery && (
               <button
@@ -127,7 +127,7 @@ export default function VoterInspectorModal({ data, onClose, onRecordVote, onCle
                   className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group hover:bg-slate-50/80 p-2.5 rounded-xl transition-colors"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#FED7AA] text-slate-900 border border-[#FED7AA] font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                    <div className="w-10 h-10 rounded-xl bg-[#F8D4B5] text-slate-900 border border-[#E2E8F0] font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
                       {emp.name.slice(0, 2).toUpperCase()}
                     </div>
                     <div>

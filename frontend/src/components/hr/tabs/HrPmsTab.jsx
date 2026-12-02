@@ -1,6 +1,6 @@
 // src/components/hr/tabs/HrPmsTab.jsx
 // Enterprise Performance Management System (PMS) Hub for HR Operations
-// Clean, modern, high-contrast typography with pastel palette accents (#FED7AA).
+// Clean, modern, high-contrast typography with pastel palette accents (#F8D4B5).
 // Manageable by Quarter and Year.
 
 import React, { useState, useMemo } from 'react';
@@ -17,16 +17,20 @@ import {
 import toast from 'react-hot-toast';
 import { callOdooKw } from '../../../services/api/apiSlice';
 import { extractPmsPeriod } from '../../../services/employeeService';
+import HrHeroShell from '../HrHeroShell';
 
 export default function HrPmsTab({
   reviews = [],
   onOpenReview,
   onOpenDispatchModal,
   onRefresh,
+  headerTitle = 'Performance Management (PMS)',
+  onSync,
+  isLoading = false,
 }) {
   const [selectedYear, setSelectedYear] = useState('all'); // 'all' | '2026' | '2025' ...
   const [selectedQuarter, setSelectedQuarter] = useState('all'); // 'all' | '1' | '2' | '3' | '4'
-  const [statusFilter, setStatusFilter] = useState('all'); // 'all' (received by HR) | 'submit_manager' | 'done'
+  const [statusFilter, setStatusFilter] = useState('sent_all'); // 'sent_all' | 'pending' | 'submit_manager' | 'done'
   const [searchQuery, setSearchQuery] = useState('');
 
   // Helper to extract Quarter and Year from a review
@@ -100,11 +104,9 @@ export default function HrPmsTab({
     };
   }, [reviews, selectedYear, selectedQuarter]);
 
-  // 2. HR Inbox ONLY displays forms submitted by BOTH Employee & Manager ('submit_manager' | 'done')
+  // 2. Filter reviews by selected Main KPI card ('sent_all' | 'pending' | 'submit_manager' | 'done')
   const filteredReviews = useMemo(() => {
     return reviews.filter((rev) => {
-      if (rev.state !== 'submit_manager' && rev.state !== 'done') return false;
-
       const period = getReviewPeriod(rev);
 
       // Year Filter
@@ -113,8 +115,14 @@ export default function HrPmsTab({
       // Quarter Filter
       if (selectedQuarter !== 'all' && period.qNumber !== selectedQuarter) return false;
 
-      // Status Filter
-      if (statusFilter !== 'all' && rev.state !== statusFilter) return false;
+      // Status Filter driven by Main KPI cards
+      if (statusFilter === 'pending') {
+        if (rev.state !== 'draft' && rev.state !== 'sent' && rev.state !== 'submit') return false;
+      } else if (statusFilter === 'submit_manager') {
+        if (rev.state !== 'submit_manager') return false;
+      } else if (statusFilter === 'done') {
+        if (rev.state !== 'done') return false;
+      }
 
       // Search Query
       if (searchQuery.trim()) {
@@ -143,6 +151,83 @@ export default function HrPmsTab({
 
   return (
     <div className="space-y-5 animate-in fade-in duration-150 text-slate-900">
+      {/* KPI RIBBON IN ONE ORANGE HERO CONTAINER */}
+      <HrHeroShell title={headerTitle} onSync={onSync} isLoading={isLoading}>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <button
+            type="button"
+            onClick={() => setStatusFilter('sent_all')}
+            className={`p-4 rounded-2xl border bg-white text-left transition-all cursor-pointer shadow-2xs ${
+              statusFilter === 'sent_all'
+                ? 'border-[#F28C28] ring-2 ring-[#F28C28]/40'
+                : 'border-[#E5E7EB] hover:border-[#F28C28]/60'
+            }`}
+          >
+            <span className="text-[10px] uppercase tracking-wider block font-black text-[#6B7280]">
+              Sent to Employees
+            </span>
+            <div className="text-2xl mt-1 font-black text-[#0F172A]">{stats.sentTotal}</div>
+            <span className="text-[11px] text-[#6B7280] font-medium block mt-0.5">
+              Total dispatched in cycle
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setStatusFilter('pending')}
+            className={`p-4 rounded-2xl border bg-white text-left transition-all cursor-pointer shadow-2xs ${
+              statusFilter === 'pending'
+                ? 'border-[#F28C28] ring-2 ring-[#F28C28]/40'
+                : 'border-[#E5E7EB] hover:border-[#F28C28]/60'
+            }`}
+          >
+            <span className="text-[10px] uppercase tracking-wider block font-black text-[#6B7280]">
+              Pending Emp &amp; Manager
+            </span>
+            <div className="text-2xl mt-1 font-black text-[#0F172A]">{stats.awaitingSubmissions}</div>
+            <span className="text-[11px] text-[#6B7280] font-medium block mt-0.5">
+              {stats.sent} Emp • {stats.submit} Mgr
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setStatusFilter('submit_manager')}
+            className={`p-4 rounded-2xl border bg-white text-left transition-all cursor-pointer shadow-2xs ${
+              statusFilter === 'submit_manager'
+                ? 'border-[#F28C28] ring-2 ring-[#F28C28]/40'
+                : 'border-[#E5E7EB] hover:border-[#F28C28]/60'
+            }`}
+          >
+            <span className="text-[10px] uppercase tracking-wider block font-black text-[#6B7280]">
+              Received by HR
+            </span>
+            <div className="text-2xl mt-1 font-black text-[#0F172A]">{stats.submitManager}</div>
+            <span className="text-[11px] text-[#6B7280] font-medium block mt-0.5">
+              Manager submitted to HR
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setStatusFilter('done')}
+            className={`p-4 rounded-2xl border bg-white text-left transition-all cursor-pointer shadow-2xs ${
+              statusFilter === 'done'
+                ? 'border-[#F28C28] ring-2 ring-[#F28C28]/40'
+                : 'border-[#E5E7EB] hover:border-[#F28C28]/60'
+            }`}
+          >
+            <span className="text-[10px] uppercase tracking-wider block font-black text-[#6B7280]">
+              Completed
+            </span>
+            <div className="text-2xl mt-1 font-black text-[#0F172A]">{stats.done}</div>
+            <span className="text-[11px] text-[#6B7280] font-medium block mt-0.5">
+              Finalized &amp; closed
+            </span>
+          </button>
+        </div>
+      </HrHeroShell>
+
       {/* YEAR & QUARTER MANAGEMENT RIBBON & ACTIONS */}
       <div className="bg-white rounded-2xl p-4 shadow-2xs border border-slate-200/90 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         {/* Quarter & Year Selector Controls */}
@@ -229,125 +314,13 @@ export default function HrPmsTab({
         </div>
       </div>
 
-      {/* SAVED QUARTERLY PMS ARCHIVES */}
-      {savedQuarterArchives.length > 0 && (
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-2xs flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 mr-1">
-            Quarters:
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedYear('all');
-              setSelectedQuarter('all');
-            }}
-            className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer border ${
-              selectedYear === 'all' && selectedQuarter === 'all'
-                ? 'bg-orange-50 text-orange-700 border-orange-200'
-                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-            }`}
-          >
-            All ({reviews.length})
-          </button>
-          {savedQuarterArchives.map((arch) => {
-            const isSelected = selectedYear === arch.year && selectedQuarter === arch.qNumber;
-            return (
-              <button
-                key={arch.key}
-                type="button"
-                onClick={() => {
-                  setSelectedYear(arch.year);
-                  setSelectedQuarter(arch.qNumber);
-                }}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer border flex items-center gap-1.5 ${
-                  isSelected
-                    ? 'bg-orange-50 text-orange-700 border-orange-300 shadow-2xs'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-white'
-                }`}
-              >
-                <span>{arch.label}</span>
-                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white border border-slate-200 text-slate-700">
-                  {arch.received}/{arch.total}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* KPI RIBBON */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="p-4 rounded-2xl border bg-white border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] uppercase tracking-wider block font-black text-orange-700">
-            Sent to Employees
-          </span>
-          <div className="text-2xl mt-1 font-black text-slate-900">{stats.sentTotal}</div>
-        </div>
-
-        <div className="p-4 rounded-2xl border bg-white border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] uppercase tracking-wider block font-black text-orange-700">
-            Pending Emp &amp; Manager
-          </span>
-          <div className="text-2xl mt-1 font-black text-slate-900">{stats.awaitingSubmissions}</div>
-          <span className="text-[11px] text-slate-500 font-medium block mt-0.5">
-            {stats.sent} Emp • {stats.submit} Mgr
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter('submit_manager')}
-          className={`p-4 rounded-2xl border bg-white text-left transition-all cursor-pointer shadow-2xs ${
-            statusFilter === 'submit_manager'
-              ? 'border-orange-500 ring-2 ring-orange-200'
-              : 'border-slate-200/90 hover:border-orange-300'
-          }`}
-        >
-          <span className="text-[10px] uppercase tracking-wider block font-black text-orange-700">
-            Received by HR
-          </span>
-          <div className="text-2xl mt-1 font-black text-slate-900">{stats.submitManager}</div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter('done')}
-          className={`p-4 rounded-2xl border bg-white text-left transition-all cursor-pointer shadow-2xs ${
-            statusFilter === 'done'
-              ? 'border-orange-500 ring-2 ring-orange-200'
-              : 'border-slate-200/90 hover:border-orange-300'
-          }`}
-        >
-          <span className="text-[10px] uppercase tracking-wider block font-black text-orange-700">
-            Completed
-          </span>
-          <div className="text-2xl mt-1 font-black text-slate-900">{stats.done}</div>
-        </button>
-      </div>
-
-      {/* Dispatched Count Banner */}
-      {stats.sentTotal > 0 && (
-        <div className="p-3.5 rounded-2xl bg-orange-50/70 border border-orange-200 flex items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-xl bg-white border border-orange-200 text-orange-600 flex items-center justify-center shrink-0">
-              <Send size={13} />
-            </div>
-            <span className="font-bold text-slate-900">
-              PMS sent to {stats.sentTotal} {stats.sentTotal === 1 ? 'employee' : 'employees'}
-            </span>
-          </div>
-          <span className="text-[11px] font-bold text-orange-700 bg-white px-3 py-1 rounded-full border border-orange-200 shrink-0">
-            {stats.receivedByHr} / {stats.sentTotal} received
-          </span>
-        </div>
-      )}
-
       {/* STATUS FILTER BAR & SEARCH */}
       <div className="bg-white rounded-2xl p-3 shadow-2xs border border-slate-200/90 flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
-            { key: 'all', label: `All Received by HR (${stats.receivedByHr})` },
-            { key: 'submit_manager', label: `Awaiting HR Sign-off (${stats.submitManager})` },
+            { key: 'sent_all', label: `Sent (${stats.sentTotal})` },
+            { key: 'pending', label: `Pending (${stats.awaitingSubmissions})` },
+            { key: 'submit_manager', label: `Received by HR (${stats.submitManager})` },
             { key: 'done', label: `Completed (${stats.done})` },
           ].map((pill) => {
             const isSelected = statusFilter === pill.key;

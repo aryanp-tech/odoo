@@ -15,6 +15,7 @@ import ItTicketActionModal from '../../components/it/ItTicketActionModal';
 import ItCreateTicketModal from '../../components/it/ItCreateTicketModal';
 import ItEmployeeEquipmentView from '../../components/it/ItEmployeeEquipmentView';
 import ItHardwareCatalogView, { HARDWARE_CATEGORIES } from '../../components/it/ItHardwareCatalogView';
+import ItDashboardTab from '../../components/it/ItDashboardTab';
 import { useTicketSync } from '../../hooks/useTicketSync';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import {
@@ -43,21 +44,69 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
+const CATEGORY_SPEC_FIELDS = {
+  Laptop: [
+    { key: 'processor', label: 'Processor / CPU', placeholder: 'e.g. Apple M2 Pro / Intel Core i7-13700H' },
+    { key: 'ram', label: 'RAM / Memory', placeholder: 'e.g. 32GB Unified RAM / 16GB DDR5' },
+    { key: 'storage', label: 'Storage (SSD / HDD)', placeholder: 'e.g. 512GB NVMe SSD / 1TB SSD' },
+    { key: 'graphics', label: 'Graphics Card (GPU)', placeholder: 'e.g. NVIDIA RTX 4060 / 19-Core GPU' },
+    { key: 'notes', label: 'Display / Color / Notes', placeholder: 'e.g. 16" Liquid Retina, Space Grey', fullWidth: true },
+  ],
+  Monitor: [
+    { key: 'sizeResolution', label: 'Screen Size & Resolution', placeholder: 'e.g. 27-inch 4K UHD (3840x2160)' },
+    { key: 'panelRefresh', label: 'Panel & Refresh Rate', placeholder: 'e.g. IPS • 60Hz / 144Hz' },
+    { key: 'ports', label: 'Ports & Connectivity', placeholder: 'e.g. USB-C 90W PD, HDMI, DisplayPort' },
+    { key: 'notes', label: 'Stand / Additional Notes', placeholder: 'e.g. Height & pivot adjustable' },
+  ],
+  Mouse: [
+    { key: 'connectivity', label: 'Connectivity', placeholder: 'e.g. Bluetooth / Logi Bolt Wireless' },
+    { key: 'dpi', label: 'DPI / Sensor', placeholder: 'e.g. 8000 DPI Darkfield' },
+    { key: 'battery', label: 'Battery & Charging', placeholder: 'e.g. USB-C Rechargeable (70 days)' },
+    { key: 'notes', label: 'Color / Ergonomics', placeholder: 'e.g. Graphite, Quiet Click' },
+  ],
+  Keyboard: [
+    { key: 'layout', label: 'Layout & Size', placeholder: 'e.g. 75% Compact / Full Size' },
+    { key: 'switches', label: 'Switch Type', placeholder: 'e.g. Gateron Brown Tactile' },
+    { key: 'connectivity', label: 'Connectivity', placeholder: 'e.g. Tri-Mode Wireless / USB-C' },
+    { key: 'notes', label: 'Backlight / Notes', placeholder: 'e.g. RGB Backlit, Mac & Win Keycaps' },
+  ],
+  Headphones: [
+    { key: 'audio', label: 'Audio & Noise Cancellation', placeholder: 'e.g. Active Noise Cancellation (ANC)' },
+    { key: 'connectivity', label: 'Connectivity', placeholder: 'e.g. Bluetooth 5.3 + 3.5mm Aux' },
+    { key: 'micBattery', label: 'Microphone & Battery', placeholder: 'e.g. Dual Mic • 30h Battery' },
+    { key: 'notes', label: 'Form Factor / Notes', placeholder: 'e.g. Over-Ear, Carry Case Included' },
+  ],
+  RAM: [
+    { key: 'capacity', label: 'Memory Capacity', placeholder: 'e.g. 16GB / 32GB' },
+    { key: 'memoryType', label: 'Memory Type', placeholder: 'e.g. DDR5 SO-DIMM / DDR4' },
+    { key: 'speed', label: 'Clock Speed', placeholder: 'e.g. 4800 MHz / 3200 MHz' },
+    { key: 'notes', label: 'Brand / Compatibility', placeholder: 'e.g. Crucial / Corsair Laptop RAM' },
+  ],
+  Accessory: [
+    { key: 'type', label: 'Accessory Type & Interface', placeholder: 'e.g. USB-C Multiport Hub / Dock' },
+    { key: 'powerSpeed', label: 'Power Delivery / Speed', placeholder: 'e.g. 100W PD • 10Gbps' },
+    { key: 'compatibility', label: 'Compatibility', placeholder: 'e.g. MacBook & Windows USB-C' },
+    { key: 'notes', label: 'Additional Notes', placeholder: 'e.g. Aluminum Unibody' },
+  ],
+};
+
 export default function ItAdminPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const sessionUser = getStoredSession() || {};
   const isItOfficer = sessionUser?.role === 'it_officer';
   const [activeTab, setActiveTab] = useState(() => {
     const t = searchParams.get('tab');
-    return t === 'inventory' || t === 'employees' ? t : 'tickets';
-  }); // 'tickets' | 'inventory' | 'employees'
+    return t === 'inventory' || t === 'employees' || t === 'tickets' || t === 'dashboard' ? t : 'dashboard';
+  }); // 'dashboard' | 'tickets' | 'inventory' | 'employees'
 
   const [localCurrentEmployees, setLocalCurrentEmployees] = useState(() => getCurrentEmployees());
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam === 'inventory' || tabParam === 'tickets' || tabParam === 'employees') {
+    if (tabParam === 'inventory' || tabParam === 'tickets' || tabParam === 'employees' || tabParam === 'dashboard') {
       setActiveTab(tabParam);
+    } else if (!tabParam) {
+      setActiveTab('dashboard');
     }
   }, [searchParams]);
 
@@ -129,7 +178,8 @@ export default function ItAdminPage() {
     };
   }, []);
 
-  // Inventory Modals
+  // Inventory Filters & Modals
+  const [inventoryStatusFilter, setInventoryStatusFilter] = useState('ALL');
   const [isAddAssetModalOpen, setIsAddAssetModalOpen] = useState(false);
   const [assigningItem, setAssigningItem] = useState(null);
   const [selectedAssigneeEmpId, setSelectedAssigneeEmpId] = useState('');
@@ -142,6 +192,7 @@ export default function ItAdminPage() {
     category: 'Laptop',
     serialNumber: '',
     specifications: '',
+    specFields: {},
     condition: 'Brand New',
     location: 'IT Storage Depot (HQ Makarba)',
   });
@@ -150,9 +201,17 @@ export default function ItAdminPage() {
     setNewAssetForm((prev) => ({
       ...prev,
       category: !catId || catId === 'ALL' ? 'Laptop' : catId,
+      specFields: {},
     }));
     setIsAddAssetModalOpen(true);
   };
+
+  const inventoryStats = useMemo(() => {
+    const total = inventoryItems.length;
+    const assigned = inventoryItems.filter((i) => i.status === 'assigned').length;
+    const available = inventoryItems.filter((i) => i.status === 'in_stock').length;
+    return { total, assigned, available };
+  }, [inventoryItems]);
 
   const reloadInventory = () => {
     setInventoryItems(getInventoryItems());
@@ -164,8 +223,22 @@ export default function ItAdminPage() {
       toast.error('Please enter product name');
       return;
     }
+    const activeFields = CATEGORY_SPEC_FIELDS[newAssetForm.category] || CATEGORY_SPEC_FIELDS.Accessory;
+    const specsMap = {};
+    const specParts = [];
+    activeFields.forEach((f) => {
+      const val = String(newAssetForm.specFields?.[f.key] || '').trim();
+      if (val) {
+        specsMap[f.key] = { label: f.label, value: val };
+        specParts.push(val);
+      }
+    });
+    const combinedSpecs = specParts.join(', ') || newAssetForm.specifications.trim();
+
     createInventoryItem({
       ...newAssetForm,
+      specifications: combinedSpecs,
+      specsMap: Object.keys(specsMap).length > 0 ? specsMap : null,
       serialNumber: newAssetForm.serialNumber.trim() || `SN-${Date.now().toString().slice(-6)}`,
     });
     toast.success(`Hardware asset "${newAssetForm.name}" added to IT Inventory!`);
@@ -175,6 +248,7 @@ export default function ItAdminPage() {
       category: 'Laptop',
       serialNumber: '',
       specifications: '',
+      specFields: {},
       condition: 'Brand New',
       location: 'IT Storage Depot (HQ Makarba)',
     });
@@ -311,25 +385,25 @@ export default function ItAdminPage() {
 
           if (action === 'close') {
             statusBlock = `
-              <div class="it-status-block" style="margin-top:16px;padding:12px;background:#fff7ed;border:1px solid #ea580c;border-radius:8px;">
+              <div class="it-status-block" style="margin-top:16px;padding:12px;background:#FFF1E6;border:1px solid #F28C28;border-radius:8px;">
                 <p><strong>Status:</strong> Closed | <strong>Closed Date:</strong> ${nowStr} | <strong>Technician:</strong> ${technician}</p>
               </div>
-              <div class="it-closed-solution" style="margin-top:12px;padding:12px;background:#fff7ed;border-left:4px solid #ea580c;border-radius:4px;">
+              <div class="it-closed-solution" style="margin-top:12px;padding:12px;background:#FFF1E6;border-left:4px solid #F28C28;border-radius:4px;">
                 <h4 style="margin:0 0 6px 0;color:#9a3412;">Permanent Solution:</h4>
-                <p style="margin:0;color:#c2410c;">${solution || 'Issue resolved and permanently closed.'}</p>
+                <p style="margin:0;color:#B45309;">${solution || 'Issue resolved and permanently closed.'}</p>
               </div>
             `;
           } else if (action === 'resolve') {
             statusBlock = `
-              <div class="it-status-block" style="margin-top:16px;padding:12px;background:#fff7ed;border:1px solid #f97316;border-radius:8px;">
+              <div class="it-status-block" style="margin-top:16px;padding:12px;background:#FFF1E6;border:1px solid #F28C28;border-radius:8px;">
                 <p><strong>Status:</strong> Resolved | <strong>Resolved Date:</strong> ${nowStr} | <strong>Technician:</strong> ${technician}</p>
                 ${resolutionNotes ? `<p><strong>Resolution Notes:</strong> ${resolutionNotes}</p>` : ''}
-                <p style="color:#c2410c;font-size:12px;"><em>Note: Issue is resolved; ticket remains open for verification & monitoring.</em></p>
+                <p style="color:#B45309;font-size:12px;"><em>Note: Issue is resolved; ticket remains open for verification & monitoring.</em></p>
               </div>
             `;
           } else {
             statusBlock = `
-              <div class="it-status-block" style="margin-top:16px;padding:12px;background:#fff7ed;border:1px solid #ea580c;border-radius:8px;">
+              <div class="it-status-block" style="margin-top:16px;padding:12px;background:#FFF1E6;border:1px solid #F28C28;border-radius:8px;">
                 <p><strong>Status:</strong> Open | <strong>Reopened/Active Date:</strong> ${nowStr} | <strong>Technician:</strong> ${technician}</p>
               </div>
             `;
@@ -398,9 +472,55 @@ export default function ItAdminPage() {
     }
   };
 
-  // Create New IT Ticket
+  // IT Officers list for ticket assignment (IT Administrator only)
+  const itOfficers = useMemo(() => {
+    const map = new Map();
+    (localCurrentEmployees || []).forEach((emp) => {
+      const r = (emp.role || '').toLowerCase();
+      const jt = (emp.job_title || '').toLowerCase();
+      if (r === 'it_officer' || r === 'it_admin' || jt.includes('it ') || jt.includes('it officer')) {
+        if (emp.name) map.set(emp.name, { id: emp.id || emp.name, name: emp.name });
+      }
+    });
+    (employees || []).forEach((emp) => {
+      const jt = (emp.job_title || '').toLowerCase();
+      const dept = (Array.isArray(emp.department_id) ? emp.department_id[1] : emp.department || '').toLowerCase();
+      if (jt.includes('it ') || jt.includes('it officer') || dept.includes('it')) {
+        if (emp.name && !map.has(emp.name)) {
+          map.set(emp.name, { id: emp.id, name: emp.name });
+        }
+      }
+    });
+    if (map.size === 0) {
+      map.set('Kunal Mehta', { id: 'it-off-1', name: 'Kunal Mehta' });
+      map.set('Hardik Shah', { id: 'it-adm-1', name: 'Hardik Shah' });
+    }
+    return Array.from(map.values());
+  }, [localCurrentEmployees, employees]);
+
+  // Assign IT Ticket to a specific IT Officer (IT Administrator only)
+  const handleAssignTicket = (ticket, officerName) => {
+    if (isItOfficer) return;
+    setTickets((prev) =>
+      prev.map((t) => {
+        if (t.id !== ticket.id) return t;
+        const updated = { ...t, assignedTo: officerName };
+        upsertStoredTicket(updated);
+        return updated;
+      })
+    );
+    toast.success(
+      officerName ? `${ticket.id} assigned to ${officerName}` : `${ticket.id} unassigned`
+    );
+  };
+
+  // Create New IT Ticket (IT Administrator only, on behalf of any employee)
   const handleCreateTicket = async (ticketData) => {
-    const fullIssue = `<h3>${ticketData.subject}</h3><p><strong>Department:</strong> IT | <strong>Category:</strong> ${ticketData.category} | <strong>Priority:</strong> ${ticketData.priority}${ticketData.deviceAssetTag ? ` | <strong>Asset Tag:</strong> ${ticketData.deviceAssetTag}` : ''}${ticketData.employeeName ? ` | <strong>Target User:</strong> ${ticketData.employeeName}` : ''}</p><div>${ticketData.description}</div>`;
+    if (isItOfficer) {
+      toast.error('Only IT Administrator can create tickets on behalf of employees.');
+      return;
+    }
+    const fullIssue = `<h3>${ticketData.subject}</h3><p><strong>Department:</strong> IT | <strong>Category:</strong> ${ticketData.category} | <strong>Priority:</strong> ${ticketData.priority}${ticketData.deviceAssetTag ? ` | <strong>Asset Tag:</strong> ${ticketData.deviceAssetTag}` : ''}${ticketData.employeeName ? ` | <strong>Target User:</strong> ${ticketData.employeeName}` : ''}${ticketData.assignedTo ? ` | <strong>Assigned To:</strong> ${ticketData.assignedTo}` : ''}</p><div>${ticketData.description}</div>`;
 
     let newRawId = Date.now();
     try {
@@ -426,6 +546,7 @@ export default function ItAdminPage() {
       subject: ticketData.subject,
       description: fullIssue,
       requester: ticketData.employeeName || sessionUser?.name || 'Employee',
+      assignedTo: ticketData.assignedTo || '',
       email: '',
       deviceTag: ticketData.deviceAssetTag || '',
       createdDate: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
@@ -486,7 +607,7 @@ export default function ItAdminPage() {
   }, [tickets, statusFilter, priorityFilter, categoryFilter, searchQuery]);
 
   return (
-    <div className="flex h-screen bg-[#f8fafc] text-slate-800 font-sans overflow-hidden">
+    <div className="flex h-screen bg-[#F3F4F6] text-slate-800 font-sans overflow-hidden">
       {/* 1. Sidebar with active tab */}
       <Sidebar activeTab="it-admin" />
 
@@ -495,64 +616,186 @@ export default function ItAdminPage() {
         <TopNavbar />
 
         <main className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 space-y-6">
-          {/* HEADER BANNER - Soft light gradient, no harsh border */}
-          <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-[#FFEDD5]/50 rounded-3xl p-6 sm:p-7 border border-orange-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-white shadow-2xs flex items-center justify-center text-orange-600 shrink-0">
-                <Laptop size={24} />
+          {/* HEADER BANNER + KPI CARDS IN ONE ORANGE HERO CONTAINER */}
+          <div className="bg-[#FDF1E6] rounded-3xl p-5 sm:p-6 border border-[#F5D5B8] shadow-sm space-y-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-white shadow-xs flex items-center justify-center text-[#F28C28] border border-[#F5D5B8] shrink-0">
+                  <Laptop size={24} />
+                </div>
+                <h1 className="text-xl sm:text-2xl font-black text-[#0F172A] tracking-tight">
+                  {activeTab === 'dashboard'
+                    ? 'IT Dashboard'
+                    : activeTab === 'employees'
+                    ? 'Employee Equipment Custody'
+                    : activeTab === 'inventory'
+                    ? 'Hardware & Office Inventory'
+                    : 'IT Helpdesk & Ticket Queue'}
+                </h1>
               </div>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                {activeTab === 'employees'
-                  ? 'Employee Equipment Custody'
-                  : activeTab === 'inventory'
-                  ? 'Hardware & Office Inventory'
-                  : 'IT Helpdesk & Ticket Queue'}
-              </h1>
-            </div>
 
-            <div className="flex items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={loadItData}
-                disabled={isLoading}
-                className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 shadow-2xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
-                <span>Refresh</span>
-              </button>
-              {activeTab === 'tickets' ? (
+              <div className="flex items-center gap-3 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setIsCreateModalOpen(true)}
-                  className="px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-xs font-bold text-white shadow-xs transition-all flex items-center gap-2 cursor-pointer"
+                  onClick={loadItData}
+                  disabled={isLoading}
+                  className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-xs font-bold text-slate-900 shadow-xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
-                  <Plus size={15} />
-                  <span>Raise IT Ticket</span>
+                  <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
+                  <span>Refresh</span>
                 </button>
-              ) : (
+                {activeTab === 'tickets' ? (
+                  !isItOfficer && (
+                    <button
+                      type="button"
+                      onClick={() => setIsCreateModalOpen(true)}
+                      className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white shadow-xs transition-all flex items-center gap-2 cursor-pointer"
+                    >
+                      <Plus size={15} />
+                      <span>Create Ticket for User</span>
+                    </button>
+                  )
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openAddModalForCategory('Laptop')}
+                    className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white shadow-xs transition-all flex items-center gap-2 cursor-pointer"
+                  >
+                    <Plus size={15} />
+                    <span>Add Hardware Product</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {activeTab === 'dashboard' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <button
                   type="button"
-                  onClick={() => openAddModalForCategory('Laptop')}
-                  className="px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-xs font-bold text-white shadow-xs transition-all flex items-center gap-2 cursor-pointer"
+                  onClick={() => setSearchParams({ tab: 'tickets' })}
+                  className="bg-white rounded-2xl border border-[#E5E7EB] hover:border-slate-400 p-5 shadow-2xs text-left transition-all cursor-pointer flex flex-col justify-between"
                 >
-                  <Plus size={15} />
-                  <span>Add Hardware Product</span>
+                  <div className="flex items-center justify-between text-[11px] font-black text-[#0F172A] uppercase tracking-wider">
+                    <span>Open IT Tickets</span>
+                    <Laptop size={16} />
+                  </div>
+                  <div className="text-3xl font-black text-[#0F172A] mt-2">{metrics.open}</div>
+                  <p className="text-xs text-[#0F172A] mt-1">
+                    {metrics.total} total • {metrics.resolved} resolved
+                  </p>
                 </button>
-              )}
-            </div>
-          </div>
 
-          {activeTab === 'employees' ? (
-            <ItEmployeeEquipmentView
-              employees={effectiveEmployees}
-              inventoryItems={inventoryItems}
-              onInventoryUpdated={reloadInventory}
-              initialTarget={initialEmpTarget}
-              onClearInitialTarget={handleClearInitialTarget}
-            />
-          ) : activeTab === 'tickets' ? (
-            <>
-              {/* TELEMETRY METRIC CARDS (4 Distinct Pastel Cards) */}
+                <button
+                  type="button"
+                  onClick={() => setSearchParams({ tab: 'inventory' })}
+                  className="bg-white rounded-2xl border border-[#E5E7EB] hover:border-slate-400 p-5 shadow-2xs text-left transition-all cursor-pointer flex flex-col justify-between"
+                >
+                  <div className="flex items-center justify-between text-[11px] font-black text-[#0F172A] uppercase tracking-wider">
+                    <span>Hardware Inventory</span>
+                    <Boxes size={16} />
+                  </div>
+                  <div className="text-3xl font-black text-[#0F172A] mt-2">{inventoryStats.total}</div>
+                  <p className="text-xs text-[#0F172A] mt-1">
+                    {inventoryStats.available} available • {inventoryStats.assigned} assigned
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSearchParams({ tab: 'employees' })}
+                  className="bg-white rounded-2xl border border-[#E5E7EB] hover:border-slate-400 p-5 shadow-2xs text-left transition-all cursor-pointer flex flex-col justify-between"
+                >
+                  <div className="flex items-center justify-between text-[11px] font-black text-[#0F172A] uppercase tracking-wider">
+                    <span>Staff Equipped</span>
+                    <UserCheck size={16} />
+                  </div>
+                  <div className="text-3xl font-black text-[#0F172A] mt-2">
+                    {new Set(inventoryItems.filter((i) => i.status === 'assigned' && i.assignedTo?.name).map((i) => i.assignedTo.name)).size}
+                  </div>
+                  <p className="text-xs text-[#0F172A] mt-1">
+                    {effectiveEmployees.length} active employees
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSearchParams({ tab: 'inventory' })}
+                  className="bg-white rounded-2xl border border-[#E5E7EB] hover:border-slate-400 p-5 shadow-2xs text-left transition-all cursor-pointer flex flex-col justify-between"
+                >
+                  <div className="flex items-center justify-between text-[11px] font-black text-[#0F172A] uppercase tracking-wider">
+                    <span>Onboarding Queue</span>
+                    <ShieldAlert size={16} />
+                  </div>
+                  <div className="text-3xl font-black text-[#0F172A] mt-2">{hardwareAlerts.length}</div>
+                  <p className="text-xs text-[#0F172A] mt-1">
+                    {metrics.closed} closed IT tickets
+                  </p>
+                </button>
+              </div>
+            )}
+
+            {activeTab === 'inventory' && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {/* 1. Total Products */}
+                <button
+                  type="button"
+                  onClick={() => setInventoryStatusFilter('ALL')}
+                  className={`bg-white rounded-2xl border p-5 shadow-2xs text-left transition-all cursor-pointer ${
+                    inventoryStatusFilter === 'ALL'
+                      ? 'border-orange-500 ring-2 ring-orange-200'
+                      : 'border-orange-200/80 hover:border-orange-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[11px] font-black text-orange-700 uppercase tracking-wider">
+                    <span>Total Products</span>
+                    <Boxes size={16} className="text-orange-600" />
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-2">
+                    {inventoryStats.total}
+                  </div>
+                </button>
+
+                {/* 2. Assigned Products */}
+                <button
+                  type="button"
+                  onClick={() => setInventoryStatusFilter('assigned')}
+                  className={`bg-white rounded-2xl border p-5 shadow-2xs text-left transition-all cursor-pointer ${
+                    inventoryStatusFilter === 'assigned'
+                      ? 'border-orange-500 ring-2 ring-orange-200'
+                      : 'border-orange-200/80 hover:border-orange-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[11px] font-black text-orange-700 uppercase tracking-wider">
+                    <span>Assigned Products</span>
+                    <UserCheck size={16} className="text-orange-600" />
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-2">
+                    {inventoryStats.assigned}
+                  </div>
+                </button>
+
+                {/* 3. Available Products */}
+                <button
+                  type="button"
+                  onClick={() => setInventoryStatusFilter('in_stock')}
+                  className={`bg-white rounded-2xl border p-5 shadow-2xs text-left transition-all cursor-pointer ${
+                    inventoryStatusFilter === 'in_stock'
+                      ? 'border-orange-500 ring-2 ring-orange-200'
+                      : 'border-orange-200/80 hover:border-orange-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[11px] font-black text-orange-700 uppercase tracking-wider">
+                    <span>Available Products</span>
+                    <CheckCircle2 size={16} className="text-orange-600" />
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-2">
+                    {inventoryStats.available}
+                  </div>
+                </button>
+              </div>
+            )}
+
+            {activeTab === 'tickets' && (
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* 1. Total IT Tickets */}
                 <div
@@ -560,7 +803,7 @@ export default function ItAdminPage() {
                   className={`p-4 rounded-2xl bg-white border transition-all cursor-pointer shadow-2xs flex flex-col justify-between ${
                     statusFilter === 'ALL'
                       ? 'border-orange-500 ring-2 ring-orange-200 font-black'
-                      : 'border-slate-200/90 hover:border-orange-300'
+                      : 'border-orange-200/80 hover:border-orange-300'
                   }`}
                 >
                   <div className="flex items-center justify-between text-[11px] font-black text-orange-700 uppercase tracking-wider">
@@ -578,7 +821,7 @@ export default function ItAdminPage() {
                   className={`p-4 rounded-2xl bg-white border transition-all cursor-pointer shadow-2xs flex flex-col justify-between ${
                     statusFilter === 'Open'
                       ? 'border-orange-500 ring-2 ring-orange-200 font-black'
-                      : 'border-slate-200/90 hover:border-orange-300'
+                      : 'border-orange-200/80 hover:border-orange-300'
                   }`}
                 >
                   <div className="flex items-center justify-between text-[11px] font-black text-orange-700 uppercase tracking-wider">
@@ -599,7 +842,7 @@ export default function ItAdminPage() {
                   className={`p-4 rounded-2xl bg-white border transition-all cursor-pointer shadow-2xs flex flex-col justify-between ${
                     statusFilter === 'Resolved'
                       ? 'border-orange-500 ring-2 ring-orange-200 font-black'
-                      : 'border-slate-200/90 hover:border-orange-300'
+                      : 'border-orange-200/80 hover:border-orange-300'
                   }`}
                 >
                   <div className="flex items-center justify-between text-[11px] font-black text-orange-700 uppercase tracking-wider">
@@ -620,7 +863,7 @@ export default function ItAdminPage() {
                   className={`p-4 rounded-2xl bg-white border transition-all cursor-pointer shadow-2xs flex flex-col justify-between ${
                     statusFilter === 'Closed'
                       ? 'border-orange-500 ring-2 ring-orange-200 font-black'
-                      : 'border-slate-200/90 hover:border-orange-300'
+                      : 'border-orange-200/80 hover:border-orange-300'
                   }`}
                 >
                   <div className="flex items-center justify-between text-[11px] font-black text-orange-700 uppercase tracking-wider">
@@ -635,6 +878,51 @@ export default function ItAdminPage() {
                   </div>
                 </div>
               </div>
+            )}
+          </div>
+
+          {activeTab === 'dashboard' ? (
+            <ItDashboardTab
+              tickets={tickets}
+              inventoryItems={inventoryItems}
+              employees={effectiveEmployees}
+              hardwareAlerts={hardwareAlerts}
+              isItOfficer={isItOfficer}
+              onOpenTab={(tabId) => setSearchParams({ tab: tabId })}
+              onOpenTicketModal={() => setIsCreateModalOpen(true)}
+              onSelectTicket={(t) => setSelectedTicket(t)}
+              onOpenAddAssetModal={(catId) => openAddModalForCategory(catId)}
+              onSelectAlertEmployee={(alert) => {
+                const targetName = alert.metadata?.employeeName || '';
+                const targetEmail = alert.metadata?.email || '';
+                const targetId = alert.metadata?.employeeId || '';
+                setSearchParams({
+                  tab: 'employees',
+                  ...(targetName ? { assignEmpName: targetName } : {}),
+                  ...(targetEmail ? { assignEmpEmail: targetEmail } : {}),
+                  ...(targetId ? { assignEmpId: targetId } : {}),
+                  action: 'assign',
+                });
+              }}
+              onSelectEmployeeCustody={(row) => {
+                setSearchParams({
+                  tab: 'employees',
+                  ...(row.name ? { assignEmpName: row.name } : {}),
+                  ...(row.email ? { assignEmpEmail: row.email } : {}),
+                  ...(row.id ? { assignEmpId: String(row.id) } : {}),
+                });
+              }}
+            />
+          ) : activeTab === 'employees' ? (
+            <ItEmployeeEquipmentView
+              employees={effectiveEmployees}
+              inventoryItems={inventoryItems}
+              onInventoryUpdated={reloadInventory}
+              initialTarget={initialEmpTarget}
+              onClearInitialTarget={handleClearInitialTarget}
+            />
+          ) : activeTab === 'tickets' ? (
+            <>
 
           {/* FILTER BAR - Active pill in dark color, inactive in light color */}
           <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -734,6 +1022,7 @@ export default function ItAdminPage() {
                   <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                     <th className="py-3 px-4">Ticket ID &amp; Subject</th>
                     <th className="py-3 px-4">Requester</th>
+                    <th className="py-3 px-4">Assigned Officer</th>
                     <th className="py-3 px-4">Category / Device</th>
                     <th className="py-3 px-4">Priority</th>
                     <th className="py-3 px-4">Status</th>
@@ -744,7 +1033,7 @@ export default function ItAdminPage() {
                 <tbody className="divide-y divide-slate-100 text-xs">
                   {isLoading ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-slate-400">
+                      <td colSpan={8} className="py-12 text-center text-slate-400">
                         <div className="flex flex-col items-center justify-center gap-2">
                           <div className="w-7 h-7 border-3 border-orange-600 border-t-transparent rounded-full animate-spin" />
                           <span className="text-xs font-semibold">Loading IT tickets from Odoo...</span>
@@ -753,7 +1042,7 @@ export default function ItAdminPage() {
                     </tr>
                   ) : filteredTickets.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-slate-400">
+                      <td colSpan={8} className="py-12 text-center text-slate-400">
                         <div className="flex flex-col items-center justify-center gap-1.5">
                           <Laptop size={28} className="text-slate-300" />
                           <span className="text-xs font-bold text-slate-600">No IT tickets match the criteria</span>
@@ -808,6 +1097,34 @@ export default function ItAdminPage() {
                             </div>
                             <span className="truncate">{ticket.requester}</span>
                           </div>
+                        </td>
+
+                        {/* 3. Assigned IT Officer */}
+                        <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
+                          {!isItOfficer ? (
+                            <select
+                              value={ticket.assignedTo || ''}
+                              onChange={(e) => handleAssignTicket(ticket, e.target.value)}
+                              className="text-[11px] font-semibold text-slate-800 bg-slate-50 hover:bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-hidden focus:border-orange-400 cursor-pointer max-w-[140px]"
+                            >
+                              <option value="">Unassigned</option>
+                              {itOfficers.map((off) => (
+                                <option key={off.id || off.name} value={off.name}>
+                                  {off.name}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                                ticket.assignedTo
+                                  ? 'bg-orange-50 text-orange-700 border-orange-200'
+                                  : 'bg-slate-100 text-slate-500 border-slate-200'
+                              }`}
+                            >
+                              {ticket.assignedTo || 'Unassigned'}
+                            </span>
+                          )}
                         </td>
 
                         {/* 3. Category / Device */}
@@ -900,27 +1217,12 @@ export default function ItAdminPage() {
                             {/* Quick Action: Close */}
                             <button
                               type="button"
-                              disabled={isItOfficer}
-                              title={
-                                isItOfficer
-                                  ? 'Permanent ticket closure is reserved for IT Administrator'
-                                  : 'Provide permanent solution and close ticket'
-                              }
-                              onClick={() => {
-                                if (isItOfficer) {
-                                  toast.error(
-                                    'Only IT Administrator can permanently close tickets. You can Resolve this ticket for verification.'
-                                  );
-                                  return;
-                                }
-                                handleQuickAction(ticket, 'close');
-                              }}
-                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
-                                isItOfficer
-                                  ? 'opacity-40 cursor-not-allowed bg-slate-100 text-slate-400 border border-slate-200'
-                                  : ticket.status === 'Closed'
-                                  ? 'bg-orange-100 text-orange-800 border border-orange-300 cursor-pointer'
-                                  : 'bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-800 border border-slate-200 cursor-pointer'
+                              title="Provide permanent solution and close ticket"
+                              onClick={() => handleQuickAction(ticket, 'close')}
+                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                                ticket.status === 'Closed'
+                                  ? 'bg-orange-100 text-orange-800 border border-orange-300'
+                                  : 'bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-800 border border-slate-200'
                               }`}
                             >
                               Close
@@ -953,6 +1255,8 @@ export default function ItAdminPage() {
         <ItHardwareCatalogView
           inventoryItems={inventoryItems}
           hardwareAlerts={hardwareAlerts}
+          statusFilter={inventoryStatusFilter}
+          onChangeStatusFilter={setInventoryStatusFilter}
           onSelectAlertEmployee={(alert) => {
             const targetName = alert.metadata?.employeeName || '';
             const targetEmail = alert.metadata?.email || '';
@@ -981,7 +1285,7 @@ export default function ItAdminPage() {
   {isAddAssetModalOpen && (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-150 overscroll-contain">
       <div className="bg-white rounded-3xl border border-slate-200/90 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
-        <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-white p-5 border-b border-orange-100 flex items-center justify-between shrink-0">
+        <div className="bg-[#F8FAFC] p-5 border-b border-orange-100 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200 shadow-2xs flex items-center justify-center text-orange-600 font-bold">
               <Boxes size={20} />
@@ -1014,7 +1318,7 @@ export default function ItAdminPage() {
                   <button
                     key={cat.id}
                     type="button"
-                    onClick={() => setNewAssetForm({ ...newAssetForm, category: cat.id })}
+                    onClick={() => setNewAssetForm({ ...newAssetForm, category: cat.id, specFields: {} })}
                     className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                       isSelected
                         ? 'bg-orange-50 border-orange-500 text-slate-900 ring-2 ring-orange-500/20 shadow-2xs'
@@ -1103,15 +1407,32 @@ export default function ItAdminPage() {
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Specifications</label>
-              <input
-                type="text"
-                placeholder="e.g. Apple M2 Pro • 32GB Unified RAM • 512GB SSD"
-                value={newAssetForm.specifications}
-                onChange={(e) => setNewAssetForm({ ...newAssetForm, specifications: e.target.value })}
-                className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-hidden focus:bg-white focus:border-orange-400"
-              />
+            <div className="pt-2 border-t border-slate-100 space-y-3">
+              <div className="text-xs font-black text-slate-800 uppercase tracking-wider">
+                3. Specifications (One by One)
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {(CATEGORY_SPEC_FIELDS[newAssetForm.category] || CATEGORY_SPEC_FIELDS.Accessory).map((field) => (
+                  <div key={field.key} className={field.fullWidth ? 'sm:col-span-2' : ''}>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">{field.label}</label>
+                    <input
+                      type="text"
+                      placeholder={field.placeholder}
+                      value={newAssetForm.specFields?.[field.key] || ''}
+                      onChange={(e) =>
+                        setNewAssetForm({
+                          ...newAssetForm,
+                          specFields: {
+                            ...(newAssetForm.specFields || {}),
+                            [field.key]: e.target.value,
+                          },
+                        })
+                      }
+                      className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-hidden focus:bg-white focus:border-orange-400"
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -1139,7 +1460,7 @@ export default function ItAdminPage() {
   {assigningItem && (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-150 overscroll-contain">
       <div className="bg-white rounded-3xl border border-slate-200/90 shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-150">
-        <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-white p-5 border-b border-orange-100 flex items-center justify-between">
+        <div className="bg-[#F8FAFC] p-5 border-b border-orange-100 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200 shadow-2xs flex items-center justify-center text-orange-600 font-bold">
               <UserCheck size={20} />
@@ -1217,12 +1538,13 @@ export default function ItAdminPage() {
         />
       )}
 
-      {/* CREATE IT TICKET MODAL */}
-      {isCreateModalOpen && (
+      {/* CREATE IT TICKET MODAL (IT Administrator only) */}
+      {!isItOfficer && isCreateModalOpen && (
         <ItCreateTicketModal
           isOpen={isCreateModalOpen}
           onClose={() => setIsCreateModalOpen(false)}
-          employees={employees}
+          employees={effectiveEmployees}
+          itOfficers={itOfficers}
           onSubmitTicket={handleCreateTicket}
         />
       )}

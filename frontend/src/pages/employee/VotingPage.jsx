@@ -57,7 +57,7 @@ export default function VotingPage() {
   const totalVotesCount = poll?.totalVotes || 0;
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800">
+    <div className="min-h-screen bg-[#F3F4F6] flex text-slate-800">
       <Sidebar activeTab="polls" />
 
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
@@ -65,10 +65,10 @@ export default function VotingPage() {
 
         <main className="flex-1 p-5 md:p-6 overflow-y-auto">
           <div className="max-w-[1360px] mx-auto space-y-5">
-            {/* 1. Header Banner */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            {/* 1. Header Banner (#FDF1E6 Main Component) */}
+            <div className="bg-[#FDF1E6] p-5 sm:p-6 rounded-3xl border border-[#F5D5B8] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 border border-orange-100">
+                <div className="w-10 h-10 rounded-xl bg-white text-[#F28C28] flex items-center justify-center shrink-0 border border-[#F5D5B8]">
                   <Megaphone size={20} />
                 </div>
                 <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">
@@ -77,19 +77,19 @@ export default function VotingPage() {
               </div>
 
               {/* Filter Tabs (Office Polls vs Announcements only - no 'all') */}
-              <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/80 text-xs font-semibold self-start sm:self-auto">
+              <div className="flex items-center gap-1.5 p-1 bg-white rounded-xl border border-[#E2E8F0] text-xs font-semibold self-start sm:self-auto">
                 <button
                   type="button"
                   onClick={() => setActiveFilter('polls')}
                   className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
                     activeFilter === 'polls'
-                      ? 'bg-white text-slate-900 font-bold shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800'
+                      ? 'bg-[#0F172A] text-white font-bold shadow-xs'
+                      : 'bg-white text-[#0F172A] hover:bg-slate-50'
                   }`}
                 >
                   <span>Office Polls</span>
                   {officePolls.length > 0 && (
-                    <span className="w-4 h-4 rounded-full bg-orange-600 text-white text-[10px] flex items-center justify-center font-bold">
+                    <span className="w-4 h-4 rounded-full bg-[#F28C28] text-white text-[10px] flex items-center justify-center font-bold">
                       {officePolls.length}
                     </span>
                   )}
@@ -99,13 +99,13 @@ export default function VotingPage() {
                   onClick={() => setActiveFilter('announcements')}
                   className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
                     activeFilter === 'announcements'
-                      ? 'bg-white text-slate-900 font-bold shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800'
+                      ? 'bg-[#0F172A] text-white font-bold shadow-xs'
+                      : 'bg-white text-[#0F172A] hover:bg-slate-50'
                   }`}
                 >
                   <span>Announcements</span>
                   {announcements.length > 0 && (
-                    <span className="w-4 h-4 rounded-full bg-orange-600 text-white text-[10px] flex items-center justify-center font-bold">
+                    <span className="w-4 h-4 rounded-full bg-[#F28C28] text-white text-[10px] flex items-center justify-center font-bold">
                       {announcements.length}
                     </span>
                   )}
@@ -203,22 +203,61 @@ export default function VotingPage() {
                   </div>
 
                   {/* Voting Participation Summary Card */}
-                  <div className="lg:col-span-6 bg-white rounded-2xl border border-orange-200/80 p-6 shadow-xs bg-gradient-to-br from-[#FFF7ED]/70 via-white to-white flex flex-col justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-orange-600 animate-pulse"></span>
-                      <h3 className="text-xs font-bold text-slate-900 tracking-tight uppercase">
-                        Poll Summary
-                      </h3>
+                  <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs flex flex-col justify-between gap-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#F28C28] animate-pulse"></span>
+                        <h3 className="text-xs font-bold text-slate-900 tracking-tight uppercase">
+                          Poll Summary &amp; Live Graph
+                        </h3>
+                      </div>
+                      <span className="text-[11px] font-bold text-slate-600">
+                        {poll?.title || 'Active Office Poll'}
+                      </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-slate-100">
+                    {/* Visual Vote Breakdown Chart */}
+                    <div className="space-y-3 my-auto py-2">
+                      {Array.isArray(poll?.options) && poll.options.length > 0 ? (
+                        poll.options.map((opt) => {
+                          const pct = Number(opt.percentage || 0);
+                          return (
+                            <div key={opt.id || opt.letter} className="space-y-1.5">
+                              <div className="flex items-center justify-between text-xs">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="w-5 h-5 rounded-md bg-slate-100 border border-slate-200 text-slate-900 font-black text-[10px] flex items-center justify-center shrink-0">
+                                    {opt.letter}
+                                  </span>
+                                  <span className="font-semibold text-slate-900 truncate">{opt.text}</span>
+                                </div>
+                                <span className="font-bold text-slate-900 shrink-0 ml-2">
+                                  {opt.votes || 0} {opt.votes === 1 ? 'vote' : 'votes'} ({pct}%)
+                                </span>
+                              </div>
+                              <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-[#0F172A] transition-all duration-500"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <div className="py-6 text-center text-xs text-slate-500">
+                          No active poll options available to chart.
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100">
                       <div>
                         <span className="text-[10px] font-bold text-slate-400 uppercase block">Total Open Polls</span>
                         <span className="text-xl font-black text-slate-900">{officePolls.length} Active</span>
                       </div>
                       <div>
                         <span className="text-[10px] font-bold text-slate-400 uppercase block">Active Votes</span>
-                        <span className="text-xl font-black text-orange-600">{totalVotesCount} Cast</span>
+                        <span className="text-xl font-black text-slate-900">{totalVotesCount} Cast</span>
                       </div>
                     </div>
                   </div>

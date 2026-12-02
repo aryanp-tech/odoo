@@ -36,7 +36,7 @@ export default function KpiMetricCards({
       {/* Card 1: Attendance Report (Clean White + Company Orange Accent) */}
       <div 
         onClick={() => navigate('/attendance')}
-        className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs hover:border-orange-300 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
+        className="bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-xs hover:border-orange-300 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
       >
         <div>
           {/* Header Row */}
@@ -78,7 +78,7 @@ export default function KpiMetricCards({
       {/* Card 2: Leave Balance (Live Available Leaves) */}
       <div 
         onClick={() => navigate('/leaves')}
-        className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs hover:border-orange-300 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
+        className="bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-xs hover:border-orange-300 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
       >
         <div>
           {/* Header Row */}
@@ -122,7 +122,7 @@ export default function KpiMetricCards({
       {/* Card 3: Project Timesheets (Clean White + Light Orange Accent) */}
       <div 
         onClick={() => navigate('/timesheets')}
-        className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs hover:border-orange-300 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
+        className="bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-xs hover:border-orange-300 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
       >
         <div>
           {/* Header Row */}

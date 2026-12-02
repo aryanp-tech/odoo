@@ -49,7 +49,7 @@ export default function EmployeeManagementPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-[#F3F4F6] flex text-slate-800 font-sans antialiased">
       {/* 1. Sidebar */}
       <Sidebar activeTab="admin-employees" />
 
@@ -58,8 +58,8 @@ export default function EmployeeManagementPage() {
         <TopNavbar />
 
         <main className="flex-1 p-5 md:p-8 max-w-7xl w-full mx-auto space-y-6">
-          {/* Top Breadcrumb & Actions */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Top Breadcrumb & Actions (#FDF1E6 Main Component) */}
+          <div className="bg-[#FDF1E6] rounded-3xl border border-[#F5D5B8] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
             <div>
               <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5 mb-1">
                 <button

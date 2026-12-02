@@ -87,7 +87,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800 flex flex-col justify-between font-sans antialiased">
+    <div className="min-h-screen bg-[#F3F4F6] text-slate-800 flex flex-col justify-between font-sans antialiased">
       {/* 1. Header Navigation Bar */}
       <header className="h-16 bg-[#0F172A] border-b border-slate-800 px-6 sm:px-10 flex items-center justify-between shadow-xs sticky top-0 z-20">
         <div className="flex items-center">

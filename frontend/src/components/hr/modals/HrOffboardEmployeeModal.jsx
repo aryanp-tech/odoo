@@ -211,7 +211,7 @@ export default function HrOffboardEmployeeModal({
                 onClick={() => setOffboardType('termination')}
                 className={`p-3.5 rounded-2xl border text-left cursor-pointer transition-all ${
                   offboardType === 'termination'
-                    ? 'border-slate-300 bg-[#F8FAFC] text-slate-900 font-bold shadow-xs'
+                    ? 'border-slate-300 bg-[#F3F4F6] text-slate-900 font-bold shadow-xs'
                     : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
                 }`}
               >

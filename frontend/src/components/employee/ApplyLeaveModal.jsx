@@ -119,7 +119,7 @@ export default function ApplyLeaveModal({ isOpen, onClose }) {
               name="leaveType"
               value={formData.leaveType}
               onChange={handleChange}
-              className="w-full bg-[#f8fafc] text-xs font-semibold text-slate-800 rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none transition-all cursor-pointer"
+              className="w-full bg-[#F3F4F6] text-xs font-semibold text-slate-800 rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none transition-all cursor-pointer"
             >
               {leaveTypes.length > 0 ? (
                 leaveTypes.map((type) => (
@@ -150,7 +150,7 @@ export default function ApplyLeaveModal({ isOpen, onClose }) {
                 value={formData.startDate}
                 onChange={handleChange}
                 required
-                className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none"
+                className="w-full bg-[#F3F4F6] text-xs font-medium text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none"
               />
             </div>
             <div>
@@ -163,7 +163,7 @@ export default function ApplyLeaveModal({ isOpen, onClose }) {
                 value={formData.endDate}
                 onChange={handleChange}
                 required
-                className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none"
+                className="w-full bg-[#F3F4F6] text-xs font-medium text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none"
               />
             </div>
           </div>
@@ -181,7 +181,7 @@ export default function ApplyLeaveModal({ isOpen, onClose }) {
               value={formData.days}
               onChange={handleChange}
               required
-              className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none"
+              className="w-full bg-[#F3F4F6] text-xs font-medium text-slate-800 rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none"
             />
           </div>
 
@@ -196,7 +196,7 @@ export default function ApplyLeaveModal({ isOpen, onClose }) {
               value={formData.reason}
               onChange={handleChange}
               placeholder="Provide context for your leave request..."
-              className="w-full bg-[#f8fafc] text-xs font-medium text-slate-800 placeholder:text-slate-400 rounded-xl p-3 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none resize-none"
+              className="w-full bg-[#F3F4F6] text-xs font-medium text-slate-800 placeholder:text-slate-400 rounded-xl p-3 border border-slate-200 focus:border-orange-500 focus:ring-3 focus:ring-orange-100 outline-none resize-none"
             />
           </div>
 

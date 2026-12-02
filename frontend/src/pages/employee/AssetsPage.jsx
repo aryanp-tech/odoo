@@ -123,7 +123,7 @@ export default function AssetsPage() {
   }, [loadAllAssignedEquipment]);
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800">
+    <div className="min-h-screen bg-[#F3F4F6] flex text-slate-800">
       {/* 1. Left Sidebar */}
       <Sidebar activeTab="assets" />
 
@@ -133,10 +133,12 @@ export default function AssetsPage() {
 
         <main className="flex-1 p-5 md:p-6 overflow-y-auto">
           <div className="max-w-[1360px] mx-auto space-y-5">
-            {/* Page Header */}
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-              My Office Equipment
-            </h1>
+            {/* Hero Wrapper (#FDF1E6 Main Component) */}
+            <div className="bg-[#FDF1E6] rounded-3xl border border-[#F5D5B8] p-5 sm:p-6 space-y-5 shadow-xs">
+              {/* Page Header */}
+              <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+                My Office Equipment
+              </h1>
 
             {/* Top 3 Summary Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -167,6 +169,7 @@ export default function AssetsPage() {
                   {equipmentList.length > 0 ? 'IT Managed' : 'None'}
                 </div>
               </div>
+            </div>
             </div>
 
             {/* Spacious 3-Column Equipment Cards Grid */}

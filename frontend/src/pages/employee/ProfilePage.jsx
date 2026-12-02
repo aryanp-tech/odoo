@@ -10,6 +10,7 @@ import TopNavbar from '../../components/layout/TopNavbar';
 import { getStoredSession, saveSession } from '../../services/authService';
 import { callOdooKw, apiSlice } from '../../services/api/apiSlice';
 import {
+  getAllEmployees,
   getOnboardingRecords,
   updateOnboardingRecord,
 } from '../../services/employeeService';
@@ -47,6 +48,16 @@ export default function ProfilePage() {
   const [previewDoc, setPreviewDoc] = useState(null);
 
   // Live profile data matching Odoo 14 employee form view
+  const initialLocalEmp = getAllEmployees().find(
+    (l) =>
+      (sessionUser?.email && (l.email || '').toLowerCase() === sessionUser.email.toLowerCase()) ||
+      (sessionUser?.employee_id && String(l.employee_id) === String(sessionUser.employee_id))
+  );
+  const initialManager =
+    initialLocalEmp?.manager && initialLocalEmp.manager !== 'Leadership Board'
+      ? initialLocalEmp.manager
+      : 'Unassigned (HR / Leadership)';
+
   const [profile, setProfile] = useState({
     photo: sessionUser?.photo || '',
     workMobile: '',
@@ -54,7 +65,7 @@ export default function ProfilePage() {
     workEmail: sessionUser?.email || '',
     workingType: 'Hybrid (Full-Time)',
     department: sessionUser?.department || 'Engineering & Cloud Systems',
-    manager: 'Leadership Board',
+    manager: initialManager,
     coach: 'Leadership Board',
     readOnly: true,
     probation: false,
@@ -71,8 +82,7 @@ export default function ProfilePage() {
     workLocation: '',
 
     // Approvers (exact from Odoo 14)
-    timeOffApprover: 'Divyang Parmar',
-    expenseApprover: 'Divyang Parmar',
+    timeOffApprover: initialManager,
 
     // Schedule (exact from Odoo 14)
     workingSchedule: 'Standard 40 hours/week',
@@ -180,8 +190,8 @@ export default function ProfilePage() {
         const stored = getStoredSession();
         const empId = stored.employee_id || 3;
 
-        // 1. Fetch real hr.employee record
-        const empRecords = await callOdooKw('hr.employee', 'search_read', [[['id', '=', empId]]], {
+        // 1. Fetch core hr.employee fields first (always safe across all user roles)
+        let empRecords = await callOdooKw('hr.employee', 'search_read', [[['id', '=', empId]]], {
           fields: [
             'id',
             'name',
@@ -193,38 +203,53 @@ export default function ProfilePage() {
             'work_location',
             'parent_id',
             'coach_id',
-            'working_type',
-            'probabtion',
-            'mentor_id',
-            'lead_id',
-            'pf_account',
-            'uan',
-            'pan_no',
-            'identification_id',
-            'barcode',
-            'emergency_contact',
-            'emergency_phone',
-            'pin',
-            'blood_group',
-            'aadhar_no',
-            'gender',
-            'marital',
-            'birthday',
-            'passport_id',
-            'country_id',
-            'place_of_birth',
-            'country_of_birth',
-            'children',
-            'visa_no',
-            'permit_no',
-            'visa_expire',
-            'certificate',
-            'study_field',
-            'study_school',
-            'km_home_work',
-            'bank_account_id',
           ],
         });
+
+        // 1b. Best-effort fetch of extended custom hr.employee fields
+        if (Array.isArray(empRecords) && empRecords.length > 0) {
+          try {
+            const extraRecords = await callOdooKw('hr.employee', 'search_read', [[['id', '=', empId]]], {
+              fields: [
+                'working_type',
+                'probabtion',
+                'mentor_id',
+                'lead_id',
+                'pf_account',
+                'uan',
+                'pan_no',
+                'identification_id',
+                'barcode',
+                'emergency_contact',
+                'emergency_phone',
+                'pin',
+                'blood_group',
+                'aadhar_no',
+                'gender',
+                'marital',
+                'birthday',
+                'passport_id',
+                'country_id',
+                'place_of_birth',
+                'country_of_birth',
+                'children',
+                'visa_no',
+                'permit_no',
+                'visa_expire',
+                'certificate',
+                'study_field',
+                'study_school',
+                'km_home_work',
+                'bank_account_id',
+              ],
+            });
+            if (Array.isArray(extraRecords) && extraRecords.length > 0) {
+              empRecords = [{ ...empRecords[0], ...extraRecords[0] }];
+            }
+          } catch (extraErr) {
+            console.warn('Extended hr.employee fields skipped:', extraErr);
+          }
+        }
 
         if (Array.isArray(empRecords) && empRecords.length > 0) {
           const emp = empRecords[0];
@@ -236,6 +261,17 @@ export default function ProfilePage() {
             // ignore
           }
 
+          const localMatch = getAllEmployees().find(
+            (l) =>
+              (stored.email && (l.email || '').toLowerCase() === stored.email.toLowerCase()) ||
+              (emp.id && String(l.employee_id) === String(emp.id))
+          );
+          const resolvedManager = Array.isArray(emp.parent_id)
+            ? emp.parent_id[1]
+            : (localMatch?.manager && localMatch.manager !== 'Leadership Board'
+                ? localMatch.manager
+                : 'Unassigned (HR / Leadership)');
+
           const loaded = {
             photo: stored.photo || '',
             workMobile: emp.mobile_phone || '',
@@ -243,7 +279,7 @@ export default function ProfilePage() {
             workEmail: emp.work_email || stored.email || '',
             workingType: emp.working_type || 'Hybrid (Full-Time)',
             department: Array.isArray(emp.department_id) ? emp.department_id[1] : (stored.department || 'Engineering & Cloud Systems'),
-            manager: Array.isArray(emp.parent_id) ? emp.parent_id[1] : 'Leadership Board',
+            manager: resolvedManager,
             coach: Array.isArray(emp.coach_id) ? emp.coach_id[1] : 'Leadership Board',
             readOnly: true,
             probation: Boolean(emp.probabtion),
@@ -258,8 +294,7 @@ export default function ProfilePage() {
             workAddressCountry: 'India',
             workLocation: emp.work_location || '',
 
-            timeOffApprover: 'Divyang Parmar',
-            expenseApprover: 'Divyang Parmar',
+            timeOffApprover: resolvedManager,
 
             workingSchedule: 'Standard 40 hours/week',
             timezone: 'Asia/Calcutta',
@@ -636,7 +671,7 @@ export default function ProfilePage() {
   }, [editForm, uploadedDocs]);
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-[#F3F4F6] flex text-slate-800 font-sans antialiased">
       {/* 1. Sidebar */}
       <Sidebar activeTab="profile" />
 
@@ -686,28 +721,28 @@ export default function ProfilePage() {
 
           {/* ONBOARDING PROFILE COMPLETION BANNER */}
           {onboardingMetrics.percent < 100 && (
-            <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-[#FFEDD5]/50 rounded-3xl p-6 border border-orange-200/80 shadow-2xs space-y-4">
+            <div className="bg-[#FDF1E6] rounded-3xl p-6 border border-[#F5D5B8] shadow-sm space-y-4 text-[#0F172A]">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-2xl bg-white shadow-2xs flex items-center justify-center text-slate-800 shrink-0">
-                    <Sparkles size={22} className="text-slate-800" />
+                  <div className="w-11 h-11 rounded-2xl bg-white shadow-2xs border border-[#F5D5B8] flex items-center justify-center text-[#F28C28] shrink-0">
+                    <Sparkles size={22} className="text-[#F28C28]" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-white text-slate-800 shadow-2xs">
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-white text-slate-900 border border-[#F5D5B8] shadow-2xs">
                         Employee Onboarding
                       </span>
-                      <span className="text-xs text-slate-500 font-semibold">•</span>
+                      <span className="text-xs text-slate-400 font-semibold">•</span>
                       <span className="text-xs font-bold text-slate-800">
                         Profile Completion: {onboardingMetrics.percent}%
                       </span>
                       {onboardingRecord?.status === 'submitted' && (
-                        <span className="text-[10px] font-bold text-orange-800 bg-orange-100 px-2 py-0.5 rounded-md">
+                        <span className="text-[10px] font-bold text-orange-800 bg-white px-2 py-0.5 rounded-md border border-orange-200">
                           Submitted to HR
                         </span>
                       )}
                     </div>
-                    <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight mt-0.5">
+                    <h3 className="text-base sm:text-lg font-black text-[#0F172A] tracking-tight mt-1">
                       Welcome to Latitude TechnoLabs! Complete Your Official Employee Profile
                     </h3>
                     <p className="text-xs text-slate-600 mt-0.5 leading-snug">
@@ -721,7 +756,7 @@ export default function ProfilePage() {
                     <button
                       type="button"
                       onClick={handleStartEdit}
-                      className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs font-bold text-slate-900 shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-white hover:bg-orange-50 border border-slate-200 text-xs font-bold text-slate-900 shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <Edit3 size={14} />
                       <span>Edit My Profile</span>
@@ -730,7 +765,7 @@ export default function ProfilePage() {
                     <button
                       type="button"
                       onClick={handleSaveProfile}
-                      className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <Save size={14} />
                       <span>Save Profile Details</span>
@@ -741,7 +776,7 @@ export default function ProfilePage() {
                     <button
                       type="button"
                       onClick={handleSubmitOnboardingProfile}
-                      className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-black shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[#F28C28] hover:bg-[#E67E17] text-white text-xs font-black shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <CheckCircle2 size={14} />
                       <span>Submit to HR</span>
@@ -751,16 +786,10 @@ export default function ProfilePage() {
               </div>
 
               {/* Progress Bar & Checklist */}
-              <div className="space-y-2 pt-1 border-t border-slate-200/60">
-                <div className="w-full h-2.5 rounded-full bg-white/80 overflow-hidden border border-slate-200">
+              <div className="space-y-2.5 pt-2 border-t border-[#F5D5B8]">
+                <div className="w-full h-2.5 rounded-full bg-white overflow-hidden border border-[#F5D5B8]">
                   <div
-                    className={`h-full transition-all duration-500 ${
-                      onboardingMetrics.percent === 100
-                        ? 'bg-orange-500'
-                        : onboardingMetrics.percent >= 60
-                        ? 'bg-orange-600'
-                        : 'bg-orange-500'
-                    }`}
+                    className="h-full bg-[#F28C28] rounded-full transition-all duration-500"
                     style={{ width: `${onboardingMetrics.percent}%` }}
                   />
                 </div>
@@ -768,7 +797,7 @@ export default function ProfilePage() {
                   {onboardingMetrics.steps.map((step) => (
                     <div key={step.id} className="flex items-center gap-1.5">
                       {step.completed ? (
-                        <CheckCircle2 size={13} className="text-orange-700 shrink-0" />
+                        <CheckCircle2 size={13} className="text-[#F28C28] shrink-0" />
                       ) : (
                         <span className="w-3 h-3 rounded-full border border-slate-400 shrink-0" />
                       )}
@@ -859,7 +888,7 @@ export default function ProfilePage() {
                       onClick={() => setActiveTab(tab.id)}
                       className={`px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
                         isActive
-                          ? 'border-t border-l border-r border-[#FED7AA] bg-[#FFF7ED] text-slate-900 rounded-t font-bold shadow-2xs'
+                          ? 'border-t border-l border-r border-[#E2E8F0] bg-[#F8FAFC] text-slate-900 rounded-t font-bold shadow-2xs'
                           : 'border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'
                       }`}
                     >
@@ -928,26 +957,26 @@ export default function ProfilePage() {
                   </h3>
 
                   <div className="space-y-3 pt-1">
+                    {/* Reporting Manager */}
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center">
+                      <span className="sm:col-span-3 font-bold text-slate-800">
+                        Reporting Manager
+                      </span>
+                      <div className="sm:col-span-9 border-l border-slate-300 pl-4">
+                        <span className="text-slate-900 font-semibold">
+                          {profile.manager || 'Unassigned (HR / Leadership)'}
+                        </span>
+                      </div>
+                    </div>
+
                     {/* Time Off */}
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center">
                       <span className="sm:col-span-3 font-bold text-slate-800">
                         Time Off
                       </span>
                       <div className="sm:col-span-9 border-l border-slate-300 pl-4">
-                        <span className="text-slate-900 font-semibold hover:underline cursor-pointer">
-                          {profile.timeOffApprover || 'Divyang Parmar'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Expense */}
-                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center">
-                      <span className="sm:col-span-3 font-bold text-slate-800">
-                        Expense
-                      </span>
-                      <div className="sm:col-span-9 border-l border-slate-300 pl-4">
-                        <span className="text-slate-900 font-semibold hover:underline cursor-pointer">
-                          {profile.expenseApprover || 'Divyang Parmar'}
+                        <span className="text-slate-900 font-semibold">
+                          {profile.manager || 'Unassigned (HR / Leadership)'}
                         </span>
                       </div>
                     </div>
@@ -995,7 +1024,7 @@ export default function ProfilePage() {
             {activeTab === 'documents' && (
               <div className="space-y-6 animate-in fade-in duration-150 text-xs py-2">
                 {/* Header Banner */}
-                <div className="p-4 rounded-xl bg-gradient-to-r from-[#FFF7ED] to-white border border-orange-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="p-4 rounded-xl bg-[#F8FAFC] border border-orange-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-xl bg-orange-600 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
                       <FileCheck size={18} />
@@ -1450,7 +1479,7 @@ export default function ProfilePage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
             {/* Modal Header */}
-            <div className="px-6 py-4 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex items-center justify-between">
+            <div className="px-6 py-4 bg-[#F8FAFC] text-slate-900 border-b border-[#E2E8F0] flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 tracking-tight">{previewDoc.title}</h3>
                 <p className="text-[11px] text-slate-600">{previewDoc.fileName} • {previewDoc.fileSize}</p>
@@ -1459,7 +1488,7 @@ export default function ProfilePage() {
                 <a
                   href={previewDoc.dataUrl}
                   download={previewDoc.fileName}
-                  className="px-3 py-1.5 rounded-lg bg-[#FED7AA] hover:bg-[#FFF7ED] text-xs font-bold text-slate-900 border border-[#FED7AA] transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-[#F8D4B5] hover:bg-[#F8FAFC] text-xs font-bold text-slate-900 border border-[#E2E8F0] transition-colors"
                 >
                   Download
                 </a>

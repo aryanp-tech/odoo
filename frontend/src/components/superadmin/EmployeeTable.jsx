@@ -13,10 +13,11 @@ import {
 import toast from 'react-hot-toast';
 import {
   SYSTEM_ROLES,
-  DEPARTMENTS,
+  getAvailableDepartments,
   deleteEmployee,
   DEFAULT_ROLE_PERMISSIONS,
 } from '../../services/employeeService';
+import SyncedTableScroll from '../common/SyncedTableScroll';
 
 export default function EmployeeTable({
   employees,
@@ -239,7 +240,7 @@ export default function EmployeeTable({
             className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-hidden focus:border-orange-500 transition-all cursor-pointer max-w-[160px] truncate"
           >
             <option value="all">All Departments</option>
-            {DEPARTMENTS.map((dept) => (
+            {getAvailableDepartments().map((dept) => (
               <option key={dept} value={dept}>
                 {dept}
               </option>
@@ -271,7 +272,7 @@ export default function EmployeeTable({
       </div>
 
       {/* 2. Employee Table */}
-      <div className="overflow-x-auto">
+      <SyncedTableScroll>
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-slate-50/75 border-b border-slate-200/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
@@ -279,6 +280,7 @@ export default function EmployeeTable({
               <th className="py-3 px-4">Role Hierarchy</th>
               <th className="py-3 px-4">Access Privileges</th>
               <th className="py-3 px-4">Department &amp; Title</th>
+              <th className="py-3 px-4">Reporting Manager</th>
               <th className="py-3 px-4">Status</th>
               <th className="py-3 px-4 text-right">Actions</th>
             </tr>
@@ -286,7 +288,7 @@ export default function EmployeeTable({
           <tbody className="divide-y divide-slate-100">
             {filteredEmployees.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-slate-400">
+                <td colSpan={7} className="py-12 text-center text-slate-400">
                   <div className="flex flex-col items-center justify-center gap-2">
                     <AlertCircle size={28} className="text-slate-300" />
                     <span className="font-semibold text-slate-600">No employees match your search or filter</span>
@@ -333,6 +335,19 @@ export default function EmployeeTable({
                   <td className="py-3 px-4">
                     <div className="font-semibold text-slate-800 truncate">{emp.department}</div>
                     <div className="text-[11px] text-slate-400 truncate">{emp.job_title}</div>
+                  </td>
+
+                  {/* Reporting Manager */}
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    {['team_lead', 'project_manager'].includes(emp.role) ? (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                        Direct to HR
+                      </span>
+                    ) : emp.manager && emp.manager !== 'Leadership Board' ? (
+                      <span className="font-semibold text-slate-800">{emp.manager}</span>
+                    ) : (
+                      <span className="text-slate-400 italic">Unassigned</span>
+                    )}
                   </td>
 
                   {/* Status */}
@@ -407,7 +422,7 @@ export default function EmployeeTable({
             )}
           </tbody>
         </table>
-      </div>
+      </SyncedTableScroll>
     </div>
   );
 }

@@ -22,12 +22,16 @@ import {
   deactivateEmployeeInOdoo,
   markEmployeeAsOffboarded,
 } from '../../../services/employeeService';
+import HrHeroShell from '../HrHeroShell';
 
 export default function HrOnboardingTab({
   onOpenOnboardModal,
   onOpenOffboardModal,
   onPreviewEmail,
   onRefreshEmployees,
+  headerTitle = 'Onboarding & Offboarding',
+  onSync,
+  isLoading = false,
 }) {
   const [onboardings, setOnboardings] = useState(() => getOnboardingRecords());
   const [offboardings, setOffboardings] = useState(() => getOffboardingRecords());
@@ -159,15 +163,16 @@ export default function HrOnboardingTab({
 
   return (
     <div className="space-y-6">
-      {/* 1. Telemetry Metric Ribbon (4 Distinct, Meaningful Pastel Cards) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 1. Header + Telemetry Metric Ribbon in ONE Orange Hero Container */}
+      <HrHeroShell title={headerTitle} onSync={onSync} isLoading={isLoading}>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Onboardings */}
         <div
           onClick={() => setActivePipeline('onboarding')}
           className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
             activePipeline === 'onboarding'
               ? 'bg-white border-orange-500 ring-2 ring-orange-200 shadow-sm'
-              : 'bg-white border-slate-200/90 hover:border-orange-300 shadow-2xs'
+              : 'bg-white border-orange-200/80 hover:border-orange-300 shadow-2xs'
           }`}
         >
           <div className="flex items-center justify-between text-xs font-black text-slate-600">
@@ -179,6 +184,7 @@ export default function HrOnboardingTab({
           <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-2">
             {metrics.totalOnb}
           </div>
+          <span className="text-[11px] text-slate-500 font-medium mt-1">Total onboarding records</span>
         </div>
 
         {/* Awaiting Profile Completion */}
@@ -187,7 +193,7 @@ export default function HrOnboardingTab({
           className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
             activePipeline === 'onboarding'
               ? 'bg-white border-orange-500 ring-2 ring-orange-200 shadow-sm'
-              : 'bg-white border-slate-200/90 hover:border-orange-300 shadow-2xs'
+              : 'bg-white border-orange-200/80 hover:border-orange-300 shadow-2xs'
           }`}
         >
           <div className="flex items-center justify-between text-xs font-black text-slate-600">
@@ -202,6 +208,7 @@ export default function HrOnboardingTab({
           <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-2">
             {metrics.awaitingProfile}
           </div>
+          <span className="text-[11px] text-slate-500 font-medium mt-1">Pending profile setup</span>
         </div>
 
         {/* Active Offboardings */}
@@ -210,7 +217,7 @@ export default function HrOnboardingTab({
           className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
             activePipeline === 'offboarding'
               ? 'bg-white border-orange-500 ring-2 ring-orange-200 shadow-sm'
-              : 'bg-white border-slate-200/90 hover:border-orange-300 shadow-2xs'
+              : 'bg-white border-orange-200/80 hover:border-orange-300 shadow-2xs'
           }`}
         >
           <div className="flex items-center justify-between text-xs font-black text-slate-600">
@@ -222,6 +229,7 @@ export default function HrOnboardingTab({
           <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-2">
             {metrics.activeOffb}
           </div>
+          <span className="text-[11px] text-slate-500 font-medium mt-1">Clearance in progress</span>
         </div>
 
         {/* Completed / Deactivated */}
@@ -230,7 +238,7 @@ export default function HrOnboardingTab({
           className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
             activePipeline === 'offboarding'
               ? 'bg-white border-orange-500 ring-2 ring-orange-200 shadow-sm'
-              : 'bg-white border-slate-200/90 hover:border-orange-300 shadow-2xs'
+              : 'bg-white border-orange-200/80 hover:border-orange-300 shadow-2xs'
           }`}
         >
           <div className="flex items-center justify-between text-xs font-black text-slate-600">
@@ -242,8 +250,10 @@ export default function HrOnboardingTab({
           <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-2">
             {metrics.completedOffb}
           </div>
+          <span className="text-[11px] text-slate-500 font-medium mt-1">Deactivated &amp; archived</span>
         </div>
-      </div>
+        </div>
+      </HrHeroShell>
 
       {/* 2. Control Bar: Pipeline Filter & Quick Action Buttons */}
       <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -396,7 +406,7 @@ export default function HrOnboardingTab({
         <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
           <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#F8FAFC] text-slate-900 flex items-center justify-center font-bold">
+              <div className="w-8 h-8 rounded-xl bg-[#F3F4F6] text-slate-900 flex items-center justify-center font-bold">
                 <UserMinus size={16} />
               </div>
               <h3 className="text-sm font-black text-slate-900">
@@ -459,7 +469,7 @@ export default function HrOnboardingTab({
                         </td>
 
                         <td className="py-3.5 px-4">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FFF7ED] border border-[#FED7AA] text-slate-800 text-xs font-semibold">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-slate-800 text-xs font-semibold">
                             <span>Clearances:</span>
                             <span
                               className={`font-mono px-1.5 py-0.2 rounded-md font-bold ${
@@ -532,7 +542,7 @@ export default function HrOnboardingTab({
       {inspectOffboarding && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-150">
           <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full my-6 flex flex-col max-h-[92vh] overflow-hidden text-slate-900 font-sans">
-            <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-white p-5 sm:p-6 flex items-center justify-between border-b border-orange-100">
+            <div className="bg-[#F8FAFC] p-5 sm:p-6 flex items-center justify-between border-b border-orange-100">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-white shadow-2xs flex items-center justify-center text-slate-900 font-black">
                   <UserMinus size={20} />

@@ -138,8 +138,10 @@ export default function LeavesPage() {
         const end = l.request_date_to ? new Date(l.request_date_to).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : '';
         const dateRange = start === end || !end ? start : `${start} - ${end}`;
         const statusLabel =
-          l.state === 'validate' || l.state === 'validate1'
+          l.state === 'validate'
             ? 'Approved'
+            : l.state === 'validate1'
+            ? 'PM/TL Approved (Pending HR)'
             : l.state === 'refuse'
             ? 'Rejected'
             : 'Pending';
@@ -198,7 +200,7 @@ export default function LeavesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800">
+    <div className="min-h-screen bg-[#F3F4F6] flex text-slate-800">
       {/* 1. Sidebar Navigation */}
       <Sidebar activeTab="leaves" />
 
@@ -208,8 +210,10 @@ export default function LeavesPage() {
 
         <main className="flex-1 p-4 md:p-5 overflow-y-auto">
           <div className="max-w-[1360px] mx-auto space-y-4">
-            {/* Header: Title, View Switcher Buttons & Request Action */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            {/* Hero Wrapper (#FDF1E6 Main Component) */}
+            <div className="bg-[#FDF1E6] rounded-3xl border border-[#F5D5B8] p-5 sm:p-6 space-y-4 shadow-xs">
+              {/* Header: Title, View Switcher Buttons & Request Action */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
                   Leaves &amp; Time Off
@@ -304,6 +308,7 @@ export default function LeavesPage() {
                   </div>
                 );
               })}
+            </div>
             </div>
 
             {/* Tab 1: Time Off Requests Table */}

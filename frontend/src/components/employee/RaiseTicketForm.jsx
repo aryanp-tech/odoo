@@ -184,9 +184,9 @@ export default function RaiseTicketForm({
       {/* Main Form Card */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
         {/* Card Header Banner */}
-        <div className="px-6 py-5 bg-[#FFF7ED] text-slate-900 border-b border-[#FED7AA] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="px-6 py-5 bg-[#F8FAFC] text-slate-900 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#FED7AA] shadow-xs shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-white/80 text-slate-900 flex items-center justify-center border border-[#E2E8F0] shadow-xs shrink-0">
               <LifeBuoy size={22} className="text-slate-900" />
             </div>
             <div>
@@ -203,7 +203,7 @@ export default function RaiseTicketForm({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 md:p-8 space-y-7">
           {/* Requester Identity Strip */}
-          <div className="bg-gradient-to-r from-[#FFF7ED]/70 to-white border border-orange-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-[#F8FAFC] border border-orange-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-orange-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-2xs">
                 {avatarInitials}
@@ -379,7 +379,7 @@ export default function RaiseTicketForm({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="px-6 py-2.5 text-xs font-bold text-slate-900 bg-[#FED7AA] hover:bg-[#FFF7ED] border border-[#FED7AA] rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                className="px-6 py-2.5 text-xs font-bold text-slate-900 bg-[#F8D4B5] hover:bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50"
               >
                 <Send size={15} />
                 <span>{isSubmitting ? 'Submitting to Odoo...' : 'Submit Support Ticket'}</span>

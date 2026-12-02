@@ -29,6 +29,9 @@ import {
 import toast from 'react-hot-toast';
 import {
   updateEmployee,
+  getManagerAndTeamLeadOptions,
+  getAvailableDepartments,
+  saveCustomDepartment,
   SYSTEM_ROLES,
   DEPARTMENTS,
   PERMISSION_MODULES,
@@ -61,10 +64,12 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState('employee');
   const [department, setDepartment] = useState(DEPARTMENTS[0]);
+  const [customDepartment, setCustomDepartment] = useState('');
   const [jobTitle, setJobTitle] = useState('');
   const [workMobile, setWorkMobile] = useState('');
   const [workPhone, setWorkPhone] = useState('');
   const [workingType, setWorkingType] = useState('Hybrid (Full-Time)');
+  const [managerId, setManagerId] = useState('');
   const [manager, setManager] = useState('');
   const [status, setStatus] = useState('Active');
   const [badgeId, setBadgeId] = useState('');
@@ -83,6 +88,11 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
       setWorkMobile(employee.workMobile || '');
       setWorkPhone(employee.workPhone || '');
       setWorkingType(employee.workingType || 'Hybrid (Full-Time)');
+      const opts = getManagerAndTeamLeadOptions(employee.employee_id || employee.id);
+      const matchedMgr =
+        opts.find((m) => String(m.employee_id || m.id) === String(employee.managerId)) ||
+        opts.find((m) => (m.name || '').toLowerCase() === (employee.manager || '').toLowerCase());
+      setManagerId(matchedMgr ? String(matchedMgr.employee_id || matchedMgr.id) : (employee.managerId ? String(employee.managerId) : ''));
       setManager(employee.manager || '');
       setStatus(employee.status || 'Active');
       setBadgeId(employee.badge_id || '');
@@ -149,17 +159,28 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
 
     setIsSubmitting(true);
     try {
+      const finalDepartment =
+        department === '__NEW__' ? customDepartment.trim() : department;
+      if (!finalDepartment) {
+        toast.error('Please enter a department name');
+        setIsSubmitting(false);
+        return;
+      }
+      if (department === '__NEW__') {
+        saveCustomDepartment(finalDepartment);
+      }
       const selectedRoleObj = SYSTEM_ROLES.find((r) => r.id === role);
       const payload = {
         name: name.trim(),
         email: email.trim(),
         role,
         roleLabel: selectedRoleObj?.label || 'Employee',
-        department,
+        department: finalDepartment,
         job_title: jobTitle.trim() || selectedRoleObj?.label,
         workMobile: workMobile.trim(),
         workPhone: workPhone.trim(),
         workingType,
+        managerId: managerId ? Number(managerId) : null,
         manager,
         status,
         badge_id: badgeId.trim(),
@@ -191,9 +212,9 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="bg-white border border-slate-200/90 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4.5 border-b border-[#FED7AA] flex items-center justify-between bg-[#FFF7ED] text-slate-900">
+        <div className="px-6 py-4.5 border-b border-[#E2E8F0] flex items-center justify-between bg-[#F8FAFC] text-slate-900">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/80 text-slate-900 border border-[#FED7AA] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-white/80 text-slate-900 border border-[#E2E8F0] flex items-center justify-center shrink-0">
               <UserCheck size={20} />
             </div>
             <div>
@@ -201,7 +222,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
                 <h3 className="text-base font-bold text-slate-900 tracking-tight">
                   Edit Employee Profile &amp; Access Rights
                 </h3>
-                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-white/80 border border-[#FED7AA] text-slate-900">
+                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-white/80 border border-[#E2E8F0] text-slate-900">
                   {employee.roleLabel || employee.role}
                 </span>
               </div>
@@ -390,12 +411,22 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
                     onChange={(e) => setDepartment(e.target.value)}
                     className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 cursor-pointer"
                   >
-                    {DEPARTMENTS.map((dept) => (
+                    {getAvailableDepartments(department && department !== '__NEW__' ? [department] : []).map((dept) => (
                       <option key={dept} value={dept}>
                         {dept}
                       </option>
                     ))}
+                    <option value="__NEW__">+ Add New Department...</option>
                   </select>
+                  {department === '__NEW__' && (
+                    <input
+                      type="text"
+                      value={customDepartment}
+                      onChange={(e) => setCustomDepartment(e.target.value)}
+                      placeholder="Enter new department name..."
+                      className="mt-2 w-full text-xs font-medium text-slate-900 bg-white border border-orange-300 rounded-xl px-3.5 py-2 focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                    />
+                  )}
                 </div>
 
                 <div>
@@ -412,14 +443,38 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Reporting Manager
+                    Reporting Manager / Team Lead
                   </label>
-                  <input
-                    type="text"
-                    value={manager}
-                    onChange={(e) => setManager(e.target.value)}
-                    className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
-                  />
+                  {(() => {
+                    const managerOptions = getManagerAndTeamLeadOptions(employee.employee_id || employee.id);
+                    const hasMatchedOption = managerOptions.some(
+                      (m) => String(m.employee_id || m.id) === String(managerId)
+                    );
+                    return (
+                      <select
+                        value={managerId}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setManagerId(val);
+                          const found = managerOptions.find(
+                            (m) => String(m.employee_id || m.id) === String(val)
+                          );
+                          setManager(found ? found.name : '');
+                        }}
+                        className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all cursor-pointer"
+                      >
+                        <option value="">-- Unassigned (HR / Leadership) --</option>
+                        {!hasMatchedOption && manager && (
+                          <option value={managerId || ''}>{manager} (Current)</option>
+                        )}
+                        {managerOptions.map((m) => (
+                          <option key={m.employee_id || m.id} value={m.employee_id || m.id}>
+                            {m.name} ({m.roleLabel})
+                          </option>
+                        ))}
+                      </select>
+                    );
+                  })()}
                 </div>
 
                 <div>
@@ -556,7 +611,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onEmploye
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-900 bg-[#FED7AA] hover:bg-[#FFF7ED] border border-[#FED7AA] shadow-xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-900 bg-[#F8D4B5] hover:bg-[#F8FAFC] border border-[#E2E8F0] shadow-xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 {isSubmitting ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

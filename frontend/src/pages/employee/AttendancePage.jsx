@@ -5,7 +5,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Sidebar from '../../components/layout/Sidebar';
 import TopNavbar from '../../components/layout/TopNavbar';
-import { useGetEmployeeDashboardQuery, callOdooKw, getEffectiveEmployeeId } from '../../services/api/apiSlice';
+import { useGetEmployeeDashboardQuery, callOdooKw, getEffectiveEmployeeId, fetchHrAttendances } from '../../services/api/apiSlice';
 import { getStoredSession } from '../../services/authService';
 import { getCompanyHolidays } from '../../services/employeeService';
 import {
@@ -68,29 +68,24 @@ export default function AttendancePage() {
     setIsLoading(true);
     try {
       const liveEmpId = (await getEffectiveEmployeeId()) || empId;
-      const monthStr = String(selectedMonth + 1).padStart(2, '0');
-      const daysInMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
-      const monthStart = `${selectedYear}-${monthStr}-01`;
-      const monthEnd = `${selectedYear}-${monthStr}-${String(daysInMonth).padStart(2, '0')}`;
+      const startDt = new Date(selectedYear, selectedMonth, 0); // 1 day before monthStart for UTC offset safety
+      const endDt = new Date(selectedYear, selectedMonth + 1, 2); // 1 day after monthEnd
+      const fmtYmd = (d) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const queryStart = fmtYmd(startDt);
+      const queryEnd = fmtYmd(endDt);
 
-      // 1. Fetch hr.attendance for the employee in this month
-      const attRecords =
-        (await callOdooKw(
-          'hr.attendance',
-          'search_read',
-          [
-            [
-              ['employee_id', '=', liveEmpId],
-              ['check_in', '>=', `${monthStart} 00:00:00`],
-              ['check_in', '<=', `${monthEnd} 23:59:59`],
-            ],
-          ],
-          {
-            fields: ['id', 'check_in', 'check_out', 'worked_hours'],
-            order: 'check_in asc',
-          }
-        )) || [];
-      setMonthAttendances(Array.isArray(attRecords) ? attRecords : []);
+      // 1. Fetch hr.attendance for the employee in this month (search + read, exclude auto-absent/leave)
+      const realAttRecords = await fetchHrAttendances(
+        [
+          ['employee_id', '=', liveEmpId],
+          ['check_in', '>=', `${queryStart} 00:00:00`],
+          ['check_in', '<=', `${queryEnd} 23:59:59`],
+        ],
+        ['id', 'check_in', 'check_out', 'worked_hours', 'is_leave', 'is_auto_absent'],
+        { order: 'check_in asc', limit: 200 }
+      );
+      setMonthAttendances(realAttRecords);
 
       // 2. Fetch approved/pending hr.leave overlapping this month
       const leaveRecords =
@@ -127,7 +122,7 @@ export default function AttendancePage() {
 
   useEffect(() => {
     loadMonthlyAttendance();
-  }, [empId, selectedYear, selectedMonth]);
+  }, [empId, selectedYear, selectedMonth, weeklyAttendance.clockedIn, weeklyRows.length]);
 
   // Build complete day-by-day Monthly Attendance Sheet (Day 1 to End of Month)
   const monthlySheet = useMemo(() => {
@@ -169,6 +164,10 @@ export default function AttendancePage() {
       const isFuture = dateStr > todayStr;
       const isToday = dateStr === todayStr;
 
+      if (isFuture) {
+        continue;
+      }
+
       const dayLabel = dateObj.toLocaleDateString('en-US', {
         weekday: 'short',
         day: '2-digit',
@@ -189,8 +188,14 @@ export default function AttendancePage() {
       const dayAtts = attByDate[dateStr] || [];
       const firstAtt = dayAtts[0] || null;
       const lastAtt = dayAtts[dayAtts.length - 1] || null;
-      const dayHours = dayAtts.reduce((acc, a) => acc + (Number(a.worked_hours) || 0), 0);
       const isActiveShift = dayAtts.some((a) => !a.check_out);
+      const dayHours = dayAtts.reduce((acc, a) => {
+        if (!a.check_out && a.check_in) {
+          const cinMs = new Date(a.check_in.replace(' ', 'T') + 'Z').getTime();
+          return acc + Math.max(0, (Date.now() - cinMs) / 3600000);
+        }
+        return acc + (Number(a.worked_hours) || 0);
+      }, 0);
 
       let status = 'Absent';
       let category = 'Absent';
@@ -355,7 +360,7 @@ export default function AttendancePage() {
   const weeklyOvertime = Math.max(0, weeklyLogged - weeklyTarget).toFixed(1);
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800">
+    <div className="min-h-screen bg-[#F3F4F6] flex text-slate-800">
       <Sidebar activeTab="attendance" />
 
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
@@ -363,8 +368,10 @@ export default function AttendancePage() {
 
         <main className="flex-1 p-5 md:p-6 overflow-y-auto">
           <div className="max-w-[1360px] mx-auto space-y-4.5">
-            {/* Page Header */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            {/* Hero Wrapper (#FDF1E6 Main Component) */}
+            <div className="bg-[#FDF1E6] rounded-3xl border border-[#F5D5B8] p-5 sm:p-6 space-y-4 shadow-xs">
+              {/* Page Header */}
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <h1 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
                 <CalendarDays size={20} className="text-orange-600" />
                 <span>Attendance &amp; Monthly Sheet</span>
@@ -372,14 +379,14 @@ export default function AttendancePage() {
 
               <div className="flex flex-wrap items-center gap-2">
                 {/* View Mode Switcher */}
-                <div className="flex items-center p-1 bg-slate-200/70 rounded-xl border border-slate-200 text-xs font-bold">
+                <div className="flex items-center p-1 bg-white rounded-xl border border-[#E2E8F0] text-xs font-bold gap-1">
                   <button
                     type="button"
                     onClick={() => setViewMode('monthly')}
                     className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                       viewMode === 'monthly'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-[#0F172A] text-white shadow-xs'
+                        : 'bg-white text-[#0F172A] hover:bg-slate-50'
                     }`}
                   >
                     Monthly Sheet
@@ -389,8 +396,8 @@ export default function AttendancePage() {
                     onClick={() => setViewMode('weekly')}
                     className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                       viewMode === 'weekly'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-[#0F172A] text-white shadow-xs'
+                        : 'bg-white text-[#0F172A] hover:bg-slate-50'
                     }`}
                   >
                     Weekly Telemetry
@@ -417,7 +424,7 @@ export default function AttendancePage() {
               </div>
             </div>
 
-            {viewMode === 'monthly' ? (
+            {viewMode === 'monthly' && (
               <>
                 {/* Month Navigation & Filter Bar */}
                 <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -591,7 +598,12 @@ export default function AttendancePage() {
                     </div>
                   </div>
                 </div>
+              </>
+            )}
+            </div>
 
+            {viewMode === 'monthly' ? (
+              <>
                 {/* Monthly Day-by-Day Attendance Sheet Table */}
                 <div className="bg-white rounded-2xl border border-[#e2e8f0] p-5 shadow-xs">
                   <div className="flex items-center justify-between gap-3 mb-4">

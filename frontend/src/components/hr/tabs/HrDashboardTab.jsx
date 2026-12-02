@@ -25,6 +25,7 @@ import {
   getOnboardingRecords,
   getOffboardingRecords,
 } from '../../../services/employeeService';
+import HrHeroShell from '../HrHeroShell';
 
 export default function HrDashboardTab({
   employees = [],
@@ -43,9 +44,13 @@ export default function HrDashboardTab({
   onOpenOnboardModal,
   onOpenPollModal,
   onOpenReview,
+  headerTitle = 'HR Operations Hub',
+  onSync,
+  isLoading = false,
 }) {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [hoveredDeptId, setHoveredDeptId] = useState(null);
 
   // Read onboarding & offboarding pipelines cleanly
   const onboardingRecords = useMemo(() => getOnboardingRecords(), []);
@@ -218,12 +223,13 @@ export default function HrDashboardTab({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-150">
-      {/* Row 1: 4 Uniform Workforce KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Row 1: Header + 4 White Workforce KPI Cards inside ONE Orange Hero Container */}
+      <HrHeroShell title={headerTitle} onSync={onSync} isLoading={isLoading}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <button
           type="button"
           onClick={() => onOpenTab?.('employees')}
-          className="bg-white rounded-2xl border border-slate-200/90 hover:border-orange-300 p-5 shadow-2xs text-left transition-all cursor-pointer flex flex-col justify-between"
+          className="bg-white rounded-2xl border border-orange-200/80 hover:border-orange-300 p-5 shadow-2xs text-left transition-all cursor-pointer flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between gap-2 mb-3">
@@ -250,7 +256,7 @@ export default function HrDashboardTab({
         <button
           type="button"
           onClick={() => onOpenTab?.('attendance')}
-          className="bg-white rounded-2xl border border-slate-200/90 hover:border-orange-300 p-5 shadow-2xs text-left transition-all cursor-pointer flex flex-col justify-between"
+          className="bg-white rounded-2xl border border-orange-200/80 hover:border-orange-300 p-5 shadow-2xs text-left transition-all cursor-pointer flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between gap-2 mb-3">
@@ -280,7 +286,7 @@ export default function HrDashboardTab({
         <button
           type="button"
           onClick={() => onOpenTab?.('analytics')}
-          className="bg-white rounded-2xl border border-slate-200/90 hover:border-orange-300 p-5 shadow-2xs text-left transition-all cursor-pointer flex flex-col justify-between"
+          className="bg-white rounded-2xl border border-orange-200/80 hover:border-orange-300 p-5 shadow-2xs text-left transition-all cursor-pointer flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between gap-2 mb-3">
@@ -309,7 +315,7 @@ export default function HrDashboardTab({
         <button
           type="button"
           onClick={() => onOpenTab?.(pendingLeaves.length > 0 ? 'leaves' : 'tickets')}
-          className="bg-white rounded-2xl border border-slate-200/90 hover:border-orange-300 p-5 shadow-2xs text-left transition-all cursor-pointer flex flex-col justify-between"
+          className="bg-white rounded-2xl border border-orange-200/80 hover:border-orange-300 p-5 shadow-2xs text-left transition-all cursor-pointer flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between gap-2 mb-3">
@@ -335,7 +341,8 @@ export default function HrDashboardTab({
             />
           </div>
         </button>
-      </div>
+        </div>
+      </HrHeroShell>
 
       {/* Row 2: Live Employee Pulse Today + Department Distribution */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
@@ -418,27 +425,27 @@ export default function HrDashboardTab({
                     key={emp.id}
                     type="button"
                     onClick={() => onSelectEmployeeAttendance?.(emp.id)}
-                    className="w-full py-2.5 px-2 hover:bg-orange-50/40 rounded-xl transition-colors flex items-center justify-between gap-3 text-left cursor-pointer group"
+                    className="w-full py-3.5 px-3 hover:bg-orange-50/40 rounded-xl transition-colors flex items-center justify-between gap-3.5 text-left cursor-pointer group"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-orange-50 text-orange-700 border border-orange-200 font-bold text-xs flex items-center justify-center shrink-0">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-700 border border-orange-200 font-bold text-xs flex items-center justify-center shrink-0">
                         {(emp.name || 'EM').slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate group-hover:text-orange-700">
+                        <div className="text-sm font-bold text-slate-900 truncate group-hover:text-orange-700">
                           {emp.name}
                         </div>
-                        <div className="text-[11px] text-slate-500 truncate">
+                        <div className="text-xs text-slate-500 truncate mt-0.5">
                           {emp.job_title || emp.roleLabel || 'Team Member'} • {emp.deptName}
                         </div>
                       </div>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${pillStyle}`}>
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${pillStyle}`}>
                         {emp.statusLabel}
                       </span>
-                      <div className="text-[10px] text-slate-400 font-medium mt-0.5">
+                      <div className="text-[11px] text-slate-400 font-medium mt-1">
                         {emp.statusDetail}
                       </div>
                     </div>
@@ -470,34 +477,138 @@ export default function HrDashboardTab({
               </button>
             </div>
 
-            <div className="space-y-3.5 mt-4 max-h-[300px] overflow-y-auto pr-1">
-              {departmentBreakdown.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-400">
-                  No department records available.
-                </div>
-              ) : (
-                departmentBreakdown.map((dept) => {
-                  const activeToday = dept.present + dept.wfh;
-                  const pct = dept.total > 0 ? Math.min(100, Math.round((activeToday / dept.total) * 100)) : 0;
-                  return (
-                    <div key={dept.id} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-800 truncate">{dept.name}</span>
-                        <span className="text-[11px] font-bold text-slate-600 shrink-0">
-                          {activeToday}/{dept.total} present
-                        </span>
-                      </div>
-                      <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                        <div
-                          className="bg-orange-500 h-full rounded-full transition-all duration-300"
-                          style={{ width: `${pct}%` }}
+            {departmentBreakdown.length === 0 ? (
+              <div className="py-8 text-center text-xs text-slate-400 mt-4">
+                No department records available.
+              </div>
+            ) : (
+              (() => {
+                const PIE_COLORS = [
+                  '#F97316',
+                  '#6366F1',
+                  '#10B981',
+                  '#0EA5E9',
+                  '#EC4899',
+                  '#F59E0B',
+                  '#8B5CF6',
+                  '#14B8A6',
+                ];
+                const totalStaff = departmentBreakdown.reduce((acc, d) => acc + (d.total || 0), 0) || 1;
+                const totalPresent = departmentBreakdown.reduce((acc, d) => acc + (d.present || 0) + (d.wfh || 0), 0);
+                const radius = 78;
+                const circumference = 2 * Math.PI * radius;
+                let cumulativeLen = 0;
+
+                const slices = departmentBreakdown.map((dept, idx) => {
+                  const activeToday = (dept.present || 0) + (dept.wfh || 0);
+                  const ratio = (dept.total || 0) / totalStaff;
+                  const pct = Math.round(ratio * 100);
+                  const arcLen = ratio * circumference;
+                  const dashOffset = -cumulativeLen;
+                  cumulativeLen += arcLen;
+                  return {
+                    ...dept,
+                    activeToday,
+                    pct,
+                    color: PIE_COLORS[idx % PIE_COLORS.length],
+                    arcLen,
+                    dashOffset,
+                  };
+                });
+
+                const hoveredSlice = slices.find((s) => s.id === hoveredDeptId) || null;
+
+                return (
+                  <div className="mt-5 mb-2 flex flex-col items-center gap-4">
+                    {/* Large Interactive SVG Donut Pie Chart */}
+                    <div className="relative w-64 h-64 flex items-center justify-center">
+                      <svg viewBox="0 0 220 220" className="w-64 h-64 -rotate-90 overflow-visible">
+                        <circle
+                          cx="110"
+                          cy="110"
+                          r={radius}
+                          fill="none"
+                          stroke="#F1F5F9"
+                          strokeWidth="36"
                         />
+                        {slices.map((s) => {
+                          const isHovered = hoveredDeptId === s.id;
+                          const isDimmed = hoveredDeptId !== null && !isHovered;
+                          return (
+                            <circle
+                              key={s.id}
+                              cx="110"
+                              cy="110"
+                              r={radius}
+                              fill="none"
+                              stroke={s.color}
+                              strokeWidth={isHovered ? 44 : 36}
+                              strokeDasharray={`${s.arcLen} ${circumference}`}
+                              strokeDashoffset={s.dashOffset}
+                              className="cursor-pointer transition-all duration-200"
+                              style={{ opacity: isDimmed ? 0.35 : 1 }}
+                              onMouseEnter={() => setHoveredDeptId(s.id)}
+                              onMouseLeave={() => setHoveredDeptId(null)}
+                            >
+                              <title>{`${s.name}: ${s.activeToday}/${s.total} present (${s.pct}%)`}</title>
+                            </circle>
+                          );
+                        })}
+                      </svg>
+
+                      {/* Center Summary / Hovered Department Info */}
+                      <div className="absolute w-32 h-32 rounded-full bg-white border border-slate-100 shadow-2xs flex flex-col items-center justify-center text-center px-3 pointer-events-none">
+                        {hoveredSlice ? (
+                          <>
+                            <span
+                              className="text-xs font-black leading-tight line-clamp-2"
+                              style={{ color: hoveredSlice.color }}
+                            >
+                              {hoveredSlice.name}
+                            </span>
+                            <span className="text-sm font-black text-slate-900 mt-1">
+                              {hoveredSlice.activeToday}/{hoveredSlice.total}
+                            </span>
+                            <span className="text-[11px] font-bold text-slate-500">
+                              {hoveredSlice.pct}% share
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-2xl font-black text-slate-900 leading-none">
+                              {totalPresent}/{totalStaff}
+                            </span>
+                            <span className="text-[11px] font-bold text-slate-500 mt-1">
+                              Present
+                            </span>
+                          </>
+                        )}
                       </div>
                     </div>
-                  );
-                })
-              )}
-            </div>
+
+                    {/* Hover Pill Indicator */}
+                    <div className="min-h-[28px] flex items-center justify-center">
+                      {hoveredSlice ? (
+                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-xs font-bold shadow-xs">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: hoveredSlice.color }}
+                          />
+                          <span>{hoveredSlice.name}</span>
+                          <span className="text-slate-300">
+                            • {hoveredSlice.activeToday}/{hoveredSlice.total} present ({hoveredSlice.pct}%)
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-xs font-medium text-slate-400">
+                          Hover over a slice to see department details
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()
+            )}
           </div>
 
           <div className="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs">
@@ -546,7 +657,7 @@ export default function HrDashboardTab({
                   return (
                     <div
                       key={lv.id}
-                      className="p-3 rounded-xl bg-slate-50/70 border border-slate-200/80 flex items-center justify-between gap-2.5"
+                      className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between gap-2.5"
                     >
                       <div className="min-w-0">
                         <div className="text-xs font-bold text-slate-900 truncate">{empName}</div>
@@ -606,22 +717,22 @@ export default function HrDashboardTab({
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 mt-4">
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
                 <div className="text-[10px] font-bold uppercase text-orange-700">Onboarding</div>
                 <div className="text-xl font-black text-slate-900 mt-0.5">{onboardingRecords.length}</div>
                 <div className="text-[10px] text-slate-500">{activeOnboardingCount} in progress</div>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
                 <div className="text-[10px] font-bold uppercase text-orange-700">Offboarding</div>
                 <div className="text-xl font-black text-slate-900 mt-0.5">{offboardingRecords.length}</div>
                 <div className="text-[10px] text-slate-500">{activeOffboardingCount} in clearance</div>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
                 <div className="text-[10px] font-bold uppercase text-orange-700">PMS Sent</div>
                 <div className="text-xl font-black text-slate-900 mt-0.5">{pmsStats.total}</div>
                 <div className="text-[10px] text-slate-500">{pmsStats.inProgress} awaiting emp/mgr</div>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
                 <div className="text-[10px] font-bold uppercase text-orange-700">Received by HR</div>
                 <div className="text-xl font-black text-slate-900 mt-0.5">{pmsStats.receivedByHr.length}</div>
                 <div className="text-[10px] text-slate-500">
@@ -657,7 +768,7 @@ export default function HrDashboardTab({
                 })}
               </div>
             ) : pmsStats.total > 0 ? (
-              <div className="mt-3 px-3 py-2.5 rounded-xl bg-orange-50/60 border border-orange-200/80 text-[11px] font-semibold text-slate-700">
+              <div className="mt-3 px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-[11px] font-semibold text-slate-700">
                 Sent to <span className="font-black text-orange-700">{pmsStats.total}</span>{' '}
                 {pmsStats.total === 1 ? 'employee' : 'employees'} • {pmsStats.inProgress} pending
               </div>
@@ -714,7 +825,7 @@ export default function HrDashboardTab({
                     key={tk.id}
                     type="button"
                     onClick={() => onOpenTab?.('tickets')}
-                    className="w-full p-2.5 rounded-xl bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200/80 flex items-center justify-between gap-2 text-left cursor-pointer transition-colors"
+                    className="w-full p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between gap-2 text-left cursor-pointer transition-colors"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-slate-900 truncate">{tk.subject}</div>
@@ -730,7 +841,7 @@ export default function HrDashboardTab({
               )}
             </div>
 
-            <div className="mt-3 p-3 rounded-xl bg-orange-50/60 border border-orange-200/80 flex items-center justify-between">
+            <div className="mt-3 p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Vote size={15} className="text-orange-600" />
                 <div className="text-xs font-bold text-slate-900">{activePollsCount} Active Polls</div>

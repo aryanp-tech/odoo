@@ -1,39 +1,75 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: "Geist", "Manrope", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
 
-  /* Pure warm orange scale across the entire app (no pinkish/reddish tint) */
-  --color-orange-50: #fff8f0;
-  --color-orange-100: #ffedd5;
-  --color-orange-200: #fed7aa;
-  --color-orange-300: #fdba74;
-  --color-orange-400: #fb923c;
-  --color-orange-500: #ff7a00;
-  --color-orange-600: #f97316;
-  --color-orange-700: #e05d00;
-  --color-orange-800: #c24e00;
-  --color-orange-900: #9a3d00;
-  --color-orange-950: #431800;
+  /* Final Brand Orange & Neutral Scale */
+  --color-orange-50: #F8FAFC;
+  --color-orange-100: #F1F5F9;
+  --color-orange-200: #E2E8F0;
+  --color-orange-300: #F6AD66;
+  --color-orange-400: #F28C28;
+  --color-orange-500: #F28C28;
+  --color-orange-600: #F28C28;
+  --color-orange-700: #E67E17;
+  --color-orange-800: #C8670A;
+  --color-orange-900: #9A4D06;
+  --color-orange-950: #0F172A;
 }
 
 @layer base {
   :root {
     color-scheme: light;
+
+    /* Page & Main */
+    --background: #F3F4F6;
+    --foreground: #0F172A;
+    --primary: #F28C28;
+    --primary-hover: #E67E17;
+
+    /* Cards & Subcomponents */
+    --surface: #FFFFFF;
+    --surface-secondary: #F8FAFC;
+    --border: #E2E8F0;
+    --border-card: #E5E7EB;
+    --border-pill: #D7DEE7;
+    --border-input: #DCE3EA;
+
+    /* Sidebar */
+    --sidebar: #0F1B2D;
+    --sidebar-text: #CBD5E1;
+    --sidebar-active: #F28C28;
+    --sidebar-active-text: #FFFFFF;
+
+    /* Typography */
+    --text-primary: #0F172A;
+    --text-secondary: #0F172A;
+    --text-muted: #0F172A;
   }
-  
+
   * {
     font-family: var(--font-sans);
   }
 
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+  }
+
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #F3F4F6;
+    color: #0F172A;
     margin: 0;
     padding: 0;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Table index/header rows */
+  table thead tr {
+    background-color: #F8FAFC;
+    color: #0F172A;
   }
 
   /* Lock background page scrolling automatically whenever any modal overlay (.fixed.inset-0) is open */
@@ -57,6 +93,44 @@
   select {
     font-size: 14px;
   }
+}
+
+/* Global Black Typography, Orange Icons, B&W Buttons, and Black Progress Bars */
+main :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-slate-700, .text-slate-800, .text-orange-600, .text-orange-700, .text-orange-800, .text-\[\#F28C28\]),
+.fixed.inset-0 :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-slate-700, .text-slate-800, .text-orange-600, .text-orange-700, .text-orange-800, .text-\[\#F28C28\]) {
+  color: #0F172A !important;
+}
+
+/* All icons in main content, navbar, and modals -> Company Orange (#F28C28) */
+:is(main, header, .fixed.inset-0) svg {
+  color: #F28C28 !important;
+}
+
+/* Progress bar fills -> crisp black */
+:is(main, .fixed.inset-0) .h-full.rounded-full:is([class*="bg-orange-"], [class*="bg-\[\#F28C28\]"]) {
+  background-color: #0F172A !important;
+}
+
+/* Black & White Buttons (Primary/Active = Black bg + White text, Secondary/Inactive = White bg + Black text) */
+:is(main, .fixed.inset-0) button:is([class*="bg-orange-600"], [class*="bg-orange-500"], [class*="bg-\[\#F28C28\]"], [class*="bg-slate-900"], [class*="bg-\[\#0F172A\]"], [class*="bg-slate-800"], [class*="bg-slate-600"]) {
+  background-color: #0F172A !important;
+  color: #FFFFFF !important;
+  border-color: #0F172A !important;
+}
+:is(main, .fixed.inset-0) button:is([class*="bg-orange-600"], [class*="bg-orange-500"], [class*="bg-\[\#F28C28\]"], [class*="bg-slate-900"], [class*="bg-\[\#0F172A\]"], [class*="bg-slate-800"], [class*="bg-slate-600"]):hover {
+  background-color: #1E293B !important;
+}
+:is(main, .fixed.inset-0) button:is([class*="bg-orange-600"], [class*="bg-orange-500"], [class*="bg-\[\#F28C28\]"], [class*="bg-slate-900"], [class*="bg-\[\#0F172A\]"], [class*="bg-slate-800"], [class*="bg-slate-600"]) * {
+  color: #FFFFFF !important;
+}
+
+:is(main, .fixed.inset-0) button:is([class*="bg-orange-50"], [class*="bg-slate-50"], [class*="bg-slate-100"], [class*="bg-\[\#F1F5F9\]"], [class*="bg-white"]):not([class*="bg-orange-600"]):not([class*="bg-\[\#F28C28\]"]):not([class*="bg-slate-900"]):not([class*="bg-\[\#0F172A\]"]) {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+  border: 1px solid #E2E8F0 !important;
+}
+:is(main, .fixed.inset-0) button:is([class*="bg-orange-50"], [class*="bg-slate-50"], [class*="bg-slate-100"], [class*="bg-\[\#F1F5F9\]"], [class*="bg-white"]):not([class*="bg-orange-600"]):not([class*="bg-\[\#F28C28\]"]):not([class*="bg-slate-900"]):not([class*="bg-\[\#0F172A\]"]):hover {
+  background-color: #F8FAFC !important;
 }
 
 /* Custom Scrollbar */

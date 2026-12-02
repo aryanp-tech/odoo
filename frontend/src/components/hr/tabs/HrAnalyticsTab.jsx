@@ -13,20 +13,24 @@ import {
   PieChart,
   Mail,
 } from 'lucide-react';
+import HrHeroShell from '../HrHeroShell';
 
 const PIE_COLORS = [
-  '#EA580C', // Company Orange
-  '#FB923C', // Light Orange
+  '#F28C28', // Company Orange
+  '#FFAD66', // Light Orange
   '#0F172A', // Charcoal Slate
   '#475569', // Slate 600
-  '#FDBA74', // Peach Accent
+  '#FFAD66', // Peach Accent
   '#64748B', // Slate 500
-  '#F97316', // Vibrant Orange
+  '#F28C28', // Vibrant Orange
   '#94A3B8', // Slate 400
 ];
 
 export function computeTodayWorkforceStatus(employees = [], attendances = [], leaves = []) {
-  const todayStr = new Date().toISOString().split('T')[0];
+  const nowDt = new Date();
+  const todayStr = `${nowDt.getFullYear()}-${String(nowDt.getMonth() + 1).padStart(2, '0')}-${String(
+    nowDt.getDate()
+  ).padStart(2, '0')}`;
   const activeEmpIds = new Set(employees.map((e) => Number(e.id)));
   const empMap = new Map(employees.map((e) => [Number(e.id), e]));
 
@@ -34,10 +38,19 @@ export function computeTodayWorkforceStatus(employees = [], attendances = [], le
   const latestAttByEmp = new Map();
 
   (attendances || []).forEach((att) => {
+    if (att.is_auto_absent || att.is_leave) return;
     const empId = Number(Array.isArray(att.employee_id) ? att.employee_id[0] : att.employee_id);
     if (!empId || (activeEmpIds.size > 0 && !activeEmpIds.has(empId))) return;
 
-    const checkDate = att.check_in ? att.check_in.split(' ')[0] : '';
+    let checkDate = att.check_in ? att.check_in.split(' ')[0] : '';
+    if (att.check_in) {
+      const cin = new Date(att.check_in.replace(' ', 'T') + 'Z');
+      if (!Number.isNaN(cin.getTime())) {
+        checkDate = `${cin.getFullYear()}-${String(cin.getMonth() + 1).padStart(2, '0')}-${String(
+          cin.getDate()
+        ).padStart(2, '0')}`;
+      }
+    }
     if (!att.check_out || checkDate === todayStr) {
       presentTodayIds.add(empId);
       if (!latestAttByEmp.has(empId)) latestAttByEmp.set(empId, att);
@@ -126,6 +139,9 @@ export default function HrAnalyticsTab({
   leaves = [],
   projects = [],
   departments = [],
+  headerTitle,
+  onSync,
+  isLoading = false,
 }) {
   const [selectedDeptName, setSelectedDeptName] = useState(null);
   const [activeStatusKey, setActiveStatusKey] = useState('present'); // 'present' | 'wfh' | 'leave' | 'not_present'
@@ -226,9 +242,7 @@ export default function HrAnalyticsTab({
 
   const activeStatusPanel = STATUS_PANELS[activeStatusKey] || STATUS_PANELS.present;
 
-  return (
-    <div className="space-y-6 animate-in fade-in duration-150">
-      {/* 1. CLICKABLE TODAY LIVE HEADCOUNT STRIP (Present, WFH, On Leave, Not Present) */}
+  const kpiCards = (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <button
           type="button"
@@ -317,11 +331,22 @@ export default function HrAnalyticsTab({
           </div>
         </button>
       </div>
+  );
+
+  return (
+    <div className="space-y-6 animate-in fade-in duration-150">
+      {headerTitle ? (
+        <HrHeroShell title={headerTitle} onSync={onSync} isLoading={isLoading}>
+          {kpiCards}
+        </HrHeroShell>
+      ) : (
+        kpiCards
+      )}
 
       {/* 2. LIVE WORKFORCE STATUS DRILL-DOWN (Shows exact employees for Present, WFH, On Leave, Not Present) */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-2xs space-y-4">
+      <div className="bg-white rounded-3xl border border-[#E2E8F0] p-6 shadow-2xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          <h3 className="text-sm font-black text-slate-900">{activeStatusPanel.title}</h3>
+          <h3 className="text-sm font-black text-[#0F172A]">{activeStatusPanel.title}</h3>
 
           <div className="flex flex-wrap items-center gap-1.5">
             {[
@@ -336,8 +361,8 @@ export default function HrAnalyticsTab({
                 onClick={() => setActiveStatusKey(pill.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer border ${
                   activeStatusKey === pill.id
-                    ? 'bg-orange-50 text-orange-700 border-orange-200'
-                    : 'bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-white'
+                    ? 'bg-[#F28C28] text-white border-[#F28C28]'
+                    : 'bg-[#F1F5F9] text-[#334155] border-[#D7DEE7] hover:bg-white'
                 }`}
               >
                 {pill.label}
@@ -352,36 +377,40 @@ export default function HrAnalyticsTab({
             <p className="font-semibold text-slate-600">{activeStatusPanel.emptyMsg}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {activeStatusPanel.list.map((emp) => {
               const deptName = Array.isArray(emp.department_id)
                 ? emp.department_id[1]
                 : (emp.department || 'Latitude Techno Labs');
-              const checkInTime = emp.todayAttendance?.check_in
-                ? emp.todayAttendance.check_in.split(' ')[1] || emp.todayAttendance.check_in
-                : null;
+              let checkInTime = null;
+              if (emp.todayAttendance?.check_in) {
+                const cin = new Date(emp.todayAttendance.check_in.replace(' ', 'T') + 'Z');
+                checkInTime = !Number.isNaN(cin.getTime())
+                  ? cin.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })
+                  : (emp.todayAttendance.check_in.split(' ')[1] || emp.todayAttendance.check_in);
+              }
               const email = emp.work_email || emp.email || '';
 
               return (
                 <div
                   key={emp.id}
-                  className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/80 flex items-start justify-between gap-3"
+                  className="p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 flex items-start justify-between gap-3.5"
                 >
-                  <div className="flex items-start gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 text-slate-900 font-black text-xs flex items-center justify-center shrink-0">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 text-slate-900 font-black text-sm flex items-center justify-center shrink-0">
                       {(emp.name || 'EM').slice(0, 2).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-900 truncate">{emp.name}</div>
-                      <div className="text-[11px] text-slate-500 truncate">{deptName}</div>
+                      <div className="text-sm font-bold text-slate-900 truncate">{emp.name}</div>
+                      <div className="text-xs text-slate-500 truncate mt-0.5">{deptName}</div>
                       {email && (
-                        <div className="text-[10px] text-slate-400 flex items-center gap-1 truncate mt-0.5">
-                          <Mail size={10} className="shrink-0" />
+                        <div className="text-xs text-slate-400 flex items-center gap-1.5 truncate mt-1">
+                          <Mail size={12} className="shrink-0" />
                           <span className="truncate">{email}</span>
                         </div>
                       )}
                       {checkInTime && (
-                        <div className="text-[10px] font-mono font-bold text-orange-700 mt-1">
+                        <div className="text-xs font-mono font-bold text-orange-700 mt-1.5">
                           In: {checkInTime}
                         </div>
                       )}

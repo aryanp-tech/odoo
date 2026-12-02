@@ -46,23 +46,16 @@ export default function TicketsPage() {
 
   const tickets = useMemo(() => {
     if (userRole === 'super_admin' || userRole === 'cto') return allSyncedTickets;
-    const myOdooUid = user?.odooSession?.uid || user?.id;
+    const myEmpId = user?.employee_id || user?.id;
     const myEmail = (user?.email || '').toLowerCase().trim();
-    const myName = (userName || '').toLowerCase().trim();
-    const myUsername = (user?.username || '').toLowerCase().trim();
 
     return allSyncedTickets.filter((t) => {
-      if (t.userId && myOdooUid && Number(t.userId) === Number(myOdooUid)) return true;
-      if (t.creatorId && user?.id && Number(t.creatorId) === Number(user.id)) return true;
-      if (myEmail && (t.email || '').toLowerCase().trim() === myEmail) return true;
-      const reqLower = (t.requester || '').toLowerCase().trim();
-      if (reqLower && myName) {
-        if (reqLower === myName || (myName !== 'employee' && reqLower.includes(myName))) return true;
-      }
-      if (myUsername && myUsername !== 'employee' && reqLower.includes(myUsername)) return true;
-      return false;
+      const ticketEmail = (t.email || '').toLowerCase().trim();
+      const emailMatch = Boolean(ticketEmail && myEmail && ticketEmail === myEmail);
+      const empIdMatch = Boolean(t.employeeId && myEmpId && String(t.employeeId) === String(myEmpId));
+      return emailMatch || empIdMatch;
     });
-  }, [allSyncedTickets, userRole, user?.odooSession?.uid, user?.id, user?.email, user?.username, userName]);
+  }, [allSyncedTickets, userRole, user?.employee_id, user?.id, user?.email]);
 
   // View state: 'list' (normal table view) or 'create' (full page Raise Ticket form)
   const isNewParam = searchParams.get('tab') === 'new' || searchParams.get('action') === 'create';
@@ -110,7 +103,8 @@ export default function TicketsPage() {
       odooTopic = 'access_issue';
     }
 
-    const fullIssue = `<h3>${ticketData.subject}</h3><p><strong>Department:</strong> ${normDept} | <strong>Category:</strong> ${ticketData.category} | <strong>Priority:</strong> ${ticketData.priority}</p><div>${ticketData.description}</div>`;
+    const empId = user?.employee_id || user?.id || '';
+    const fullIssue = `<h3>${ticketData.subject}</h3><p><strong>Department:</strong> ${normDept} | <strong>Category:</strong> ${ticketData.category} | <strong>Priority:</strong> ${ticketData.priority} | <strong>Target User:</strong> ${userName}${user?.email ? ` | <strong>Target Email:</strong> ${user.email}` : ''}${empId ? ` | <strong>Employee ID:</strong> ${empId}` : ''}</p><div>${ticketData.description}</div>`;
 
     let createdRawId = Date.now();
     try {
@@ -136,6 +130,7 @@ export default function TicketsPage() {
       subject: ticketData.subject,
       description: fullIssue,
       requester: userName,
+      employeeId: user?.employee_id || user?.id || null,
       userId: user?.odooSession?.uid || user?.id || null,
       creatorId: user?.id || null,
       email: user?.email || '',
@@ -297,7 +292,7 @@ export default function TicketsPage() {
   };
 
   return (
-    <div className="flex h-screen bg-[#f8fafc] overflow-hidden font-sans antialiased text-slate-800">
+    <div className="flex h-screen bg-[#F3F4F6] overflow-hidden font-sans antialiased text-slate-800">
       {/* 1. Sidebar */}
       <Sidebar activeTab="tickets" />
 
@@ -317,8 +312,10 @@ export default function TicketsPage() {
           ) : (
             /* Render All Tickets Table & Department Directory */
             <>
+              {/* Hero Wrapper (#FDF1E6 Main Component) */}
+              <div className="bg-[#FDF1E6] rounded-3xl border border-[#F5D5B8] p-5 sm:p-6 space-y-5 shadow-xs">
               {/* Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#F5D5B8]">
                 <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
                   <LifeBuoy className="text-orange-600" size={26} />
                   Support Ticket Portal
@@ -366,7 +363,7 @@ export default function TicketsPage() {
                   <button
                     type="button"
                     onClick={() => handleOpenCreate('HR')}
-                    className="w-full py-1.5 text-xs font-bold text-slate-700 hover:text-orange-700 bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-2 text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 border border-[#0F172A] rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <Plus size={13} /> Raise HR Ticket
                   </button>
@@ -391,7 +388,7 @@ export default function TicketsPage() {
                   <button
                     type="button"
                     onClick={() => handleOpenCreate('DevOps')}
-                    className="w-full py-1.5 text-xs font-bold text-slate-700 hover:text-orange-700 bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-2 text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 border border-[#0F172A] rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <Plus size={13} /> Raise DevOps Ticket
                   </button>
@@ -416,7 +413,7 @@ export default function TicketsPage() {
                   <button
                     type="button"
                     onClick={() => handleOpenCreate('IT')}
-                    className="w-full py-1.5 text-xs font-bold text-slate-700 hover:text-orange-700 bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-2 text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 border border-[#0F172A] rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <Plus size={13} /> Raise IT Ticket
                   </button>
@@ -441,73 +438,44 @@ export default function TicketsPage() {
                   <button
                     type="button"
                     onClick={() => handleOpenCreate('General')}
-                    className="w-full py-1.5 text-xs font-bold text-slate-700 hover:text-orange-700 bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-2 text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 border border-[#0F172A] rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <Plus size={13} /> Raise General Ticket
                   </button>
                 </div>
+              </div>
               </div>
 
               {/* Department Filter Tabs & Controls */}
           <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-4">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               {/* Department Tabs */}
-              <div className="flex flex-wrap items-center gap-1.5 bg-slate-100/80 p-1 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => setActiveDeptTab('ALL')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    activeDeptTab === 'ALL'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  All ({metrics.total})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveDeptTab('HR')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeDeptTab === 'HR'
-                      ? 'bg-orange-50 text-orange-700 border border-orange-200 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  <Users size={13} /> HR ({metrics.hrCount})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveDeptTab('DevOps')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeDeptTab === 'DevOps'
-                      ? 'bg-orange-50 text-orange-700 border border-orange-200 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  <Terminal size={13} /> DevOps ({metrics.devopsCount})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveDeptTab('IT')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeDeptTab === 'IT'
-                      ? 'bg-orange-50 text-orange-700 border border-orange-200 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  <Laptop size={13} /> IT Support ({metrics.itCount})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveDeptTab('General')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeDeptTab === 'General'
-                      ? 'bg-orange-50 text-orange-700 border border-orange-200 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  <HelpCircle size={13} /> General ({metrics.generalCount})
-                </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { id: 'ALL', label: `All (${metrics.total})`, icon: null },
+                  { id: 'HR', label: `HR (${metrics.hrCount})`, icon: Users },
+                  { id: 'DevOps', label: `DevOps (${metrics.devopsCount})`, icon: Terminal },
+                  { id: 'IT', label: `IT Support (${metrics.itCount})`, icon: Laptop },
+                  { id: 'General', label: `General (${metrics.generalCount})`, icon: HelpCircle },
+                ].map((tab) => {
+                  const Icon = tab.icon;
+                  const isActive = activeDeptTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveDeptTab(tab.id)}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                        isActive
+                          ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-xs'
+                          : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:bg-slate-50'
+                      }`}
+                    >
+                      {Icon && <Icon size={13} />}
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Status / Priority / Search Controls */}
@@ -625,7 +593,7 @@ export default function TicketsPage() {
                               )}
                             </div>
                             <div className="text-[11px] text-slate-400 mt-0.5 truncate">
-                              {ticket.category}
+                              {(ticket.category || '').replace(/&amp;/g, '&')}
                             </div>
                           </td>
 

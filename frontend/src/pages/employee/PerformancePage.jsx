@@ -7,6 +7,7 @@ import Sidebar from '../../components/layout/Sidebar';
 import TopNavbar from '../../components/layout/TopNavbar';
 import { getStoredSession } from '../../services/authService';
 import { callOdooKw } from '../../services/api/apiSlice';
+import { getAllEmployees } from '../../services/employeeService';
 import {
   Award,
   Clock,
@@ -51,34 +52,82 @@ export default function PerformancePage() {
         'manager_id',
       ];
 
-      const [res, mgrRes] = await Promise.all([
-        callOdooKw('quarterly.review', 'search_read', [[['name', '=', userEmpId]]], {
+      const isExecutiveOversight = ['cto', 'super_admin'].includes(user?.role);
+
+      const [res, mgrRes, empRes] = await Promise.all([
+        callOdooKw('quarterly.review', 'search_read', [[['name', '=', userEmpId], ['state', 'in', ['draft', 'sent']]]], {
           fields,
           order: 'id desc',
         }),
         callOdooKw(
           'quarterly.review',
           'search_read',
-          [
-            isManagerRole
-              ? [['state', '=', 'submit'], ['name', '!=', userEmpId]]
-              : [['manager_id', 'in', [userEmpId]], ['state', '=', 'submit'], ['name', '!=', userEmpId]],
-          ],
+          [[['state', '=', 'submit'], ['name', '!=', userEmpId]]],
           { fields, order: 'id desc' }
+        ).catch(() => []),
+        callOdooKw(
+          'hr.employee',
+          'search_read',
+          [[]],
+          { fields: ['id', 'name', 'work_email', 'parent_id', 'job_title'] }
         ).catch(() => []),
       ]);
 
-      if (Array.isArray(res) && res.length > 0) {
-        setReviews(res);
-        const active =
-          res.find((r) => ['sent', 'submit', 'submit_manager', 'draft'].includes(r.state)) ||
-          res[0];
-        setSelectedReviewId((prev) => prev || active.id);
-      } else {
-        setReviews([]);
-        setSelectedReviewId(null);
-      }
-      setTeamPendingReviews(Array.isArray(mgrRes) ? mgrRes : []);
+      const liveEmps = Array.isArray(empRes) ? empRes : [];
+      const selfLiveEmp =
+        liveEmps.find((e) => Number(e.id) === Number(userEmpId)) ||
+        (user?.email && liveEmps.find((e) => (e.work_email || '').toLowerCase() === user.email.toLowerCase())) ||
+        (user?.name && liveEmps.find((e) => (e.name || '').toLowerCase() === user.name.toLowerCase()));
+      const effectiveEmpId = selfLiveEmp?.id || userEmpId;
+
+      const allEmployees = getAllEmployees();
+      const scopedMgrReviews = (Array.isArray(mgrRes) ? mgrRes : []).filter((r) => {
+        const revEmpId = Array.isArray(r.name) ? r.name[0] : r.name;
+        const revEmpName = Array.isArray(r.name) ? r.name[1] : '';
+        if (Number(revEmpId) === Number(effectiveEmpId)) return false;
+
+        const liveEmp =
+          (revEmpId && liveEmps.find((e) => Number(e.id) === Number(revEmpId))) ||
+          (revEmpName && liveEmps.find((e) => (e.name || '').toLowerCase() === revEmpName.toLowerCase()));
+        const localEmp = allEmployees.find(
+          (e) =>
+            (revEmpId && (String(e.employee_id) === String(revEmpId) || String(e.id) === String(revEmpId))) ||
+            (revEmpName && e.name?.toLowerCase() === revEmpName.toLowerCase())
+        );
+        // Team Leads and Project Managers route directly to HR (skip manager review)
+        if (['team_lead', 'project_manager'].includes(localEmp?.role)) {
+          return false;
+        }
+        if (isExecutiveOversight) return true;
+
+        const odooParentId = Array.isArray(liveEmp?.parent_id) ? liveEmp.parent_id[0] : null;
+        const odooParentName = Array.isArray(liveEmp?.parent_id) ? liveEmp.parent_id[1] : '';
+        const matchesOdooParent =
+          (odooParentId && Number(odooParentId) === Number(effectiveEmpId)) ||
+          (odooParentName && user?.name && odooParentName.toLowerCase() === user.name.toLowerCase());
+
+        const matchesOdooMgr =
+          Array.isArray(r.manager_id) &&
+          r.manager_id.some((m) =>
+            Array.isArray(m) ? Number(m[0]) === Number(effectiveEmpId) : Number(m) === Number(effectiveEmpId)
+          );
+        const matchesLocalMgrId =
+          localEmp?.managerId && Number(localEmp.managerId) === Number(effectiveEmpId);
+        const matchesLocalMgrName =
+          localEmp?.manager &&
+          user?.name &&
+          localEmp.manager.toLowerCase() === user.name.toLowerCase();
+
+        return matchesOdooParent || matchesOdooMgr || matchesLocalMgrId || matchesLocalMgrName;
+      });
+
+      const pendingEmpReviews = Array.isArray(res) ? res : [];
+      setReviews(pendingEmpReviews);
+      setTeamPendingReviews(scopedMgrReviews);
+      const allNext = [...pendingEmpReviews, ...scopedMgrReviews];
+      setSelectedReviewId((prev) =>
+        allNext.some((r) => r.id === prev) ? prev : allNext[0]?.id || null
+      );
     } catch (err) {
       console.warn('Failed to load employee quarterly reviews:', err);
     } finally {
@@ -103,7 +152,7 @@ export default function PerformancePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-[#F3F4F6] flex text-slate-800 font-sans antialiased">
       <Sidebar activeTab="performance" />
 
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
@@ -111,12 +160,12 @@ export default function PerformancePage() {
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-6 overflow-y-auto">
           {/* Top Page Header (HR Admin uniform styling) */}
-          <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-[#FFEDD5]/50 rounded-3xl p-6 sm:p-7 text-slate-900 border border-orange-200/80 shadow-xs relative overflow-hidden flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="bg-[#FDF1E6] rounded-3xl p-6 sm:p-7 text-[#0F172A] border border-[#F5D5B8] shadow-xs relative overflow-hidden flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-white shadow-2xs border border-slate-200 flex items-center justify-center font-bold text-orange-600 shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-white shadow-2xs border border-[#F5D5B8] flex items-center justify-center font-bold text-[#F28C28] shrink-0">
                 <Award size={24} />
               </div>
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
+              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[#0F172A]">
                 Performance Appraisals
               </h1>
             </div>
@@ -134,7 +183,7 @@ export default function PerformancePage() {
               {/* 1. INITIAL TITLE CARD VIEW (Shows title, highlighted deadline, and Edit Form button only) */}
               <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6 animate-in fade-in duration-150">
                 <div className="flex items-start sm:items-center gap-4">
-                  <div className="w-16 h-16 rounded-2xl bg-white text-slate-900 border border-[#FED7AA] flex items-center justify-center font-bold shrink-0 shadow-2xs">
+                  <div className="w-16 h-16 rounded-2xl bg-white text-slate-900 border border-[#E2E8F0] flex items-center justify-center font-bold shrink-0 shadow-2xs">
                     <Award size={32} />
                   </div>
                   <div>

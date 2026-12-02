@@ -29,7 +29,7 @@ export default function HrOnboardingEmailPreviewModal({
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-150">
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full my-6 flex flex-col max-h-[92vh] overflow-hidden text-slate-900 font-sans">
         {/* Modal Header */}
-        <div className="bg-gradient-to-r from-[#FFF7ED] via-white to-white p-5 sm:p-6 flex items-center justify-between border-b border-orange-100">
+        <div className="bg-[#F8FAFC] p-5 sm:p-6 flex items-center justify-between border-b border-orange-100">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-white shadow-2xs flex items-center justify-center text-slate-800">
               <Mail size={20} className="text-slate-800" />
@@ -58,7 +58,7 @@ export default function HrOnboardingEmailPreviewModal({
         </div>
 
         {/* Modal Content - Simulated Company Email Client */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 bg-[#f8fafc]">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 bg-[#F3F4F6]">
           {/* Email Envelope Headers */}
           <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2 text-xs">
             <div className="flex items-center justify-between text-slate-500 border-b border-slate-100 pb-2">
