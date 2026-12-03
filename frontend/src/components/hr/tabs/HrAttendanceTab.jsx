@@ -1,7 +1,7 @@
 // src/components/hr/tabs/HrAttendanceTab.jsx
 // Clean HR Attendance View: Directly open any employee's individual Attendance Sheet Time Logs
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Clock,
   ArrowLeft,
@@ -31,6 +31,8 @@ export default function HrAttendanceTab({
   getEmployeeStats,
   onEditAttendance,
 }) {
+  const [groupByMode, setGroupByMode] = useState('day'); // 'day' | 'week' | 'none'
+
   const formatDuration = (hoursFloat) => {
     const hours = Number(hoursFloat) || 0;
     const h = Math.floor(hours);
@@ -38,19 +40,84 @@ export default function HrAttendanceTab({
     return `${h}h ${m}m`;
   };
 
+  const parseOdooDate = (odooDatetime) => {
+    if (!odooDatetime) return null;
+    const d = new Date(odooDatetime.replace(' ', 'T') + 'Z');
+    return Number.isNaN(d.getTime()) ? null : d;
+  };
+
   const formatLocalTime = (odooDatetime) => {
     if (!odooDatetime) return '--:--';
-    const d = new Date(odooDatetime.replace(' ', 'T') + 'Z');
-    if (Number.isNaN(d.getTime())) return odooDatetime.split(' ')[1] || odooDatetime;
+    const d = parseOdooDate(odooDatetime);
+    if (!d) return odooDatetime.split(' ')[1] || odooDatetime;
     return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
   };
 
   const formatLocalDate = (odooDatetime) => {
     if (!odooDatetime) return 'Today';
-    const d = new Date(odooDatetime.replace(' ', 'T') + 'Z');
-    if (Number.isNaN(d.getTime())) return odooDatetime.split(' ')[0];
+    const d = parseOdooDate(odooDatetime);
+    if (!d) return odooDatetime.split(' ')[0];
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   };
+
+  const groupedLogs = useMemo(() => {
+    const records = selectedEmpStats?.records || [];
+    if (groupByMode === 'none') return [];
+
+    const groups = new Map();
+    records.forEach((att) => {
+      const d = parseOdooDate(att.check_in);
+      const dayKey = formatLocalDate(att.check_in);
+      let key = dayKey;
+      let label = dayKey;
+      let subLabel = d ? d.toLocaleDateString('en-US', { weekday: 'long' }) : '';
+
+      if (groupByMode === 'week' && d) {
+        const start = new Date(d);
+        const dayOfWeek = start.getDay();
+        const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        start.setDate(start.getDate() + diffToMon);
+        start.setHours(0, 0, 0, 0);
+        const end = new Date(start);
+        end.setDate(start.getDate() + 6);
+
+        const startKey = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+        key = startKey;
+        const fmt = (dt) => dt.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
+        label = `Week of ${fmt(start)} – ${fmt(end)}, ${end.getFullYear()}`;
+        subLabel = 'Mon – Sun';
+      }
+
+      if (!groups.has(key)) {
+        groups.set(key, {
+          key,
+          label,
+          subLabel,
+          items: [],
+          totalHours: 0,
+          daysSet: new Set(),
+          firstCheckIn: att.check_in,
+          lastCheckOut: att.check_out,
+          hasActiveShift: !att.check_out,
+        });
+      }
+      const g = groups.get(key);
+      g.items.push(att);
+      g.totalHours += Number(att.worked_hours || 0);
+      g.daysSet.add(dayKey);
+      if (att.check_in && (!g.firstCheckIn || att.check_in < g.firstCheckIn)) {
+        g.firstCheckIn = att.check_in;
+      }
+      if (att.check_out && (!g.lastCheckOut || att.check_out > g.lastCheckOut)) {
+        g.lastCheckOut = att.check_out;
+      }
+      if (!att.check_out) {
+        g.hasActiveShift = true;
+      }
+    });
+
+    return Array.from(groups.values());
+  }, [selectedEmpStats?.records, groupByMode]);
 
   return (
     <div className="space-y-5 animate-in fade-in duration-150">
@@ -192,16 +259,38 @@ export default function HrAttendanceTab({
 
           {/* Individual Attendance Sheet Time Logs */}
           <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-2xs">
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/70">
+            <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
               <div>
                 <h3 className="text-sm font-black text-slate-900">Attendance Sheet Time Logs</h3>
                 <p className="text-[11px] text-slate-500">
-                  {selectedEmpStats.totalPresentDays} days present • Avg {selectedEmpStats.avgHours} hrs/shift
+                  {selectedEmpStats.totalPresentDays} days present • Avg {selectedEmpStats.avgHours} hrs/day
                 </p>
               </div>
-              <span className="text-xs font-bold text-orange-700 bg-orange-50 px-3 py-1 rounded-full border border-orange-200">
-                {selectedEmpStats.records.length} Shift Logs
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200">
+                  {[
+                    { id: 'day', label: 'Group by Day' },
+                    { id: 'week', label: 'Group by Week' },
+                    { id: 'none', label: 'All Logs' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setGroupByMode(opt.id)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                        groupByMode === opt.id
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-white text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-xs font-bold text-orange-700 bg-orange-50 px-3 py-1 rounded-full border border-orange-200">
+                  {selectedEmpStats.records.length} Shift Logs
+                </span>
+              </div>
             </div>
 
             <div className="overflow-x-auto">
@@ -224,6 +313,50 @@ export default function HrAttendanceTab({
                         <p className="font-semibold text-slate-600">No attendance logs found for this employee</p>
                       </td>
                     </tr>
+                  ) : groupByMode !== 'none' ? (
+                    groupedLogs.map((grp) => (
+                      <tr key={grp.key} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="px-5 py-3.5 font-bold text-slate-900">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Calendar size={14} className="text-[#F28C28]" />
+                            <span>{grp.label}</span>
+                            {grp.subLabel && (
+                              <span className="text-[11px] font-medium text-slate-500">
+                                ({grp.subLabel})
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 font-mono text-slate-700">
+                          {groupByMode === 'day' ? formatLocalTime(grp.firstCheckIn) : '—'}
+                        </td>
+                        <td className="px-4 py-3.5 font-mono text-slate-700">
+                          {groupByMode === 'day' ? (
+                            grp.hasActiveShift ? (
+                              <span className="text-orange-700 font-bold bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200">
+                                Currently In Office
+                              </span>
+                            ) : (
+                              formatLocalTime(grp.lastCheckOut)
+                            )
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 font-mono font-bold text-slate-900">
+                          {formatDuration(grp.totalHours)}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-800 border border-slate-200">
+                            {grp.items.length} {grp.items.length === 1 ? 'punch' : 'punches'}
+                            {groupByMode === 'week' ? ` • ${grp.daysSet.size}d` : ''}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 text-right text-[11px] font-semibold text-slate-500">
+                          {groupByMode === 'day' ? 'Daily Total' : 'Weekly Total'}
+                        </td>
+                      </tr>
+                    ))
                   ) : (
                     selectedEmpStats.records.map((att) => {
                       const isClockedIn = !att.check_out;

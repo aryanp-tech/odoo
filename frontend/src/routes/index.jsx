@@ -15,6 +15,7 @@ const NotFoundPage = lazy(() => import('../pages/common/NotFoundPage'));
 // Super Admin Pages
 const SuperAdminDashboardPage = lazy(() => import('../pages/superadmin/SuperAdminDashboardPage'));
 const EmployeeManagementPage = lazy(() => import('../pages/superadmin/EmployeeManagementPage'));
+const BiometricSyncPage = lazy(() => import('../pages/superadmin/BiometricSyncPage'));
 const HrAdminPage = lazy(() => import('../pages/hr/HrAdminPage'));
 const ItAdminPage = lazy(() => import('../pages/it/ItAdminPage'));
 const DevOpsPage = lazy(() => import('../pages/devops/DevOpsPage'));
@@ -115,6 +116,14 @@ export default function AppRoutes() {
             element={
               <ProtectedRoute allowedRoles={['super_admin']}>
                 <EmployeeManagementPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/biometric"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'cto']}>
+                <BiometricSyncPage />
               </ProtectedRoute>
             }
           />

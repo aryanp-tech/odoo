@@ -25,6 +25,7 @@ import {
   Terminal,
   Server,
   LayoutDashboard,
+  Fingerprint,
 } from 'lucide-react';
 import { logoutUser } from '../../services/authService';
 import { useSidebarScroll, useSessionUser } from '../../hooks/useSidebarPersistence';
@@ -75,6 +76,13 @@ export default function Sidebar({ activeTab }) {
                   label: 'Employee Management',
                   path: '/admin/employees',
                   icon: Users,
+                  color: 'text-orange-400 bg-orange-500 group-hover:bg-orange-500',
+                },
+                {
+                  id: 'admin-biometric',
+                  label: 'Biometric Sync',
+                  path: '/admin/biometric',
+                  icon: Fingerprint,
                   color: 'text-orange-400 bg-orange-500 group-hover:bg-orange-500',
                 },
               ]
@@ -305,6 +313,9 @@ export default function Sidebar({ activeTab }) {
     }
     if (item.id === 'admin-employees') {
       return location.pathname === '/admin/employees';
+    }
+    if (item.id === 'admin-biometric') {
+      return location.pathname === '/admin/biometric';
     }
     if (item.id === 'team-reviews') {
       return location.pathname === '/team-reviews';

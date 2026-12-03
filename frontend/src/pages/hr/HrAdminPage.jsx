@@ -531,6 +531,7 @@ export default function HrAdminPage() {
     const totalPresentDays = uniqueDays.size;
 
     const completedAtts = empAtts.filter((a) => Boolean(a.check_out));
+    const completedDays = new Set();
     const totalHours = completedAtts.reduce((acc, a) => {
       let hrs = Number(a.worked_hours) || 0;
       if (hrs <= 0 && a.check_in && a.check_out) {
@@ -540,9 +541,18 @@ export default function HrAdminPage() {
           hrs = (cout - cin) / 3600000;
         }
       }
+      if (hrs > 0 && a.check_in) {
+        const d = new Date(a.check_in.replace(' ', 'T') + 'Z');
+        completedDays.add(
+          !Number.isNaN(d.getTime())
+            ? `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
+            : a.check_in.split(' ')[0]
+        );
+      }
       return acc + hrs;
     }, 0);
-    const avgHours = completedAtts.length > 0 ? (totalHours / completedAtts.length).toFixed(1) : '0.0';
+    const avgDivisor = completedDays.size || totalPresentDays;
+    const avgHours = avgDivisor > 0 ? (totalHours / avgDivisor).toFixed(1) : '0.0';
 
     const empAllocs = allocations.filter((al) => {
       const alEmpId = Number(Array.isArray(al.employee_id) ? al.employee_id[0] : al.employee_id);
